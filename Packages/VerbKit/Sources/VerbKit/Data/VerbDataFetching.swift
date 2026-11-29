@@ -27,4 +27,8 @@ public protocol VerbDataFetching: Sendable {
     /// The manifest's `kanji` entry (stroke order, readings, meanings), or `nil` if none is published.
     func fetchKanjiManifest() async throws -> KanjiManifest?
     func fetchKanjiData() async throws -> Data
+
+    /// The manifest's `courses` entry (courses by reviewers), or `nil` if none is published.
+    func fetchCoursesManifest() async throws -> CoursesManifest?
+    func fetchCoursesData() async throws -> Data
 }

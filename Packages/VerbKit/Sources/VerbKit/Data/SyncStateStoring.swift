@@ -20,7 +20,10 @@ public protocol SyncStateStoring: Sendable {
     func lastSyncedKanjiManifest() -> KanjiManifest?
     func saveLastSyncedKanjiManifest(_ manifest: KanjiManifest)
 
-    /// The highest data version ever accepted for `file` ("verbs", "grammar", "furigana", "words", "counters", "forms", "kanji").
+    func lastSyncedCoursesManifest() -> CoursesManifest?
+    func saveLastSyncedCoursesManifest(_ manifest: CoursesManifest)
+
+    /// The highest data version ever accepted for `file` ("verbs", "grammar", "furigana", "words", "counters", "forms", "kanji", "courses").
     /// Unlike the last-synced manifests this survives app updates, so an old but validly
     /// signed manifest can never roll the data back.
     func highestAcceptedVersion(for file: String) -> String?
