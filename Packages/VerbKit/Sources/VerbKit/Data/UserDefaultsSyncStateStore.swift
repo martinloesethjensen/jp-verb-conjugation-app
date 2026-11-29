@@ -16,6 +16,8 @@ public final class UserDefaultsSyncStateStore: SyncStateStoring, @unchecked Send
     private let formsHashKey = "VerbKit.lastSyncedFormsManifest.sha256"
     private let kanjiVersionKey = "VerbKit.lastSyncedKanjiManifest.version"
     private let kanjiHashKey = "VerbKit.lastSyncedKanjiManifest.sha256"
+    private let coursesVersionKey = "VerbKit.lastSyncedCoursesManifest.version"
+    private let coursesHashKey = "VerbKit.lastSyncedCoursesManifest.sha256"
 
     private let build: String
 
@@ -131,6 +133,19 @@ public final class UserDefaultsSyncStateStore: SyncStateStoring, @unchecked Send
         defaults.set(manifest.version, forKey: kanjiVersionKey)
         markCurrent(kanjiVersionKey)
         defaults.set(manifest.sha256, forKey: kanjiHashKey)
+    }
+
+    public func lastSyncedCoursesManifest() -> CoursesManifest? {
+        guard isCurrent(coursesVersionKey),
+              let version = defaults.string(forKey: coursesVersionKey),
+              let sha256 = defaults.string(forKey: coursesHashKey) else { return nil }
+        return CoursesManifest(version: version, sha256: sha256)
+    }
+
+    public func saveLastSyncedCoursesManifest(_ manifest: CoursesManifest) {
+        defaults.set(manifest.version, forKey: coursesVersionKey)
+        markCurrent(coursesVersionKey)
+        defaults.set(manifest.sha256, forKey: coursesHashKey)
     }
 
     /// Whether `defaults` (where the app keeps its sync state) has ever accepted verb data: an

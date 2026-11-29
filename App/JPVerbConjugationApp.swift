@@ -14,6 +14,7 @@ struct JPVerbConjugationApp: App {
     @State private var countersStore: CountersStore
     @State private var formCatalogueStore: FormCatalogueStore
     @State private var kanjiStore: KanjiStore
+    @State private var courseCatalogue: CourseCatalogueStore
     @State private var dataSyncStatus: DataSyncStatus
     @State private var quizHistory: QuizHistoryStore
     @State private var quizSessions = QuizSessionStore()
@@ -84,12 +85,23 @@ struct JPVerbConjugationApp: App {
             persisting: SwiftDataKanjiPersisting(modelContext: context),
             syncStatus: status
         )
+        // Courses written by reviewers, for My course's picker (step 8 of the review site).
+        let catalogue = CourseCatalogueStore(
+            syncService: CoursesSyncService(fetcher: fetcher, syncState: syncState),
+            persisting: SwiftDataCoursesPersisting(modelContext: context),
+            syncStatus: status,
+            bundled: BundledData<CoursesDataFile>.load(named: "courses"),
+            isOnline: { monitor.isConnected }
+        )
         // Install every bundled copy now, before any network await, so a slow or captive connection cannot
         // hold the shipped data back behind a sync that may take a minute to time out.
         verbs.installBundled()
         furigana.installBundled()
         words.installBundled()
         counters.installBundled()
+        catalogue.installBundled()
+        // Courses show in the picker at once; their sync waits its turn in the enhancement chain.
+        catalogue.loadCached()
         // Settings' Refresh data: same order as launch, verbs (and grammar) first.
         status.refreshHandler = {
             await verbs.refresh()
@@ -98,6 +110,7 @@ struct JPVerbConjugationApp: App {
             await words.refresh()
             await counters.refresh()
             await kanji.refresh()
+            await catalogue.refresh()
         }
         _verbStore = State(initialValue: verbs)
         _furiganaStore = State(initialValue: furigana)
@@ -105,6 +118,7 @@ struct JPVerbConjugationApp: App {
         _countersStore = State(initialValue: counters)
         _formCatalogueStore = State(initialValue: forms)
         _kanjiStore = State(initialValue: kanji)
+        _courseCatalogue = State(initialValue: catalogue)
         _dataSyncStatus = State(initialValue: status)
         _quizHistory = State(initialValue: QuizHistoryStore(
             persisting: SwiftDataQuizHistoryPersisting(modelContext: context)
@@ -123,6 +137,7 @@ struct JPVerbConjugationApp: App {
                 .environment(countersStore)
                 .environment(formCatalogueStore)
                 .environment(kanjiStore)
+                .environment(courseCatalogue)
                 .environment(dataSyncStatus)
                 .environment(quizHistory)
                 .environment(quizSessions)
@@ -158,6 +173,8 @@ struct JPVerbConjugationApp: App {
                     await countersStore.start()
                     // Also an enhancement: the kanji stroke-order sheet.
                     await kanjiStore.start()
+                    // Also an enhancement: courses by reviewers for My course.
+                    await courseCatalogue.start()
                 }
         }
         #if os(macOS)

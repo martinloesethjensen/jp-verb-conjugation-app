@@ -4,7 +4,7 @@ import Foundation
 ///
 /// These stay functions rather than a generic `ManifestSyncService`: each file keeps its own
 /// concrete service, manifest type, result type and sync-state entry, so syncing one file can
-/// never disturb another's. What must not drift between the six services are the security
+/// never disturb another's. What must not drift between the eight services are the security
 /// rules — a replayed manifest is refused and a downloaded file must match its manifest — so
 /// they live here once.
 enum SyncVerification {

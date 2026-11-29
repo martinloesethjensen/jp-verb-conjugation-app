@@ -15,6 +15,7 @@ public enum VerbModelContainer {
     static let verbModels: [any PersistentModel.Type] = [
         VerbEntity.self, GrammarEntity.self, FuriganaEntity.self, QuizAttemptEntity.self, WordsEntity.self,
         CountersEntity.self, TextbookEntity.self, FormCatalogueEntity.self, KanjiDataEntity.self,
+        CoursesEntity.self,
     ]
 
     /// The user's Word Bank: its own file, WordBank.sqlite, so a data re-sync can never touch it.

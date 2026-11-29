@@ -4,7 +4,7 @@ import os
 
 /// One of the published data files the app syncs.
 public enum DataFile: String, CaseIterable, Identifiable, Sendable {
-    case verbs, grammar, furigana, words, counters, forms, kanji
+    case verbs, grammar, furigana, words, counters, forms, kanji, courses
 
     public var id: String { rawValue }
 
@@ -17,6 +17,7 @@ public enum DataFile: String, CaseIterable, Identifiable, Sendable {
         case .counters: return "Counters"
         case .forms: return "Forms"
         case .kanji: return "Kanji"
+        case .courses: return "Courses"
         }
     }
 }
