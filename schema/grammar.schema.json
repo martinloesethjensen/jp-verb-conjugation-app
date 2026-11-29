@@ -446,6 +446,10 @@
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
           }
         },
+        "topic": {
+          "description": "Optional grouping for lessons that share a subject. 'particles': a particle lesson, listed under the Grammar tab's Particles chip. Clients ignore values they don't know.",
+          "enum": ["particles"]
+        },
         "taught_in": {
           "type": "array",
           "items": {

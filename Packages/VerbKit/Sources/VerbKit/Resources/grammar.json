@@ -3472,6 +3472,259 @@
         }
       ],
       "related": []
+    },
+    {
+      "id": "particle-wa-ga",
+      "title": "は・が",
+      "summary": "は (read わ) marks the topic, what the sentence is about: 私は学生です. が marks the subject, often new information: だれが来ましたか. Some words, like ある, 好き and わかる, always take が.",
+      "keywords": ["particle", "wa", "ga", "topic", "subject", "as for", "topic marker", "subject marker"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 1, "reviewed": false },
+        { "book": "genki-1", "lesson": 8, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "qj29pd",
+          "heading": "は: the topic",
+          "explanation": "は is read わ. It marks what the sentence is about, like \"as for X\", and the rest of the sentence comments on it.",
+          "examples": [
+            { "id": "83a53e", "jp": "私は学生です。", "en": "I'm a student.", "particle_blanks": [{ "particle": "は", "at": 1 }] },
+            { "id": "yr6y6a", "jp": "田中さんは先生です。", "en": "Tanaka is a teacher.", "particle_blanks": [{ "particle": "は", "at": 4 }] },
+            { "id": "g7555p", "jp": "今日は暑いですね。", "en": "It's hot today, isn't it?", "particle_blanks": [{ "particle": "は", "at": 2 }] }
+          ]
+        },
+        {
+          "id": "gdqmqr",
+          "heading": "が: the subject, new information",
+          "explanation": "が points at who or what does something, especially when it is new information or answers a question word.",
+          "examples": [
+            { "id": "8wps49", "jp": "だれが来ましたか。", "en": "Who came?", "particle_blanks": [{ "particle": "が", "at": 2 }] },
+            { "id": "6xddik", "jp": "田中さんが来ました。", "en": "Tanaka came.", "particle_blanks": [{ "particle": "が", "at": 4 }] },
+            { "id": "6gbzqn", "jp": "あ、雨が降っています。", "en": "Oh, it's raining.", "particle_blanks": [{ "particle": "が", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "a69ywy",
+          "heading": "Words that take が",
+          "explanation": "ある and いる, 好き and 嫌い, 上手 and 下手, わかる and ほしい mark what they are about with が, not を.",
+          "examples": [
+            { "id": "5vvbee", "jp": "机の上に本があります。", "en": "There's a book on the desk.", "particle_blanks": [{ "particle": "の", "at": 1 }, { "particle": "に", "at": 3 }, { "particle": "が", "at": 5 }] },
+            { "id": "7ki3ik", "jp": "私は猫が好きです。", "en": "I like cats.", "particle_blanks": [{ "particle": "は", "at": 1 }, { "particle": "が", "at": 3 }] },
+            { "id": "dwit23", "jp": "日本語が少しわかります。", "en": "I understand a little Japanese.", "particle_blanks": [{ "particle": "が", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "5pznzw",
+          "heading": "は for contrast",
+          "explanation": "は can also contrast two things: \"this, but not that\".",
+          "examples": [
+            { "id": "u38tfd", "jp": "肉は食べますが、魚は食べません。", "en": "I eat meat, but not fish.", "particle_blanks": [{ "particle": "は", "at": 1 }, { "particle": "は", "at": 9 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + は",
+          "example": "私 → 私は / 今日 → 今日は"
+        },
+        {
+          "word_class": "noun",
+          "pattern": "noun + が",
+          "example": "雨 → 雨が / だれ → だれが"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "x9euvr",
+          "heading": "Question words take が, never は",
+          "explanation": "A question word like だれ or 何 is the new information, so it takes が: だれが来ましたか, not だれは来ましたか. The answer keeps が too.",
+          "wrong": "だれは来ましたか",
+          "examples": [
+            { "id": "wwuztk", "jp": "だれが来ましたか。", "en": "Who came?", "particle_blanks": [{ "particle": "が", "at": 2 }] }
+          ]
+        },
+        {
+          "id": "yrv62d",
+          "heading": "好き and わかる take が, not を",
+          "explanation": "好き, 嫌い, 上手, わかる and ほしい mark their object with が: 日本語がわかります, not 日本語をわかります.",
+          "wrong": "日本語をわかります",
+          "examples": [
+            { "id": "vfmcr7", "jp": "日本語が少しわかります。", "en": "I understand a little Japanese.", "particle_blanks": [{ "particle": "が", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "pfmubx",
+          "heading": "The particle は is read わ",
+          "explanation": "As a particle, は is pronounced わ but always written は: こんにちは, 私は. In other words it is read は: はな (flower)."
+        }
+      ],
+      "related": ["particle-wo", "particle-ni-de"]
+    },
+    {
+      "id": "particle-wo",
+      "title": "を",
+      "summary": "を (read お) marks what an action is done to: 水を飲みます. With verbs of movement it marks the route, and with 出る or 卒業する the place you leave.",
+      "keywords": ["particle", "wo", "o", "object", "direct object", "object marker", "through", "along"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 3, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "6y9ipc",
+          "heading": "The object of an action",
+          "explanation": "を is read お. It marks what an action is done to: the thing you eat, read, buy or see.",
+          "examples": [
+            { "id": "gamqhk", "jp": "水を飲みます。", "en": "I drink water.", "particle_blanks": [{ "particle": "を", "at": 1 }] },
+            { "id": "3qac8r", "jp": "毎朝、新聞を読みます。", "en": "I read the paper every morning.", "particle_blanks": [{ "particle": "を", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "ie6bnb",
+          "heading": "Moving through or along",
+          "explanation": "With verbs of movement, を marks the route: walking through a park, turning at a corner, crossing a road.",
+          "examples": [
+            { "id": "puyhvj", "jp": "公園を散歩します。", "en": "I take a walk in the park.", "particle_blanks": [{ "particle": "を", "at": 2 }] },
+            { "id": "jq7vuu", "jp": "次の角を右に曲がってください。", "en": "Please turn right at the next corner.", "particle_blanks": [{ "particle": "の", "at": 1 }, { "particle": "を", "at": 3 }, { "particle": "に", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "z7xh3m",
+          "heading": "Leaving a place",
+          "explanation": "With 出る and 卒業する, を marks the place you leave.",
+          "examples": [
+            { "id": "8ha527", "jp": "八時に家を出ます。", "en": "I leave home at eight.", "particle_blanks": [{ "particle": "に", "at": 2 }, { "particle": "を", "at": 4 }] },
+            { "id": "wdpydf", "jp": "去年、大学を卒業しました。", "en": "I graduated from university last year.", "particle_blanks": [{ "particle": "を", "at": 5 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + を",
+          "example": "水 → 水を / 公園 → 公園を"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "ka553z",
+          "heading": "Write を, not お",
+          "explanation": "The particle sounds like お but is always written を: 水を飲みます, not 水お飲みます.",
+          "wrong": "水お飲みます",
+          "examples": [
+            { "id": "j7cbew", "jp": "水を飲みます。", "en": "I drink water.", "particle_blanks": [{ "particle": "を", "at": 1 }] }
+          ]
+        },
+        {
+          "id": "pe4w7h",
+          "heading": "ある, いる and 好き don't take を",
+          "explanation": "There is no action done to anything in \"there is a book\", so ある takes が: 本があります, not 本をあります.",
+          "wrong": "本をあります",
+          "examples": [
+            { "id": "rzmrie", "jp": "机の上に本があります。", "en": "There's a book on the desk.", "particle_blanks": [{ "particle": "の", "at": 1 }, { "particle": "に", "at": 3 }, { "particle": "が", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "ki68dd",
+          "heading": "を or で for a place?",
+          "explanation": "公園を散歩する moves through the park; 公園で遊ぶ does something in it. を is for the route, で for where an activity happens.",
+          "examples": [
+            { "id": "9w3uut", "jp": "公園で遊びます。", "en": "I play in the park.", "particle_blanks": [{ "particle": "で", "at": 2 }] }
+          ]
+        }
+      ],
+      "related": ["particle-wa-ga", "particle-ni-de"]
+    },
+    {
+      "id": "particle-ni-de",
+      "title": "に・で",
+      "summary": "に marks where something is (駅にある), a point in time (七時に) and where you go (学校に行く). で marks where an action happens (図書館で勉強する) and the means (バスで行く).",
+      "keywords": ["particle", "ni", "de", "at", "in", "on", "to", "by", "with", "place", "time", "means"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 3, "reviewed": false },
+        { "book": "genki-1", "lesson": 4, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "avhc3p",
+          "heading": "に: where something is",
+          "explanation": "With ある and いる, に marks where something or someone is.",
+          "examples": [
+            { "id": "92zaa9", "jp": "駅の前に銀行があります。", "en": "There's a bank in front of the station.", "particle_blanks": [{ "particle": "の", "at": 1 }, { "particle": "に", "at": 3 }, { "particle": "が", "at": 6 }] },
+            { "id": "2egkn5", "jp": "猫はいすの下にいます。", "en": "The cat is under the chair.", "particle_blanks": [{ "particle": "は", "at": 1 }, { "particle": "の", "at": 4 }, { "particle": "に", "at": 6 }] }
+          ]
+        },
+        {
+          "id": "iuntxb",
+          "heading": "で: where an action happens",
+          "explanation": "で marks the place where you do something.",
+          "examples": [
+            { "id": "pkb4f4", "jp": "図書館で勉強します。", "en": "I study at the library.", "particle_blanks": [{ "particle": "で", "at": 3 }] },
+            { "id": "eizivd", "jp": "デパートで靴を買いました。", "en": "I bought shoes at the department store.", "particle_blanks": [{ "particle": "で", "at": 4 }, { "particle": "を", "at": 6 }] }
+          ]
+        },
+        {
+          "id": "drm3uy",
+          "heading": "に: time and destination",
+          "explanation": "に marks a point in time and where you go or arrive. Relative times like 今日, 明日 and 毎日 take no に.",
+          "examples": [
+            { "id": "v34vf3", "jp": "七時に起きます。", "en": "I get up at seven.", "particle_blanks": [{ "particle": "に", "at": 2 }] },
+            { "id": "syfetq", "jp": "毎日、学校に行きます。", "en": "I go to school every day.", "particle_blanks": [{ "particle": "に", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "2i3kay",
+          "heading": "で: means and language",
+          "explanation": "で also marks how you do something: by bus, with chopsticks, in Japanese.",
+          "examples": [
+            { "id": "qd53nh", "jp": "バスで学校に行きます。", "en": "I go to school by bus.", "particle_blanks": [{ "particle": "で", "at": 2 }, { "particle": "に", "at": 5 }] },
+            { "id": "psvni8", "jp": "はしで食べます。", "en": "I eat with chopsticks.", "particle_blanks": [{ "particle": "で", "at": 2 }] },
+            { "id": "utq6nw", "jp": "日本語で話しましょう。", "en": "Let's talk in Japanese.", "particle_blanks": [{ "particle": "で", "at": 3 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + に",
+          "example": "駅 → 駅に / 七時 → 七時に"
+        },
+        {
+          "word_class": "noun",
+          "pattern": "noun + で",
+          "example": "図書館 → 図書館で / バス → バスで"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "dmtx8f",
+          "heading": "Being somewhere takes に, doing something takes で",
+          "explanation": "ある and いる take に (図書館にいます); actions take で (図書館で勉強します), not 図書館に勉強します.",
+          "wrong": "図書館に勉強します",
+          "examples": [
+            { "id": "56jhv8", "jp": "図書館で勉強します。", "en": "I study at the library.", "particle_blanks": [{ "particle": "で", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "nvecfs",
+          "heading": "No に after 今日, 明日 or 毎日",
+          "explanation": "Clock times, days of the week and dates take に, but relative times don't: 明日行きます, not 明日に行きます.",
+          "wrong": "明日に行きます",
+          "examples": [
+            { "id": "tbimfy", "jp": "毎日、学校に行きます。", "en": "I go to school every day.", "particle_blanks": [{ "particle": "に", "at": 5 }] }
+          ]
+        }
+      ],
+      "related": ["particle-wa-ga", "particle-wo"]
     }
   ]
 }
