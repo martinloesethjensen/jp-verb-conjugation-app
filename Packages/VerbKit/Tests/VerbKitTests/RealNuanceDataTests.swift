@@ -61,7 +61,7 @@ final class RealNuanceDataTests: XCTestCase {
              "teiru", "teshimau", "temiru", "sugiru", "node", "hou-ga-ii",
              "tai", "volitional", "nai-te", "te-mo-ii", "nakereba", "imperative",
              "te-kudasai", "te-kara", "ta-koto", "mae-ni", "toki", "comparison", "tsumori", "masen-ka",
-             "ni-iku", "naru", "to-omou"]
+             "ni-iku", "naru", "to-omou", "relative-clauses"]
         )
     }
 }
