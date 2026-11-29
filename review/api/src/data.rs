@@ -483,6 +483,9 @@ pub struct GrammarPoint {
     pub review: Option<ReviewStamp>,
     #[serde(default)]
     pub keywords: Option<Vec<String>>,
+    /// Optional grouping, e.g. "particles" (see the particle-lessons spec). Not reviewable.
+    #[serde(default)]
+    pub topic: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
