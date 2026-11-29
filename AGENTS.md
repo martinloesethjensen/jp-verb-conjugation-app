@@ -124,8 +124,9 @@ Run `make` for the full list. Common ones:
 | `ParticleBlank`, `ParticleQuiz`, `buildParticleQuestions` | Marked `particle_blanks` on examples and the particle quiz built from them (spec: `docs/superpowers/specs/2026-10-29-particle-blanks-design.md`) |
 | `QuizScript`, `QuizQuestion.verb(of:)` | How the verb quiz writes verb forms (kana, kanji with furigana, kanji only; `quizScript` App Group key) and which verb a choice is a form of |
 | `DataSyncStatus` | Per-file sync status shown in Settings |
-| `DataFileSync` (internal) | Shared persist → confirm → record-status flow for `WordsStore`, `FuriganaStore` and `CountersStore` |
-| `SyncVerification` (internal) | The seven sync services' rollback rejection, hash verification and JSON decoding |
+| `DataFileSync` (internal) | Shared persist → confirm → record-status flow for `WordsStore`, `FuriganaStore`, `CountersStore` and `CourseCatalogueStore` |
+| `CourseCatalogueStore`, `CatalogueCourse`, `CatalogueLesson`, `ItemRef`, `CoursesDataFile` | Courses by reviewers (`data/courses.json`): the catalogue, its lessons' typed item ids, and the picker's `availability` (spec: `docs/superpowers/specs/2026-11-17-courses-data-design.md`) |
+| `SyncVerification` (internal) | The eight sync services' rollback rejection, hash verification and JSON decoding |
 | `KanjiStore`, `KanjiEntry`, `KanjiDataFile` | The stroke-order data (`data/kanji.json`, built by `scripts/build_kanji.py`): `entry(for:)`, and `kanji(in:)` for the kanji in some text that have data (spec: `docs/superpowers/specs/2026-11-07-kanji-stroke-order-design.md`) |
 | `KanjiStroke`, `StrokeMatcher`, `KanjiTraceSession`, `KanjiReading` | A stroke's start, end, direction and number position; judging a traced stroke; tracing progress; kun notation `た.べる` → `た(べる)` |
 | `UserDefaults.verbKitAppGroup` | The App Group defaults (falls back to `.standard`); App code aliases it as `.appGroup` |
@@ -195,7 +196,7 @@ Run `make` for the full list. Common ones:
 - **Per-file manifest types** (`VerbManifest`, `GrammarManifest`, `FuriganaManifest`,
   `WordsManifest`, `CountersManifest`) are separate on purpose: each file's sync state compares
   independently, so editing grammar does not re-download verbs. Do not merge them.
-- **Seven concrete sync services** (`Verb`, `Grammar`, `Furigana`, `Words`, `Counters`, `Forms`, `Kanji`) each
+- **Eight concrete sync services** (`Verb`, `Grammar`, `Furigana`, `Words`, `Counters`, `Forms`, `Kanji`, `Courses`) each
   follow the same contract and stay concrete by decision (U12). Each file keeps its own manifest,
   result type and sync-state entry, so syncing one never disturbs another. The rules that must not
   drift — rollback rejection, hash verification, decoding — live once in `SyncVerification`. Do
@@ -214,7 +215,7 @@ formatter, App Group defaults helper, date formatter or widget theme.
   quizzes share it. `QuizResultsView` stays the verb quiz's richer results screen.
 - U12: decided to keep the six concrete sync services; only `SyncVerification` is shared.
 - U13: `DataFileSync` owns the persist → confirm → record-status order for `WordsStore`,
-  `FuriganaStore` and `CountersStore`. `VerbStore` and `FormCatalogueStore` keep their own
+  `FuriganaStore`, `CountersStore` and `CourseCatalogueStore`. `VerbStore` and `FormCatalogueStore` keep their own
   flows because their state and first-launch handling differ.
 - U14: the flow layout lives in `App/UI/WrappingFlowLayout.swift` (moved with U1).
 

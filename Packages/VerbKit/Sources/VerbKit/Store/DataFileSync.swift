@@ -18,7 +18,8 @@ struct PendingDataFile<Payload> {
     }
 }
 
-/// The persist-then-confirm flow shared by `WordsStore`, `FuriganaStore` and `CountersStore`.
+/// The persist-then-confirm flow shared by `WordsStore`, `FuriganaStore`, `CountersStore` and
+/// `CourseCatalogueStore`.
 ///
 /// The sync service downloads and verifies a file but records nothing. This runner saves the
 /// payload first and only then confirms the manifest, so a failed save is retried on the next

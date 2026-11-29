@@ -115,6 +115,27 @@ final class CourseCatalogueStoreTests: XCTestCase {
         XCTAssertTrue(store.courses.isEmpty)
     }
 
+    /// The picker must not wait behind the other files' syncs when a file is already on the device.
+    func testLoadCachedIsReadyBeforeAnySync() throws {
+        let store = store(offline(), persisting: try persisting(), bundled: bundled())
+        store.installBundled()
+        store.loadCached()
+        XCTAssertEqual(store.availability, .ready)
+        XCTAssertEqual(store.courses.map(\.id), ["bund00"])
+    }
+
+    /// A lost cache with the sync state still saying "synced" downloads the file again.
+    func testAMissingCacheRefetchesEvenWhenUpToDate() async throws {
+        let data = CoursesJSON.file(version: "1.1.0")
+        let fetcher = published(data)
+        let state = InMemorySyncStateStore()
+        state.saveLastSyncedCoursesManifest(CoursesManifest(version: "1.1.0", sha256: sha256Hex(of: data)))
+        state.saveHighestAcceptedVersion("1.1.0", for: "courses")
+        let store = store(fetcher, state: state, persisting: try persisting())
+        await store.start()
+        XCTAssertEqual(store.courses.map(\.id), ["c7k2mq"])
+    }
+
     func testLatestReleaseIsNewestSince() async throws {
         let persisting = try persisting()
         try persisting.replaceCourses(with: file(ids: ["aaaaaa", "bbbbbb", "cccccc"], since: ["2026-11-01", "2026-11-12", "2026-10-30"]))

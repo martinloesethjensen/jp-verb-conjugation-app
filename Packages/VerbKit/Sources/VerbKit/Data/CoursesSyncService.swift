@@ -27,12 +27,14 @@ public struct CoursesSyncService: Sendable {
     /// Fetches the manifest's `courses` entry. No entry returns `.notPublished`; an entry unchanged
     /// since the last confirmed sync returns `.upToDate`. Otherwise fetches courses.json, verifies
     /// its hash, decodes it and returns the file. Does NOT record the manifest as synced.
-    public func sync() async throws -> CoursesSyncResult {
+    /// - Parameter ignoringLastSynced: fetch even when the manifest matches the last confirmed one
+    ///   (the cached file was lost while the sync state survived).
+    public func sync(ignoringLastSynced: Bool = false) async throws -> CoursesSyncResult {
         guard let manifest = try await fetcher.fetchCoursesManifest() else {
             return .notPublished
         }
         try SyncVerification.rejectRollback(of: manifest.version, for: .courses, syncState: syncState)
-        if let last = syncState.lastSyncedCoursesManifest(), last == manifest {
+        if !ignoringLastSynced, let last = syncState.lastSyncedCoursesManifest(), last == manifest {
             return .upToDate
         }
         let data = try await fetcher.fetchCoursesData()

@@ -100,6 +100,8 @@ struct JPVerbConjugationApp: App {
         words.installBundled()
         counters.installBundled()
         catalogue.installBundled()
+        // Courses show in the picker at once; their sync waits its turn in the enhancement chain.
+        catalogue.loadCached()
         // Settings' Refresh data: same order as launch, verbs (and grammar) first.
         status.refreshHandler = {
             await verbs.refresh()

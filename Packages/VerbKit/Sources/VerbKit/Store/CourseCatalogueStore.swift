@@ -47,10 +47,15 @@ public final class CourseCatalogueStore {
 
     public func start() async {
         installBundled()
-        if let cached = try? persisting.loadCourses() {
-            apply(cached)
-        }
+        loadCached()
         await sync()
+    }
+
+    /// Applies the saved file at once, so the picker never waits behind the other files' syncs.
+    /// The app calls it right after `installBundled()`, before any network await.
+    public func loadCached() {
+        guard !hasFile, let cached = try? persisting.loadCourses() else { return }
+        apply(cached)
     }
 
     /// Persist first and record only after the save succeeded; a failure leaves the cache as it was.
@@ -94,7 +99,8 @@ public final class CourseCatalogueStore {
             for: .courses,
             status: syncStatus,
             fetch: { () async throws -> PendingDataFile<CoursesDataFile>? in
-                let result = try await syncService.sync()
+                // No saved file: download even when the sync state says this manifest is current.
+                let result = try await syncService.sync(ignoringLastSynced: !self.hasFile)
                 answered = true
                 switch result {
                 case .upToDate, .notPublished:
