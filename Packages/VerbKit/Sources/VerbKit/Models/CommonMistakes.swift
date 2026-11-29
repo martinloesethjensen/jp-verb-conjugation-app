@@ -84,6 +84,7 @@ public enum CommonMistakes {
         "ni-iku#0": .joining, "ni-iku#1": .meaningAndRegister,
         "naru#0": .joining, "naru#1": .lookAlike, "naru#2": .joining,
         "to-omou#0": .joining, "to-omou#1": .joining, "to-omou#2": .meaningAndRegister,
+        "relative-clauses#0": .joining, "relative-clauses#1": .joining, "relative-clauses#2": .joining,
         "teshimau#0": .meaningAndRegister, "teshimau#1": .lookAlike, "teshimau#2": .meaningAndRegister,
         "temiru#0": .meaningAndRegister, "temiru#1": .joining, "temiru#2": .meaningAndRegister,
         "sugiru#0": .joining, "sugiru#1": .meaningAndRegister, "sugiru#2": .lookAlike,

@@ -3367,6 +3367,111 @@
         }
       ],
       "related": ["volitional"]
+    },
+    {
+      "id": "relative-clauses",
+      "title": "Noun modification (名詞修飾)",
+      "summary": "In Japanese, a whole clause can sit before a noun to describe it: 昨日見た映画 (the film I saw yesterday), 母が作った料理 (the food my mother made). It is the key to reading longer sentences.",
+      "keywords": ["relative clause", "noun modification", "that", "which", "who", "the person who", "the thing that", "describing a noun"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 9, "reviewed": false },
+        { "book": "genki-2", "lesson": 15, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "w8zcvy",
+          "heading": "A verb before a noun",
+          "explanation": "Put the short form of the verb straight before the noun. There is no word for \"that\" or \"who\": 昨日見た映画 is \"the film (that) I saw yesterday\".",
+          "examples": [
+            { "id": "vz44qa", "jp": "これは昨日見た映画です。", "en": "This is the film I saw yesterday.", "particle_blanks": [{ "particle": "は", "at": 2 }] },
+            { "id": "xv3zf9", "jp": "あそこで本を読んでいる人は田中さんです。", "en": "The person reading a book over there is Tanaka.", "particle_blanks": [{ "particle": "で", "at": 3 }, { "particle": "を", "at": 5 }, { "particle": "は", "at": 12 }] },
+            { "id": "yh9g6r", "jp": "日本で買ったかばんをなくしました。", "en": "I lost the bag I bought in Japan.", "particle_blanks": [{ "particle": "で", "at": 2 }, { "particle": "を", "at": 9 }] }
+          ]
+        },
+        {
+          "id": "wuzpjm",
+          "heading": "The subject inside takes が or の",
+          "explanation": "Inside the clause, the subject is marked with が, never は. In writing and careful speech, の can replace that が.",
+          "examples": [
+            { "id": "agyz28", "jp": "母が作った料理はおいしいです。", "en": "The food my mother makes is delicious.", "particle_blanks": [{ "particle": "が", "at": 1 }, { "particle": "は", "at": 7 }] },
+            { "id": "t6jxcq", "jp": "私が住んでいる町は静かです。", "en": "The town I live in is quiet.", "particle_blanks": [{ "particle": "が", "at": 1 }, { "particle": "は", "at": 8 }] },
+            { "id": "ni2xwd", "jp": "友だちの書いた手紙を読みました。", "en": "I read the letter my friend wrote.", "particle_blanks": [{ "particle": "の", "at": 3 }, { "particle": "を", "at": 9 }] }
+          ]
+        },
+        {
+          "id": "6iabkn",
+          "heading": "Any short form works",
+          "explanation": "The clause can be negative or past, and it can end in any short form, including 〜たことがない and 〜ている.",
+          "examples": [
+            { "id": "gzkrum", "jp": "まだ行ったことがない国に行きたいです。", "en": "I want to go to a country I've never been to.", "particle_blanks": [{ "particle": "に", "at": 11 }] },
+            { "id": "wshcck", "jp": "肉を食べない人もいます。", "en": "Some people don't eat meat.", "particle_blanks": [{ "particle": "を", "at": 1 }, { "particle": "も", "at": 7 }] }
+          ]
+        },
+        {
+          "id": "4qykyj",
+          "heading": "Long clauses, read from the end",
+          "explanation": "The noun comes last, after everything that describes it, so the order is the reverse of English. When reading, find the noun first, then go back.",
+          "examples": [
+            { "id": "imvghj", "jp": "駅の前にある店でコーヒーを飲みました。", "en": "I had a coffee at the shop in front of the station.", "particle_blanks": [{ "particle": "の", "at": 1 }, { "particle": "に", "at": 3 }, { "particle": "で", "at": 7 }, { "particle": "を", "at": 12 }] },
+            { "id": "i2nw8j", "jp": "毎朝、公園で走っている人がたくさんいます。", "en": "Lots of people run in the park every morning.", "particle_blanks": [{ "particle": "で", "at": 5 }, { "particle": "が", "at": 12 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "人",
+          "pattern": "short form + noun",
+          "example": "読む → 読む人 / 食べない → 食べない人 / 見た → 見た映画 / 行かなかった → 行かなかった人"
+        },
+        {
+          "word_class": "i-adjective",
+          "pattern": "short form + noun",
+          "example": "高い → 高い山 / 寒かった → 寒かった冬"
+        },
+        {
+          "word_class": "na-adjective",
+          "pattern": "な + noun (だった in the past)",
+          "example": "静か → 静かな町 / 元気だった → 元気だった犬"
+        },
+        {
+          "word_class": "noun",
+          "pattern": "の + noun (だった in the past)",
+          "example": "日本 → 日本の車 / 学生だった → 学生だったころ"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "tgz4tg",
+          "heading": "No は inside the clause",
+          "explanation": "The subject of a clause before a noun takes が (or の), not は: 母が作った料理, not 母は作った料理.",
+          "wrong": "母は作った料理",
+          "examples": [
+            { "id": "q7r926", "jp": "母が作った料理はおいしいです。", "en": "The food my mother makes is delicious.", "particle_blanks": [{ "particle": "が", "at": 1 }, { "particle": "は", "at": 7 }] }
+          ]
+        },
+        {
+          "id": "8vvew6",
+          "heading": "No ます or です before the noun",
+          "explanation": "The verb before a noun is in the short form, even in a polite sentence: 昨日見た映画です, not 昨日見ました映画です. Politeness goes at the end of the sentence.",
+          "wrong": "見ました映画",
+          "examples": [
+            { "id": "imfpj7", "jp": "これは昨日見た映画です。", "en": "This is the film I saw yesterday.", "particle_blanks": [{ "particle": "は", "at": 2 }] }
+          ]
+        },
+        {
+          "id": "b96vyu",
+          "heading": "The noun comes last",
+          "explanation": "English puts the description after the noun (\"the person who is reading\"); Japanese puts it before (読んでいる人). Learners often say the noun first and leave the clause hanging.",
+          "examples": [
+            { "id": "7fut8m", "jp": "あそこで本を読んでいる人は田中さんです。", "en": "The person reading a book over there is Tanaka.", "particle_blanks": [{ "particle": "で", "at": 3 }, { "particle": "を", "at": 5 }, { "particle": "は", "at": 12 }] }
+          ]
+        }
+      ],
+      "related": []
     }
   ]
 }
