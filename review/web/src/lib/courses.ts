@@ -15,7 +15,7 @@ export function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
 }
 
 /** Appends an item to a lesson unless it is already there (the same item may sit in another lesson). */
-export function addItem<T extends CourseItemRef>(items: T[], item: T): T[] {
+export function addToLesson<T extends CourseItemRef>(items: T[], item: T): T[] {
 	return items.some((i) => sameItem(i, item)) ? items : [...items, item];
 }
 
@@ -40,3 +40,23 @@ export function courseStatusLabel(course: { status: CourseStatus; approved: unkn
 			return 'Withdrawn';
 	}
 }
+
+/** The card's lessons bar in words. `filled` is unknown (undefined) until the course itself is read. */
+export const lessonsBarLabel = (filled: number | undefined, lessons: number) =>
+	filled === undefined
+		? `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}`
+		: `${filled} of ${lessons} lessons have items`;
+
+/** The credit a copy carries, as plain text (no link). */
+export const copyCreditLine = (credit: { title: string; author: { name?: string | null; role: string } }) =>
+	`Copied from “${credit.title}” by ${credit.author.name || credit.author.role}`;
+
+/** The line under a card's title: who wrote it, how many lessons, and how many items. */
+export const courseMetaLine = (c: { author_name: string; lessons: number; items: number }) =>
+	[
+		c.author_name ? `By ${c.author_name}` : null,
+		`${c.lessons} ${c.lessons === 1 ? 'lesson' : 'lessons'}`,
+		`${c.items} ${c.items === 1 ? 'item' : 'items'}`
+	]
+		.filter(Boolean)
+		.join(' · ');

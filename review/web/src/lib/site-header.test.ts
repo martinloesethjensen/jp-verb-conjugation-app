@@ -72,3 +72,13 @@ test('everyone gets Your contributions, before Settings, in the nav and the phon
 	const menu = render(SiteHeader, { props: { me: reviewer } }).body.split('class="account-menu')[1];
 	expect(menu.indexOf('/contributions')).toBeLessThan(menu.indexOf('/settings'));
 });
+
+test('everyone gets Courses between Inbox and Your contributions, in the nav and the phone menu', () => {
+	for (const me of [admin, reviewer]) {
+		const { body } = render(SiteHeader, { props: { me } });
+		expect(body.match(/href="\/courses"/g)?.length, me.role).toBe(2);
+		expect(body.indexOf('href="/courses"')).toBeLessThan(body.indexOf('href="/contributions"'));
+	}
+	const nav = render(SiteHeader, { props: { me: admin } }).body;
+	expect(nav.indexOf('href="/inbox"')).toBeLessThan(nav.indexOf('href="/courses"'));
+});

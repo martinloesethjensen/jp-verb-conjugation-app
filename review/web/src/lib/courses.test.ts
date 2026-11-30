@@ -1,24 +1,24 @@
 import { describe, expect, test } from 'vitest';
-import { addItem, courseStatusLabel, lessonFilled, moveItem, removeItem } from './courses.ts';
+import { addToLesson, courseStatusLabel, lessonFilled, moveItem, removeItem } from './courses.ts';
 
 const item = (item_id: string, dataset = 'verbs', kind = 'entry') => ({ dataset, kind, item_id });
 const a = item('a');
 const b = item('b');
 const c = item('c');
 
-describe('addItem', () => {
+describe('addToLesson', () => {
 	test('refuses a duplicate in one lesson', () => {
 		const lesson = [a, b];
-		expect(addItem(lesson, item('a'))).toEqual([a, b]);
+		expect(addToLesson(lesson, item('a'))).toEqual([a, b]);
 	});
 	test('allows the same item in another lesson', () => {
-		const one = addItem([], a);
-		const two = addItem([b], a);
+		const one = addToLesson([], a);
+		const two = addToLesson([b], a);
 		expect(one).toEqual([a]);
 		expect(two).toEqual([b, a]);
 	});
 	test('the same id in another dataset is a different item', () => {
-		expect(addItem([a], item('a', 'words'))).toHaveLength(2);
+		expect(addToLesson([a], item('a', 'words'))).toHaveLength(2);
 	});
 });
 

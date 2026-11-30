@@ -40,6 +40,7 @@
 				{#if me.role === 'admin'}
 					<a href="/admin" data-sveltekit-reload>Reviewers</a>
 				{/if}
+				<a href="/courses">Courses</a>
 				<a href="/contributions">Your contributions</a>
 				<a class="who" href="/settings" title="Settings">
 					<span class="initial" aria-hidden="true">{initial}</span>
@@ -54,6 +55,7 @@
 				</summary>
 				<div class="panel">
 					<p class="panel-name">{me.display_name}</p>
+					<a href="/courses">Courses</a>
 					<a href="/contributions">Your contributions</a>
 					<a href="/settings">Settings</a>
 					{#if canDecide(me.role)}
