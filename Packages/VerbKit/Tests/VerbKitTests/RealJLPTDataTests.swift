@@ -25,6 +25,7 @@ final class RealJLPTDataTests: XCTestCase {
             "mae-ni": .n5, "toki": .n5, "comparison": .n5, "tsumori": .n5, "masen-ka": .n5,
             "ni-iku": .n5, "naru": .n5, "to-omou": .n5, "relative-clauses": .n4,
             "particle-wa-ga": .n5, "particle-wo": .n5, "particle-ni-de": .n5,
+            "particle-he": .n5, "particle-to-mo": .n5, "particle-kara-made": .n5,
         ]
         let points = try loadGrammar()
         XCTAssertEqual(Set(points.map(\.id)), Set(expected.keys))
