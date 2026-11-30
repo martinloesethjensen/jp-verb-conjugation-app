@@ -51,12 +51,35 @@ export const lessonsBarLabel = (filled: number | undefined, lessons: number) =>
 export const copyCreditLine = (credit: { title: string; author: { name?: string | null; role: string } }) =>
 	`Copied from “${credit.title}” by ${credit.author.name || credit.author.role}`;
 
-/** The line under a card's title: who wrote it, how many lessons, and how many items. */
-export const courseMetaLine = (c: { author_name: string; lessons: number; items: number }) =>
+const ROLE_NAMES: Record<string, string> = { owner: 'Owner', teacher: 'Teacher', native: 'Native speaker' };
+
+/** The line under a card's title: who wrote it and in what role, lessons, items and levels. */
+export const courseMetaLine = (c: {
+	author_name: string;
+	author_role: string;
+	lessons: number;
+	items: number;
+	levels: string[];
+}) =>
 	[
-		c.author_name ? `By ${c.author_name}` : null,
+		c.author_name ? `By ${c.author_name} · ${ROLE_NAMES[c.author_role] ?? c.author_role}` : null,
 		`${c.lessons} ${c.lessons === 1 ? 'lesson' : 'lessons'}`,
-		`${c.items} ${c.items === 1 ? 'item' : 'items'}`
+		`${c.items} ${c.items === 1 ? 'item' : 'items'}`,
+		c.levels.length ? c.levels.join(', ') : null
 	]
 		.filter(Boolean)
 		.join(' · ');
+
+/** The deciders-only "Waiting for a teacher" list: others' courses in review, for those who may approve. */
+export const waitingForTeacher = <T extends { status: CourseStatus; mine: boolean }>(
+	courses: T[],
+	decides: boolean
+): T[] => (decides ? courses.filter((c) => c.status === 'in_review' && !c.mine) : []);
+
+/** What the Copy option says in place of its picker: nothing while the list loads, the list's error if it
+ * failed, and "nothing to copy" only once the list is known to hold no approved course. */
+export function copyEmptyNote(loaded: boolean, failed: boolean, approvedCount: number): string | null {
+	if (approvedCount > 0) return null;
+	if (failed) return "The list of courses didn't load, so there is nothing to copy yet. Reload the page to try again.";
+	return loaded ? 'No course is in the app yet, so there is nothing to copy.' : 'Loading…';
+}

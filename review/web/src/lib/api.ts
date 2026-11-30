@@ -631,6 +631,12 @@ export type CourseSummary = {
 	/** Counts of lessons and items. */
 	lessons: number;
 	items: number;
+	/** Lessons with at least one item. */
+	filled_lessons: number;
+	/** The author's credit label: owner, teacher or native. */
+	author_role: string;
+	/** The approved snapshot's levels, N5 first; empty until approved. */
+	levels: string[];
 	approved: boolean;
 	updated_at: string;
 };

@@ -1,13 +1,12 @@
 <script lang="ts">
 	// One course on the list: status tag, title, summary, a bar with a segment per lesson, and who made it.
 	import type { CourseSummary } from './api.ts';
+	import Japanese from './Japanese.svelte';
 	import { courseMetaLine, courseStatusLabel, lessonsBarLabel } from './courses.ts';
 
-	let { course, filled }: { course: CourseSummary; filled?: number } = $props();
+	let { course, readings = {} }: { course: CourseSummary; readings?: Record<string, string> } = $props();
 
-	// Approval needs an item in every lesson, so an approved course's bar is full.
-	const full = $derived(filled ?? (course.status === 'approved' ? course.lessons : undefined));
-	const segments = $derived(Array.from({ length: course.lessons }, (_, i) => i < (full ?? 0)));
+	const segments = $derived(Array.from({ length: course.lessons }, (_, i) => i < course.filled_lessons));
 	const tone = $derived(
 		course.status === 'approved' ? 'live' : course.status === 'in_review' ? 'review' : 'draft'
 	);
@@ -19,10 +18,10 @@
 <li class="course">
 	<a class="link" href="/courses/edit?id={course.id}">
 		<span class="tag {tone}">{label}</span>
-		<span class="title">{course.title}</span>
-		{#if course.summary}<span class="summary">{course.summary}</span>{/if}
+		<span class="title"><Japanese text={course.title} {readings} prose /></span>
+		{#if course.summary}<span class="summary"><Japanese text={course.summary} {readings} prose /></span>{/if}
 		{#if course.lessons > 0}
-			<span class="bar" role="img" aria-label={lessonsBarLabel(full, course.lessons)}>
+			<span class="bar" role="img" aria-label={lessonsBarLabel(course.filled_lessons, course.lessons)}>
 				{#each segments as on, i (i)}<span class={['seg', { on }]}></span>{/each}
 			</span>
 		{/if}

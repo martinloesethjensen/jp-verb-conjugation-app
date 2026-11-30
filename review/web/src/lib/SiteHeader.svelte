@@ -55,12 +55,12 @@
 				</summary>
 				<div class="panel">
 					<p class="panel-name">{me.display_name}</p>
-					<a href="/courses">Courses</a>
-					<a href="/contributions">Your contributions</a>
-					<a href="/settings">Settings</a>
 					{#if canDecide(me.role)}
 						<a href="/inbox" data-sveltekit-reload>Inbox</a>
 					{/if}
+					<a href="/courses">Courses</a>
+					<a href="/contributions">Your contributions</a>
+					<a href="/settings">Settings</a>
 					{#if me.role === 'admin'}
 						<a href="/admin" data-sveltekit-reload>Reviewers</a>
 					{/if}

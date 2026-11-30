@@ -6,15 +6,15 @@
 		ApiError,
 		createCourse,
 		getBooks,
-		getCourse,
-		getCourses,
+			getCourses,
 		type Book,
 		type CourseStart,
 		type CourseSummary
 	} from '#lib/api.ts';
 	import CourseCard from '#lib/CourseCard.svelte';
-	import { copyCreditLine } from '#lib/courses.ts';
+	import { copyCreditLine, copyEmptyNote, waitingForTeacher } from '#lib/courses.ts';
 	import ErrorLine from '#lib/ErrorLine.svelte';
+	import { loadReference } from '#lib/reference.ts';
 	import { decidesAll } from '#lib/roles.ts';
 	import { getSession } from '#lib/session.ts';
 
@@ -22,29 +22,20 @@
 
 	let courses = $state<CourseSummary[] | null>(null);
 	let failure = $state<string | null>(null);
-	// Lessons with at least one item, per course, read once for the courses you can edit.
-	let filled = $state<Record<string, number>>({});
+	let readings = $state<Record<string, string>>({});
 
 	const message = (error: unknown) =>
 		error instanceof ApiError ? error.message : 'Something went wrong. Try again in a minute.';
 
 	onMount(() => {
 		getCourses()
-			.then((list) => {
-				courses = list;
-				for (const course of list.filter((c) => c.mine && c.status !== 'approved')) {
-					getCourse(course.id)
-						.then((full) => (filled[course.id] = full.lessons.filter((l) => l.items.length > 0).length))
-						.catch(() => {});
-				}
-			})
+			.then((list) => (courses = list))
 			.catch((error) => (failure = message(error)));
+		loadReference().then((reference) => (readings = reference.readings));
 	});
 
 	const mine = $derived((courses ?? []).filter((c) => c.mine && c.status !== 'withdrawn'));
-	const waiting = $derived(
-		decidesAll(me().role) ? (courses ?? []).filter((c) => c.status === 'in_review' && !c.mine) : []
-	);
+	const waiting = $derived(waitingForTeacher(courses ?? [], decidesAll(me().role)));
 	const inTheApp = $derived((courses ?? []).filter((c) => c.status === 'approved'));
 
 	// Start a course.
@@ -137,7 +128,7 @@
 			<div class="head"><h2 id="mine-heading">Your courses</h2></div>
 			{#if mine.length}
 				<ul>
-					{#each mine as course (course.id)}<CourseCard {course} filled={filled[course.id]} />{/each}
+					{#each mine as course (course.id)}<CourseCard {course} {readings} />{/each}
 				</ul>
 			{:else}
 				<p class="none">You haven't started a course yet. Start one below.</p>
@@ -148,7 +139,7 @@
 			<section aria-labelledby="waiting-heading">
 				<div class="head"><h2 id="waiting-heading">Waiting for a teacher</h2></div>
 				<ul>
-					{#each waiting as course (course.id)}<CourseCard {course} />{/each}
+					{#each waiting as course (course.id)}<CourseCard {course} {readings} />{/each}
 				</ul>
 			</section>
 		{/if}
@@ -162,7 +153,7 @@
 					<span class="quiet">Grammar by Genki lesson number, 1 to 23. Lesson numbers only, no book content.</span>
 					<span class="meta">By Martin · 23 lessons · Grammar</span>
 				</li>
-				{#each inTheApp as course (course.id)}<CourseCard {course} />{/each}
+				{#each inTheApp as course (course.id)}<CourseCard {course} {readings} />{/each}
 			</ul>
 		</section>
 	</div>
@@ -208,10 +199,11 @@
 						</select>
 					</label>
 					{#if sourceCourse}
-						<p class="quiet">{copyCreditLine({ title: sourceCourse.title, author: { name: sourceCourse.author_name, role: 'teacher' } })}</p>
+						<p class="quiet">{copyCreditLine({ title: sourceCourse.title, author: { name: sourceCourse.author_name, role: sourceCourse.author_role } })}</p>
 					{/if}
 				{:else}
-					<p class="quiet">No course is in the app yet, so there is nothing to copy.</p>
+					{@const note = copyEmptyNote(courses !== null, failure !== null, 0)}
+					{#if note}<p class="quiet">{note}</p>{/if}
 				{/if}
 			{/if}
 			<label>
@@ -324,8 +316,8 @@
 	.start {
 		margin: 1.5rem 0;
 		padding: 1.25rem;
-		background: var(--green-soft);
-		border-color: var(--green);
+		background: var(--well);
+		border-color: var(--rule);
 		scroll-margin-top: 1rem;
 	}
 
@@ -340,6 +332,7 @@
 	}
 
 	.way {
+		background: var(--card);
 		flex-direction: column;
 		align-items: flex-start;
 		justify-content: flex-start;

@@ -171,6 +171,9 @@ export function courseMock(ctx: CourseContext) {
 		follows_book: c.follows_book,
 		lessons: c.lessons.length,
 		items: c.lessons.reduce((n, l) => n + l.items.length, 0),
+		filled_lessons: c.lessons.filter((l) => l.items.length > 0).length,
+		author_role: ctx.users.find((u) => u.email === c.author)?.public_role ?? 'native',
+		levels: ((c.approved as { levels?: string[] } | null)?.levels ?? []) as string[],
 		approved: c.approved !== null,
 		updated_at: c.updated_at
 	});

@@ -547,3 +547,36 @@ async fn a_copy_keeps_the_textbook_link_and_credits_a_missing_author_as_native()
     assert_eq!(r.body["lessons"][1]["textbook_lesson"], 14);
     assert_eq!(r.body["copied_from"]["author"], json!({"role": "native"}));
 }
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_list_carries_filled_lessons_the_author_role_and_levels() {
+    let s = seeded().await;
+    let id = create(&s, AIKO).await;
+    let items = verb_ids(&s, 1).await;
+    let body = json!({"id": id, "title": "T", "summary": "",
+        "lessons": [{"title": "One", "goal": "g", "note": "", "items": items},
+                    {"title": "Two", "goal": "g", "note": "", "items": []}]});
+    assert_eq!(post(&s, "/api/course/save", body, AIKO).await.status, 200);
+    s.execute("UPDATE users SET public_role = 'teacher' WHERE email = 'aiko@example.com'");
+    let find = |r: &Response| {
+        r.body["courses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == id.as_str())
+            .unwrap()
+            .clone()
+    };
+    let list = get(&s, "/api/courses", AIKO).await;
+    let c = find(&list);
+    assert_eq!(c["lessons"], 2);
+    assert_eq!(c["filled_lessons"], 1);
+    assert_eq!(c["author_role"], "teacher");
+    assert_eq!(c["levels"], json!([]));
+    s.execute(&format!(
+        "UPDATE courses SET status = 'approved', approved_json = '{{\"levels\":[\"N5\",\"N4\"]}}' WHERE id = '{id}'"
+    ));
+    let list = get(&s, "/api/courses", BEN).await;
+    assert_eq!(find(&list)["levels"], json!(["N5", "N4"]));
+    assert!(!list.body.to_string().contains('@'));
+}

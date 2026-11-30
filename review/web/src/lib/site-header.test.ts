@@ -82,3 +82,11 @@ test('everyone gets Courses between Inbox and Your contributions, in the nav and
 	const nav = render(SiteHeader, { props: { me: admin } }).body;
 	expect(nav.indexOf('href="/inbox"')).toBeLessThan(nav.indexOf('href="/courses"'));
 });
+
+test('the phone menu keeps the desktop order: Inbox, Courses, Your contributions, Settings', () => {
+	const menu = render(SiteHeader, { props: { me: admin } }).body.split('class="account-menu')[1];
+	const at = (h: string) => menu.indexOf(`href="${h}"`);
+	expect(at('/inbox')).toBeLessThan(at('/courses'));
+	expect(at('/courses')).toBeLessThan(at('/contributions'));
+	expect(at('/contributions')).toBeLessThan(at('/settings'));
+});
