@@ -3050,7 +3050,7 @@
           ]
         }
       ],
-      "related": ["volitional"]
+      "related": ["volitional", "particle-ka-ne-yo"]
     },
     {
       "id": "ni-iku",
@@ -3471,7 +3471,7 @@
           ]
         }
       ],
-      "related": []
+      "related": ["particle-no"]
     },
     {
       "id": "particle-wa-ga",
@@ -3947,6 +3947,179 @@
         }
       ],
       "related": ["particle-he", "node"]
+    },
+    {
+      "id": "particle-no",
+      "title": "の",
+      "summary": "の joins two nouns: the first describes the second. It shows whose something is (私の本), what kind it is (日本語の先生) or where it is (机の上). It can also stand in for a noun: この傘は私のです.",
+      "keywords": ["particle", "no", "of", "'s", "possessive", "possession", "whose", "one"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 1, "reviewed": false },
+        { "book": "genki-1", "lesson": 2, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "ci7yca",
+          "heading": "Whose: A's B",
+          "explanation": "Noun + の + noun shows whose something is, like 's in English.",
+          "examples": [
+            { "id": "5a79st", "jp": "これは私の本です。", "en": "This is my book.", "particle_blanks": [{ "particle": "は", "at": 2 }, { "particle": "の", "at": 4 }] },
+            { "id": "4e34qz", "jp": "田中さんのお母さんは先生です。", "en": "Tanaka's mother is a teacher.", "particle_blanks": [{ "particle": "の", "at": 4 }, { "particle": "は", "at": 9 }] }
+          ]
+        },
+        {
+          "id": "dqiu7v",
+          "heading": "What kind, from where",
+          "explanation": "The first noun can also say what kind of thing the second one is, or where it is from.",
+          "examples": [
+            { "id": "tsafvi", "jp": "日本語の先生に会いました。", "en": "I met the Japanese teacher.", "particle_blanks": [{ "particle": "の", "at": 3 }, { "particle": "に", "at": 6 }] },
+            { "id": "iafkjp", "jp": "これは日本の車です。", "en": "This is a Japanese car.", "particle_blanks": [{ "particle": "は", "at": 2 }, { "particle": "の", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "8z5q9h",
+          "heading": "Where: on, under, in front of",
+          "explanation": "Place words like 上, 下, 中 and 前 follow a noun with の.",
+          "examples": [
+            { "id": "f2hk4i", "jp": "机の上に本があります。", "en": "There's a book on the desk.", "particle_blanks": [{ "particle": "の", "at": 1 }, { "particle": "に", "at": 3 }, { "particle": "が", "at": 5 }] },
+            { "id": "9wbkwx", "jp": "駅の前で待っています。", "en": "I'm waiting in front of the station.", "particle_blanks": [{ "particle": "の", "at": 1 }, { "particle": "で", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "p3p7c6",
+          "heading": "の for the thing itself: mine, the red one",
+          "explanation": "When the second noun is clear, の can stand in for it: 私の is \"mine\", 赤いの is \"the red one\".",
+          "examples": [
+            { "id": "7u2yx6", "jp": "この傘は私のです。", "en": "This umbrella is mine.", "particle_blanks": [{ "particle": "は", "at": 3 }, { "particle": "の", "at": 5 }] },
+            { "id": "h5cwd7", "jp": "赤いのをください。", "en": "The red one, please." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + の + noun",
+          "example": "私 → 私の本 / 日本 → 日本の車"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "hd564q",
+          "heading": "い-adjectives don't take の",
+          "explanation": "An い-adjective goes straight before the noun: 大きい家, not 大きいの家.",
+          "wrong": "大きいの家",
+          "examples": [
+            { "id": "vnd9ts", "jp": "大きい家に住んでいます。", "en": "I live in a big house.", "particle_blanks": [{ "particle": "に", "at": 4 }] }
+          ]
+        },
+        {
+          "id": "d9uwvs",
+          "heading": "な-adjectives take な, not の",
+          "explanation": "A な-adjective joins a noun with な: 静かな部屋, not 静かの部屋.",
+          "wrong": "静かの部屋",
+          "examples": [
+            { "id": "jnn2d2", "jp": "静かな部屋で勉強します。", "en": "I study in a quiet room.", "particle_blanks": [{ "particle": "で", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "uadsrq",
+          "heading": "Don't drop の between nouns",
+          "explanation": "Two nouns need の between them: 私の本, not 私本; 日本語の先生, not 日本語先生 (set compounds like 日本語学校 are the exception).",
+          "wrong": "私本",
+          "examples": [
+            { "id": "gwg2s3", "jp": "これは私の本です。", "en": "This is my book.", "particle_blanks": [{ "particle": "は", "at": 2 }, { "particle": "の", "at": 4 }] }
+          ]
+        }
+      ],
+      "related": ["relative-clauses"]
+    },
+    {
+      "id": "particle-ka-ne-yo",
+      "title": "か・ね・よ",
+      "summary": "These come at the end of a sentence. か makes a question: 学生ですか. ね asks the listener to agree: いい天気ですね. よ tells them something they don't know: おいしいですよ.",
+      "keywords": ["particle", "ka", "ne", "yo", "question", "isn't it", "right", "you know", "sentence-ending", "sentence ending", "final particle"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 1, "reviewed": false },
+        { "book": "genki-1", "lesson": 2, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "xqhkrs",
+          "heading": "か: a question",
+          "explanation": "か at the end turns a polite sentence into a question. The word order stays the same, and Japanese writing often uses 。, not ?.",
+          "examples": [
+            { "id": "ydet5s", "jp": "田中さんは学生ですか。", "en": "Is Tanaka a student?", "particle_blanks": [{ "particle": "は", "at": 4 }, { "particle": "か", "at": 9 }] },
+            { "id": "zraq66", "jp": "何を食べますか。", "en": "What will you eat?", "particle_blanks": [{ "particle": "を", "at": 1 }, { "particle": "か", "at": 6 }] }
+          ]
+        },
+        {
+          "id": "xekbt5",
+          "heading": "ね: isn't it?",
+          "explanation": "ね asks the listener to agree with something you both know or feel, like \"isn't it?\" or \"right?\".",
+          "examples": [
+            { "id": "j84fre", "jp": "今日は暑いですね。", "en": "It's hot today, isn't it?", "particle_blanks": [{ "particle": "は", "at": 2 }] },
+            { "id": "jbuxdv", "jp": "この映画、おもしろいですね。", "en": "This movie is interesting, isn't it?" }
+          ]
+        },
+        {
+          "id": "b6cdtk",
+          "heading": "よ: I'm telling you",
+          "explanation": "よ gives the listener information they don't have yet, like \"you know\" or \"I tell you\".",
+          "examples": [
+            { "id": "3hu599", "jp": "このケーキ、おいしいですよ。", "en": "This cake is delicious, you know." },
+            { "id": "r8a6vv", "jp": "あしたは休みですよ。", "en": "Tomorrow's a holiday, you know.", "particle_blanks": [{ "particle": "は", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "pre5vf",
+          "heading": "か after a question word: some-",
+          "explanation": "A question word with か means \"some\": 何か is something, だれか is someone, どこか is somewhere.",
+          "examples": [
+            { "id": "dzrsq7", "jp": "何か飲みませんか。", "en": "Shall we drink something?", "particle_blanks": [{ "particle": "か", "at": 1 }] },
+            { "id": "wjxrrq", "jp": "だれか来ました。", "en": "Someone came.", "particle_blanks": [{ "particle": "か", "at": 2 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "sentence + か / ね / よ",
+          "example": "学生です → 学生ですか / 学生ですね / 学生ですよ"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "775gnq",
+          "heading": "ね or よ?",
+          "explanation": "ね is for what the listener already knows or can see; よ is for what they don't. Telling someone the time they asked for takes よ, not ね: 三時ですよ.",
+          "examples": [
+            { "id": "p9zqyu", "jp": "あしたは休みですよ。", "en": "Tomorrow's a holiday, you know.", "particle_blanks": [{ "particle": "は", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "qfkukp",
+          "heading": "Casual questions drop か after a noun",
+          "explanation": "In casual speech, 学生か sounds rough. Ask with rising intonation instead: 学生? or 学生なの?",
+          "examples": [
+            { "id": "r5cp22", "jp": "田中さんは学生ですか。", "en": "Is Tanaka a student?", "particle_blanks": [{ "particle": "は", "at": 4 }, { "particle": "か", "at": 9 }] }
+          ]
+        },
+        {
+          "id": "tf67if",
+          "heading": "何か is not 何が",
+          "explanation": "何か (something) and 何が (what, as the subject) sound alike: 何か食べましたか asks \"did you eat anything?\"; 何がおいしいですか asks \"what is good?\".",
+          "examples": [
+            { "id": "7tm78p", "jp": "何か飲みませんか。", "en": "Shall we drink something?", "particle_blanks": [{ "particle": "か", "at": 1 }] }
+          ]
+        }
+      ],
+      "related": ["masen-ka"]
     }
   ]
 }
