@@ -1514,7 +1514,7 @@
           ]
         }
       ],
-      "related": []
+      "related": ["particle-kara-made"]
     },
     {
       "id": "hou-ga-ii",
@@ -3562,7 +3562,7 @@
           "explanation": "As a particle, は is pronounced わ but always written は: こんにちは, 私は. In other words it is read は: はな (flower)."
         }
       ],
-      "related": ["particle-wo", "particle-ni-de"]
+      "related": ["particle-wo", "particle-ni-de", "particle-to-mo"]
     },
     {
       "id": "particle-wo",
@@ -3724,7 +3724,229 @@
           ]
         }
       ],
-      "related": ["particle-wa-ga", "particle-wo"]
+      "related": ["particle-wa-ga", "particle-wo", "particle-he"]
+    },
+    {
+      "id": "particle-he",
+      "title": "へ",
+      "summary": "へ (read え) marks the direction you go: 日本へ行きます. With 行く, 来る and 帰る it means the same as に; へ points the way, に the place you arrive.",
+      "keywords": ["particle", "he", "e", "to", "toward", "towards", "direction", "destination"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 3, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "s9ikdn",
+          "heading": "Where you go",
+          "explanation": "へ is read え. With verbs of movement like 行く, 来る and 帰る, it marks where you are heading.",
+          "examples": [
+            { "id": "upbf98", "jp": "来年、日本へ行きます。", "en": "I'm going to Japan next year.", "particle_blanks": [{ "particle": "へ", "at": 5 }] },
+            { "id": "emzjc9", "jp": "何時にうちへ帰りますか。", "en": "What time are you going home?", "particle_blanks": [{ "particle": "に", "at": 2 }, { "particle": "へ", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "q9uy3b",
+          "heading": "へ or に",
+          "explanation": "With verbs of movement, へ and に both work and mean the same: 学校へ行きます, 学校に行きます. へ stresses the direction, に the place you arrive.",
+          "examples": [
+            { "id": "87de4n", "jp": "毎日、学校に行きます。", "en": "I go to school every day.", "particle_blanks": [{ "particle": "に", "at": 5 }] },
+            { "id": "w9zi3u", "jp": "友だちがうちへ来ました。", "en": "A friend came to my house.", "particle_blanks": [{ "particle": "が", "at": 3 }, { "particle": "へ", "at": 6 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + へ",
+          "example": "日本 → 日本へ / うち → うちへ"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "hht9mv",
+          "heading": "Write へ, not え",
+          "explanation": "The particle sounds like え but is always written へ: 日本へ行きます, not 日本え行きます.",
+          "wrong": "日本え行きます",
+          "examples": [
+            { "id": "dbifpn", "jp": "来年、日本へ行きます。", "en": "I'm going to Japan next year.", "particle_blanks": [{ "particle": "へ", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "yk29z7",
+          "heading": "へ is only for movement",
+          "explanation": "へ marks a direction, so it can't mark a time or where something is. Those take に: 七時に起きます, not 七時へ起きます.",
+          "wrong": "七時へ起きます",
+          "examples": [
+            { "id": "hkgx2h", "jp": "七時に起きます。", "en": "I get up at seven.", "particle_blanks": [{ "particle": "に", "at": 2 }] }
+          ]
+        }
+      ],
+      "related": ["particle-ni-de", "particle-kara-made"]
+    },
+    {
+      "id": "particle-to-mo",
+      "title": "と・も",
+      "summary": "と joins nouns, \"A and B\" (パンと卵), and marks who you do something with (友だちと行く). も means \"too\" or \"also\" and takes the place of は, が or を: 私も学生です.",
+      "keywords": ["particle", "to", "mo", "and", "with", "together", "too", "also", "either", "neither"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "taught_in": [
+        { "book": "genki-1", "lesson": 2, "reviewed": false },
+        { "book": "genki-1", "lesson": 4, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "xi85yj",
+          "heading": "と: A and B",
+          "explanation": "と joins nouns into a complete list: \"A and B\". It joins nouns only, not verbs, adjectives or sentences.",
+          "examples": [
+            { "id": "war58k", "jp": "パンと卵を食べました。", "en": "I ate bread and eggs.", "particle_blanks": [{ "particle": "と", "at": 2 }, { "particle": "を", "at": 4 }] },
+            { "id": "sigize", "jp": "東京と大阪に行きました。", "en": "I went to Tokyo and Osaka.", "particle_blanks": [{ "particle": "と", "at": 2 }, { "particle": "に", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "7e7ejv",
+          "heading": "と: with someone",
+          "explanation": "と also marks who you do something with.",
+          "examples": [
+            { "id": "b7ve25", "jp": "友だちと映画を見ました。", "en": "I watched a movie with a friend.", "particle_blanks": [{ "particle": "と", "at": 3 }, { "particle": "を", "at": 6 }] },
+            { "id": "4j3jss", "jp": "家族と住んでいます。", "en": "I live with my family.", "particle_blanks": [{ "particle": "と", "at": 2 }] }
+          ]
+        },
+        {
+          "id": "g6v59x",
+          "heading": "も: too, also",
+          "explanation": "も means \"too\" or \"also\". It takes the place of は, が or を.",
+          "examples": [
+            { "id": "59ush6", "jp": "私も学生です。", "en": "I'm a student too.", "particle_blanks": [{ "particle": "も", "at": 1 }] },
+            { "id": "yq4fzm", "jp": "コーヒーも飲みます。", "en": "I drink coffee too.", "particle_blanks": [{ "particle": "も", "at": 4 }] }
+          ]
+        },
+        {
+          "id": "zk2vut",
+          "heading": "も with a negative: not … either",
+          "explanation": "With a negative verb, も means \"not … either\". After a question word it means \"nothing\" or \"nobody\": 何も, だれも.",
+          "examples": [
+            { "id": "fzb44n", "jp": "私も行きません。", "en": "I'm not going either.", "particle_blanks": [{ "particle": "も", "at": 1 }] },
+            { "id": "nuffdh", "jp": "今朝は何も食べませんでした。", "en": "I didn't eat anything this morning.", "particle_blanks": [{ "particle": "は", "at": 2 }, { "particle": "も", "at": 4 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + と + noun",
+          "example": "パン → パンと卵"
+        },
+        {
+          "word_class": "noun",
+          "pattern": "noun + も",
+          "example": "私 → 私も / コーヒー → コーヒーも"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "29ztpj",
+          "heading": "も replaces は, が and を",
+          "explanation": "Don't stack them: 私も学生です, not 私はも学生です. With に, で and から, も goes after the particle: 東京にも行きました.",
+          "wrong": "私はも学生です",
+          "examples": [
+            { "id": "s9f9pb", "jp": "私も学生です。", "en": "I'm a student too.", "particle_blanks": [{ "particle": "も", "at": 1 }] },
+            { "id": "7yypaw", "jp": "東京にも行きました。", "en": "I went to Tokyo too.", "particle_blanks": [{ "particle": "に", "at": 2 }, { "particle": "も", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "hsisyg",
+          "heading": "と joins nouns, not adjectives",
+          "explanation": "To say \"cheap and tasty\", join adjectives with the て-form: 安くておいしいです. と between them reads as \"if\".",
+          "examples": [
+            { "id": "v7g2n4", "jp": "安くて、おいしいです。", "en": "It's cheap and tasty." }
+          ]
+        },
+        {
+          "id": "zms8bx",
+          "heading": "と or や?",
+          "explanation": "と lists everything: パンと卵 is bread and eggs, nothing else. や gives examples from a longer list: パンや卵 is bread, eggs and so on.",
+          "examples": [
+            { "id": "4xkgr8", "jp": "パンや卵を買いました。", "en": "I bought bread, eggs and things.", "particle_blanks": [{ "particle": "や", "at": 2 }, { "particle": "を", "at": 4 }] }
+          ]
+        }
+      ],
+      "related": ["particle-wa-ga"]
+    },
+    {
+      "id": "particle-kara-made",
+      "title": "から・まで",
+      "summary": "から marks where or when something starts and まで where or when it ends: 九時から五時まで働きます, 駅から家まで歩きます. After a sentence, から means \"because\" instead.",
+      "keywords": ["particle", "kara", "made", "from", "to", "until", "till", "as far as", "start", "end"],
+      "jlpt": "N5",
+      "topic": "particles",
+      "usages": [
+        {
+          "id": "sxc9nt",
+          "heading": "Time: from … until",
+          "explanation": "から marks when something starts and まで when it ends. Either can be used on its own.",
+          "examples": [
+            { "id": "6ru4xz", "jp": "毎日、九時から五時まで働きます。", "en": "I work from nine to five every day.", "particle_blanks": [{ "particle": "から", "at": 5 }, { "particle": "まで", "at": 9 }] },
+            { "id": "72ia5v", "jp": "授業は九時からです。", "en": "Class starts at nine.", "particle_blanks": [{ "particle": "は", "at": 2 }, { "particle": "から", "at": 5 }] },
+            { "id": "betibn", "jp": "銀行は三時までです。", "en": "The bank is open until three.", "particle_blanks": [{ "particle": "は", "at": 2 }, { "particle": "まで", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "e5vne2",
+          "heading": "Place: from … to",
+          "explanation": "With places, から marks the starting point and まで how far you go.",
+          "examples": [
+            { "id": "t2uvbn", "jp": "駅から家まで歩きます。", "en": "I walk from the station to my house.", "particle_blanks": [{ "particle": "から", "at": 1 }, { "particle": "まで", "at": 4 }] },
+            { "id": "w8u22s", "jp": "東京から大阪まで新幹線で行きました。", "en": "I went from Tokyo to Osaka by shinkansen.", "particle_blanks": [{ "particle": "から", "at": 2 }, { "particle": "まで", "at": 6 }, { "particle": "で", "at": 11 }] }
+          ]
+        },
+        {
+          "id": "j8bnqe",
+          "heading": "から: from a person",
+          "explanation": "With もらう and 習う, から marks who you get something from.",
+          "examples": [
+            { "id": "7pqic9", "jp": "友だちから手紙をもらいました。", "en": "I got a letter from a friend.", "particle_blanks": [{ "particle": "から", "at": 3 }, { "particle": "を", "at": 7 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + から",
+          "example": "九時 → 九時から / 駅 → 駅から"
+        },
+        {
+          "word_class": "noun",
+          "pattern": "noun + まで",
+          "example": "五時 → 五時まで / 家 → 家まで"
+        }
+      ],
+      "conjugations": [],
+      "pitfalls": [
+        {
+          "id": "iw62ms",
+          "heading": "まで (until) or までに (by)",
+          "explanation": "まで says how long something goes on: 五時まで働きます. A deadline, something done before a time, takes までに: 五時までに来てください, not 五時まで来てください.",
+          "wrong": "五時まで来てください",
+          "examples": [
+            { "id": "nnb9yb", "jp": "五時までに来てください。", "en": "Please come by five." }
+          ]
+        },
+        {
+          "id": "pj9cqt",
+          "heading": "After a sentence, から means \"because\"",
+          "explanation": "After a noun, から means \"from\". After a verb, an adjective or です, it gives a reason: 暑いから窓を開けます.",
+          "examples": [
+            { "id": "cqyj4g", "jp": "暑いですから、窓を開けます。", "en": "It's hot, so I'll open the window.", "particle_blanks": [{ "particle": "を", "at": 8 }] }
+          ]
+        }
+      ],
+      "related": ["particle-he", "node"]
     }
   ]
 }
