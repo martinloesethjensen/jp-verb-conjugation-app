@@ -2,13 +2,14 @@ name: Review site
 
 # Builds and tests the review site: the Rust Worker (review/api) and the Svelte pages (review/web).
 # Deploys happen in Cloudflare (Pages and Workers Builds, see review/README.md); CI never holds
-# Cloudflare credentials.
+# Cloudflare credentials. A scripts/stable_ids.py change runs it too: the Worker's sub-items are checked
+# against that script's id slots (review/api/tests/items.rs).
 on:
   pull_request:
-    paths: ["review/**", "schema/**", ".github/workflows/review.yml"]
+    paths: ["review/**", "schema/**", "scripts/stable_ids.py", ".github/workflows/review.yml"]
   push:
     branches: [main]
-    paths: ["review/**", "schema/**", ".github/workflows/review.yml"]
+    paths: ["review/**", "schema/**", "scripts/stable_ids.py", ".github/workflows/review.yml"]
 
 concurrency:
   group: review-${{ github.ref }}

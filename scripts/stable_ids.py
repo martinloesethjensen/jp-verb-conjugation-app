@@ -93,3 +93,14 @@ def check_stable_ids(dataset, doc):
         else:
             seen[item_id] = label
     return problems
+
+
+if __name__ == "__main__":
+    # `python3 scripts/stable_ids.py <dataset> <file>` prints each slot's id, one per line, in document order.
+    # review/api/tests/items.rs compares these with the Worker's sub-item rows.
+    import sys
+
+    dataset, path = sys.argv[1:]
+    with open(path, encoding="utf-8") as f:
+        for _, item in id_slots(dataset, loads(f.read())):
+            print(item.get("id", ""))

@@ -72,21 +72,43 @@ fn every_entry_and_stable_id_slot_becomes_a_row() {
     }
 }
 
+/// The ids of `stable_ids.id_slots(name, doc)` for a data file, from `python3 scripts/stable_ids.py`.
+fn pythons_slot_ids(file: DataFile) -> Vec<String> {
+    let out = std::process::Command::new("python3")
+        .arg(format!("{ROOT}/scripts/stable_ids.py"))
+        .arg(file.name())
+        .arg(format!("{ROOT}/data/{}", file.file_name()))
+        .output()
+        .expect("python3 runs scripts/stable_ids.py");
+    assert!(
+        out.status.success(),
+        "stable_ids.py {}: {}",
+        file.name(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
 #[test]
-fn sub_item_counts_match_pythons_id_slots() {
-    // len(stable_ids.id_slots(name, doc)) on today's data, so a missed or extra slot kind shows up.
-    for (file, slots) in [
-        (DataFile::Verbs, 690),
-        (DataFile::Counters, 325),
-        (DataFile::Grammar, 697),
-    ] {
+fn sub_items_are_pythons_id_slots() {
+    // Python's id_slots is the one list of objects that carry a stable id. Run it on today's data rather
+    // than pinning a count, so a data batch never makes this stale, yet a missed or extra slot kind shows up.
+    for file in [DataFile::Verbs, DataFile::Counters, DataFile::Grammar] {
         let rows = extract(file, &real(file)).unwrap();
-        assert_eq!(
-            rows.iter().filter(|r| r.kind != Kind::Entry).count(),
-            slots,
-            "{}",
-            file.name()
-        );
+        let mut ours: Vec<_> = rows
+            .iter()
+            .filter(|r| r.kind != Kind::Entry)
+            .map(|r| r.item_id.clone())
+            .collect();
+        let mut pythons = pythons_slot_ids(file);
+        assert!(!pythons.is_empty(), "{}: no slots", file.name());
+        ours.sort();
+        pythons.sort();
+        assert_eq!(ours, pythons, "{}", file.name());
     }
 }
 
