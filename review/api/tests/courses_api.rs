@@ -159,6 +159,24 @@ async fn save_checks_the_shape() {
 }
 
 #[tokio::test(flavor = "current_thread")]
+async fn a_lesson_holds_at_most_eighty_items() {
+    let s = seeded().await;
+    let id = create(&s, AIKO).await;
+    let items = verb_ids(&s, 81).await;
+    assert_eq!(items.len(), 81, "the data has enough verbs");
+    let over = post(&s, "/api/course/save", save_body(&id, items.clone()), AIKO).await;
+    assert_eq!(over.status, 400, "81 items in one lesson");
+    let at_cap = post(
+        &s,
+        "/api/course/save",
+        save_body(&id, items[..80].to_vec()),
+        AIKO,
+    )
+    .await;
+    assert_eq!(at_cap.status, 200, "{}", at_cap.body);
+}
+
+#[tokio::test(flavor = "current_thread")]
 async fn lessons_round_trip_with_their_ids() {
     let s = seeded().await;
     let id = create(&s, AIKO).await;
