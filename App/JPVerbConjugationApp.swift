@@ -190,6 +190,9 @@ struct JPVerbConjugationApp: App {
             .environment(wordBank)
             .environment(wordBankTransfer)
             .environment(courseStore)
+            .environment(wordsStore)
+            .environment(countersStore)
+            .environment(courseCatalogue)
         }
         #endif
     }

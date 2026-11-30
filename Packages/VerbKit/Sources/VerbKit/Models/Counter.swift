@@ -94,22 +94,26 @@ public struct CountedThing: Codable, Hashable, Sendable {
 /// A grammar-style example whose `readings` win over the furigana dictionary (一日 → ついたち),
 /// because one dictionary key cannot read 一日 two ways.
 public struct CounterExample: Codable, Hashable, Sendable {
+    /// The example's stable id from the data ("ypnj5w"); nil in older data and in previews.
+    public var id: String?
     public var jp: String
     public var en: String
     public var readings: [String: String]
 
-    public init(jp: String, en: String, readings: [String: String] = [:]) {
+    public init(id: String? = nil, jp: String, en: String, readings: [String: String] = [:]) {
+        self.id = id
         self.jp = jp
         self.en = en
         self.readings = readings
     }
 
     enum CodingKeys: String, CodingKey {
-        case jp, en, readings
+        case id, jp, en, readings
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id)
         jp = try c.decode(String.self, forKey: .jp)
         en = try c.decode(String.self, forKey: .en)
         readings = try c.decodeIfPresent([String: String].self, forKey: .readings) ?? [:]

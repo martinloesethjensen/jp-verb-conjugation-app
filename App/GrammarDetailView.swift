@@ -17,9 +17,13 @@ struct GrammarDetailView: View {
     @State private var connectionQuestions: [ConnectionQuestion]?
 
     @Environment(CourseStore.self) private var courseStore
+    @Environment(CountersStore.self) private var countersStore
+    @Environment(CourseCatalogueStore.self) private var catalogue
 
     private var lessonTag: CourseLesson? {
-        courseStore.course?.lessonTag(for: point.id, points: verbStore.grammarPoints, textbooks: verbStore.textbooks)
+        courseStore.course?.lessonTag(for: point.id, in: .current(
+            verbStore: verbStore, wordsStore: wordsStore, countersStore: countersStore, catalogue: catalogue
+        ))
     }
 
     init(point: GrammarPoint, focusedPitfall: Binding<Int?> = .constant(nil)) {

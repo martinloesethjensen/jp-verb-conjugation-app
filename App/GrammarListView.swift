@@ -41,6 +41,8 @@ struct GrammarListView: View {
     @Environment(\.openRoute) private var openRoute
     @State private var showingCourse = false
     @Environment(CourseStore.self) private var courseStore
+    @Environment(WordsStore.self) private var wordsStore
+    @Environment(CourseCatalogueStore.self) private var catalogue
     @AppStorage("grammarListMode", store: .appGroup) private var modeRaw = GrammarListMode.byLevel.rawValue
     @FocusState private var searchFocused: Bool
     @AppStorage(LevelSettings.defaultsKey, store: .appGroup) private var hiddenLevelsRaw = ""
@@ -76,7 +78,10 @@ struct GrammarListView: View {
         guard let course = courseStore.course else { return [] }
         let visible = matching(in: levels)
         let byID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return course.resolved(points: verbStore.grammarPoints, textbooks: verbStore.textbooks).compactMap { lesson in
+        let context = CourseContext.current(
+            verbStore: verbStore, wordsStore: wordsStore, countersStore: countersStore, catalogue: catalogue
+        )
+        return course.resolved(in: context).compactMap { lesson in
             let points = lesson.grammarIDs.compactMap { byID[$0] }
             return points.isEmpty ? nil : (lesson, points)
         }
