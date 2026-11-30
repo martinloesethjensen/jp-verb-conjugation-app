@@ -257,8 +257,10 @@ public struct MyCourse: Codable, Equatable, Sendable {
     public mutating func deleteLesson(_ id: UUID, in context: CourseContext) {
         if let i = lessons.firstIndex(where: { $0.id == id }) {
             let edit = lessons.remove(at: i)
+            done.remove(edit.doneKey)
             if let source = edit.source { recordRemoved(source) }
         } else if let pending = pendingLessons(in: context).first(where: { $0.id == id }), let source = pending.source {
+            done.remove(pending.doneKey)
             recordRemoved(source)
         }
     }

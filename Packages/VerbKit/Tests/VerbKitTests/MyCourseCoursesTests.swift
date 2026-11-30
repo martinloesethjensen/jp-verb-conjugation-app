@@ -155,6 +155,49 @@ final class MyCourseCoursesTests: XCTestCase {
         XCTAssertEqual(mine.resolved(in: ctx([catalogue])).map(\.name), ["Morning", "Genki I · Lesson 3", "Genki I · Lesson 7"])
     }
 
+    /// A Genki lesson that arrived with a data update (pending) stays ahead of a course added after.
+    func testAddCourseKeepsAPendingTextbookLessonAhead() {
+        var mine = MyCourse.starting(from: ["genki-1"], in: ctx([]))
+        var grown = points
+        grown.append(point("ageru", [5]))
+        let catalogue = course(lessons: [lessonA])
+        let context = CourseContext(points: grown, textbooks: textbooks, catalogue: [catalogue],
+                                    known: KnownItems(verbs: [verb("おきる")], grammar: grown))
+        mine.addCourse(catalogue, in: context)
+        XCTAssertEqual(mine.resolved(in: context).map(\.name),
+                       ["Genki I · Lesson 3", "Genki I · Lesson 7", "Genki I · Lesson 5", "Morning"])
+    }
+
+    /// A course lesson that arrived after start (pending) stays ahead of a book added after.
+    func testAddBookKeepsAPendingCourseLessonAhead() {
+        var mine = MyCourse.starting(course: course(lessons: [lessonA]))
+        let grown = course(revision: 2, lessons: [lessonA, lessonB])
+        mine.addBook("genki-1", in: ctx([grown]))
+        XCTAssertEqual(mine.resolved(in: ctx([grown])).map(\.name),
+                       ["Morning", "Evening", "Genki I · Lesson 3", "Genki I · Lesson 7"])
+    }
+
+    func testDoneOnAPendingLesson() throws {
+        let mine0 = MyCourse.starting(course: course(lessons: [lessonA]))
+        var mine = mine0
+        let grown = course(revision: 2, lessons: [lessonA, lessonB])
+        let evening = try XCTUnwrap(mine.resolved(in: ctx([grown])).last)
+        mine.setDone(true, lesson: evening.id, in: ctx([grown]))
+        XCTAssertEqual(mine.done, [.source(.course(CourseLessonKey(course: "c7k2mq", lesson: "bbbbbb")))])
+        XCTAssertTrue(mine.resolved(in: ctx([grown])).last?.isDone ?? false)
+    }
+
+    func testDeletingALessonClearsItsDoneMark() {
+        var mine = MyCourse.starting(course: course(lessons: [lessonA]))
+        let custom = mine.addLesson(named: "Mine")
+        let context = ctx([course(lessons: [lessonA])])
+        mine.setDone(true, lesson: custom, in: context)
+        mine.setDone(true, lesson: mine.lessons[0].id, in: context)
+        mine.deleteLesson(custom, in: context)
+        mine.deleteLesson(mine.lessons[0].id, in: context)
+        XCTAssertEqual(mine.done, [])
+    }
+
     func testDoneKeyedBySource() throws {
         var mine = MyCourse.starting(from: ["genki-1"], in: ctx([]))
         let custom = mine.addLesson(named: "Mine")
