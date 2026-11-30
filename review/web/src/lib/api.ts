@@ -565,3 +565,115 @@ export type Contributions = {
 };
 
 export const getContributions = () => request<Contributions>('/api/contributions');
+
+// --- Courses ----------------------------------------------------------------------------------
+
+/** Where a course item lives: the dataset, the kind of row and its id (what a save sends). */
+export type CourseItemRef = { dataset: string; kind: string; item_id: string };
+
+export type CourseKind = 'verb' | 'word' | 'grammar' | 'counter' | 'example';
+export const COURSE_KINDS: CourseKind[] = ['verb', 'word', 'grammar', 'counter', 'example'];
+
+/** An item in a lesson or a search hit. `proposal` is set on a grammar point proposed from the course. */
+export type CourseItem = CourseItemRef & {
+	course_kind: CourseKind;
+	title: string;
+	subtitle: string;
+	jlpt: string | null;
+	loaded: boolean;
+	proposal: { id: number; status: SuggestionStatus } | null;
+};
+
+export type CourseLesson = {
+	id: string;
+	title: string;
+	goal: string;
+	note: string;
+	textbook_lesson: number | null;
+	items: CourseItem[];
+};
+
+export type CourseStatus = 'draft' | 'in_review' | 'approved' | 'withdrawn';
+
+export type CourseCredit = { title: string; author: { name?: string | null; role: string } };
+
+/** Never carries an email: `author_name` and `approved_by_name` are display names. */
+export type Course = {
+	id: string;
+	title: string;
+	summary: string;
+	author_name: string;
+	mine: boolean;
+	status: CourseStatus;
+	follows_book: string | null;
+	copied_from: CourseCredit | null;
+	own_words_at: string | null;
+	/** The approved snapshot, kept while a draft is being edited again; null if never approved. */
+	approved: Record<string, unknown> | null;
+	approved_by_name: string | null;
+	approved_at: string | null;
+	submitted_at: string | null;
+	exported_at: string | null;
+	withdrawn_at: string | null;
+	created_at: string;
+	updated_at: string;
+	lessons: CourseLesson[];
+};
+
+export type CourseSummary = {
+	id: string;
+	title: string;
+	summary: string;
+	author_name: string;
+	mine: boolean;
+	status: CourseStatus;
+	follows_book: string | null;
+	/** Counts of lessons and items. */
+	lessons: number;
+	items: number;
+	approved: boolean;
+	updated_at: string;
+};
+
+export type Book = { id: string; title: string; edition: string; first_lesson?: number; lessons: number };
+
+/** What a save sends: a kept lesson keeps its `id`; a new one has none. A course read posts back as is. */
+export type CourseSave = {
+	id: string;
+	title: string;
+	summary: string;
+	lessons: {
+		id?: string;
+		title: string;
+		goal: string;
+		note: string;
+		textbook_lesson?: number | null;
+		items: CourseItemRef[];
+	}[];
+};
+
+export type CourseStart =
+	| { start: 'scratch'; title: string }
+	| { start: 'textbook'; book: string; title?: string }
+	| { start: 'copy'; from: string; title?: string };
+
+export const getCourses = async () => (await request<{ courses: CourseSummary[] }>('/api/courses')).courses;
+
+export const getCourse = (id: string) => request<Course>(`/api/course?${new URLSearchParams({ id })}`);
+
+/** A new draft. A copy's answer also says how many items were left out because they are no longer loaded. */
+export const createCourse = (start: CourseStart) =>
+	request<Course & { dropped?: number }>('/api/course/create', start);
+
+export const saveCourse = (course: CourseSave) => request<Course>('/api/course/save', course);
+
+export const deleteCourse = (id: string) => request<{ deleted: string }>('/api/course/delete', { id });
+
+export const searchCourseItems = async (q: string, kind?: CourseKind) =>
+	(
+		await request<{ items: CourseItem[] }>(
+			`/api/course/search?${new URLSearchParams(kind ? { q, kind } : { q })}`
+		)
+	).items;
+
+export const getBooks = async () => (await request<{ books: Book[] }>('/api/books')).books;

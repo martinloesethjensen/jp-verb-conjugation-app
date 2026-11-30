@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
+import { courseMock } from './mock-courses.ts';
 import { ADD_FIELDS, ADD_PARENTS, FIELDS, reviewMock } from './mock-review.ts';
 
 type User = {
@@ -110,6 +111,7 @@ function publishedData() {
 			add_fields: ADD_FIELDS,
 			add_parents: ADD_PARENTS
 		}),
+		books: () => (loaded.has('grammar') ? (docs.grammar.books as Json[] | undefined) ?? [] : undefined),
 		formIds: () => (loaded.has('forms') ? (docs.forms.forms as Json[]).map((f) => f.id as string) : [])
 	};
 }
@@ -138,6 +140,16 @@ function handler() {
 		readings: () => data.reference().readings,
 		formIds: data.formIds,
 		generation: data.generation,
+		users,
+		get me() {
+			return me;
+		}
+	});
+
+	const courses = courseMock({
+		entries: data.entries,
+		isLoaded: data.isLoaded,
+		books: data.books,
 		users,
 		get me() {
 			return me;
@@ -176,6 +188,8 @@ function handler() {
 			const contentHash = review.counts(dataset, id).hash;
 			return send(200, { dataset, version: data.version(dataset), id, content_hash: contentHash, item: found.json });
 		}
+		const coursed = courses.handle(path ?? '', req.method ?? 'GET', params, body);
+		if (coursed) return send(coursed[0], coursed[1]);
 		const reviewed = review.handle(path ?? '', req.method ?? 'GET', params, body);
 		if (reviewed) return send(reviewed[0], reviewed[1]);
 		if (path?.startsWith('/admin/snapshot/') && req.method === 'POST') {
