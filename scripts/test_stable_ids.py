@@ -1,4 +1,9 @@
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 import stable_ids
 
@@ -70,6 +75,17 @@ class StableIdTests(unittest.TestCase):
     def test_unknown_dataset_raises(self):
         with self.assertRaises(ValueError):
             stable_ids.id_slots("words", {})
+
+    def test_the_command_line_prints_each_slot_id(self):
+        # review/api/tests/items.rs reads this output to cross-check the Worker's sub-item rows.
+        doc = {"grammar": [{"id": "node", "usages": [{"id": "aaaaaa", "examples": [{"id": "bbbbbb"}]}],
+                            "contrasts": [{"id": "kara", "examples": [{"id": "cccccc"}]}]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "grammar.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            out = subprocess.run([sys.executable, str(Path(__file__).with_name("stable_ids.py")), "grammar", str(path)],
+                                 check=True, capture_output=True, text=True).stdout
+        self.assertEqual(out.split(), ["aaaaaa", "bbbbbb", "cccccc"])
 
 
 if __name__ == "__main__":
