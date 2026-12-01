@@ -239,6 +239,36 @@ people's comments only.
 Accepting only marks a suggestion accepted: nothing reaches
 `data/` until the export step (plan 6), and then only through your normal signed data PRs.
 
+## Courses
+
+Courses in the header lists yours (a draft of your own is the only thing you can edit), the courses waiting
+for a teacher, and the ones in the app. Everyone can read them; teachers, natives and you can write them. There
+are three ways to start one:
+
+- **From scratch**: a title, then lessons you add.
+- **Follow a textbook**: lessons numbered like the book your students use. A course stores the book's id and
+  lesson numbers only, never the book's text or examples.
+- **Copy a course** in the app: it becomes your own draft and credits the original author as text ("Copied from
+  ... by ..."); later changes to either don't reach the other. Items no longer in the data are left out, and
+  the page says how many.
+
+**The builder** (opening a course) saves as you go: about a second after your last change the header says
+"Saved", and leaving the page saves first (if saving fails it says so, keeps your work on screen and offers
+Try again). A course has lessons; each has a title, what learners can do after it, a note for learners
+(optional) and its items in teaching order, which you reorder with the arrows or by dragging. Lessons reorder
+too. Every kanji gets furigana. A lesson can't be saved without a title, and holds at most 80 items. Once a
+course is sent for review, approved or withdrawn it is read-only.
+
+**Adding from the data.** A course holds only what is loaded in the app: verbs, words, grammar points,
+counters and example sentences. On a computer, the "Add from the data" panel beside the lesson searches by
+English, kana, kanji or romaji, narrowed by the kind chips (All, Verbs, Words, Grammar, Counters, Examples).
+**+ Add** puts the item at the end of the lesson and the button then reads Added. On a phone, a lesson's Add
+opens a page of its own where the button toggles (press Added to take it out again), with the number of items
+in the lesson and Done at the bottom. Something missing? "Suggest adding it" opens the suggest page for the
+kind you picked (words when none).
+
+Sending a course for review and approving it come with the next PR; until then a course stays a draft.
+
 ## Queues
 
 Reviewers → Queues builds a queue from a dataset, the kinds of item, JLPT levels, "Never approved", or pasted

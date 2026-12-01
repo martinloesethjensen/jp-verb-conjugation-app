@@ -4,9 +4,10 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
-	import { ApiError, getCourse, saveCourse, type Course } from '#lib/api.ts';
+	import { ApiError, getCourse, saveCourse, type Course, type CourseItem } from '#lib/api.ts';
 	import {
 		addBlocker,
+		addToLesson,
 		byLine,
 		courseStatusLabel,
 		createBuilder,
@@ -16,6 +17,7 @@
 		type EditorLesson,
 		type SaveState
 	} from '#lib/courses.ts';
+	import AddFromData from '#lib/AddFromData.svelte';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import Japanese from '#lib/Japanese.svelte';
 	import LessonEditor from '#lib/LessonEditor.svelte';
@@ -121,6 +123,14 @@
 		}
 	}
 
+	/** The panel's "+ Add": through the same edit path as the lesson's own buttons, so the one autosave sees it. */
+	function addFromPanel(item: CourseItem) {
+		const target = lessons[current];
+		if (!target) return;
+		target.items = addToLesson(target.items, item);
+		changed();
+	}
+
 	const addHref = $derived(`/courses/add?id=${course?.id ?? ''}&lesson=${lesson?.id ?? ''}`);
 </script>
 
@@ -196,8 +206,12 @@
 				<p class="empty">This course has no lessons yet.{editable ? ' Add one to begin.' : ''}</p>
 			{/if}
 		</div>
-		<!-- Task B4 fills this aside with the "Add from the data" panel; it takes no space while empty. -->
-		<aside class="data-panel" id="add-from-data-slot" aria-label="Add from the data"></aside>
+		<!-- The "Add from the data" panel: wide screens only (the phone uses /courses/add); empty, it takes no space. -->
+		<aside class="data-panel" id="add-from-data-slot">
+			{#if editable && lesson}
+				<AddFromData inLesson={lesson.items} {readings} onadd={addFromPanel} />
+			{/if}
+		</aside>
 	</div>
 {/if}
 
@@ -299,7 +313,7 @@
 		display: none;
 	}
 
-	.data-panel:empty {
+	.data-panel {
 		display: none;
 	}
 
@@ -314,6 +328,14 @@
 
 		.hidden {
 			display: block;
+		}
+
+		.data-panel {
+			display: block;
+		}
+
+		.data-panel:empty {
+			display: none;
 		}
 	}
 </style>

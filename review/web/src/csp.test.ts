@@ -16,6 +16,7 @@ const pages = [
 	'add.html',
 	'courses.html',
 	'courses/edit.html',
+	'courses/add.html',
 	'browse/verbs.html',
 	'browse/words.html',
 	'browse/counters.html',

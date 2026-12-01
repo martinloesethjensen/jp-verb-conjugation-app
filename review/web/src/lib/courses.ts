@@ -319,3 +319,78 @@ export function createBuilder(options: {
 		}
 	};
 }
+
+// --- Add from the data ------------------------------------------------------------------------
+
+/** A lesson holds at most this many items (the Worker refuses more). */
+export const MAX_LESSON_ITEMS = 80;
+
+/** The kind chips above the search results. */
+export const SEARCH_KIND_OPTIONS: { value: '' | CourseKind; label: string }[] = [
+	{ value: '', label: 'All' },
+	{ value: 'verb', label: 'Verbs' },
+	{ value: 'word', label: 'Words' },
+	{ value: 'grammar', label: 'Grammar' },
+	{ value: 'counter', label: 'Counters' },
+	{ value: 'example', label: 'Examples' }
+];
+
+const SUGGEST_DATASETS: Record<string, string> = { verb: 'verbs', word: 'words', grammar: 'grammar', counter: 'counters' };
+
+/** "Missing a word? Suggest adding it": the suggest page for the chosen kind (words when none, or examples). */
+export const suggestHref = (kind: string) => `/add?dataset=${SUGGEST_DATASETS[kind] ?? 'words'}`;
+
+/** On the phone page Add is a toggle: takes the item out if it is there, otherwise adds it. */
+export function toggleInLesson<T extends CourseItemRef>(items: T[], item: T): T[] {
+	const at = items.findIndex((i) => sameItem(i, item));
+	return at < 0 ? [...items, item] : removeItem(items, at);
+}
+
+/**
+ * The search box's glue: waits 250 ms after typing, never asks for a blank query, and shows only the latest
+ * query's answer (an older one arriving late is dropped). Results are null while there is no query.
+ */
+export function createSearch(options: {
+	search: (q: string, kind?: CourseKind) => Promise<CourseItem[]>;
+	onResults: (results: CourseItem[] | null) => void;
+	onError: (message: string | null) => void;
+	onBusy?: (busy: boolean) => void;
+	delay?: number;
+}) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let round = 0;
+	return {
+		/** Drops a waiting or running search (the page is going away). */
+		cancel() {
+			if (timer !== undefined) clearTimeout(timer);
+			timer = undefined;
+			round++;
+		},
+		input(query: string, kind: string) {
+			if (timer !== undefined) clearTimeout(timer);
+			timer = undefined;
+			const mine = ++round;
+			const q = query.trim();
+			if (!q) {
+				options.onBusy?.(false);
+				options.onError(null);
+				options.onResults(null);
+				return;
+			}
+			options.onBusy?.(true);
+			timer = setTimeout(async () => {
+				timer = undefined;
+				try {
+					const found = await options.search(q, kind ? (kind as CourseKind) : undefined);
+					if (mine !== round) return;
+					options.onError(null);
+					options.onResults(found);
+				} catch (error) {
+					if (mine !== round) return;
+					options.onError(error instanceof Error ? error.message : String(error));
+				}
+				if (mine === round) options.onBusy?.(false);
+			}, options.delay ?? 250);
+		}
+	};
+}
