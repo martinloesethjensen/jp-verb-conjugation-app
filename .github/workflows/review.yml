@@ -10,6 +10,8 @@ on:
   push:
     branches: [main]
     paths: ["review/**", "schema/**", "scripts/stable_ids.py", ".github/workflows/review.yml"]
+  # Run it by hand, e.g. after a data release, which touches none of the paths above.
+  workflow_dispatch:
 
 concurrency:
   group: review-${{ github.ref }}
