@@ -115,6 +115,8 @@ pub struct Course {
     pub author: String,
     /// Display name; empty when the user is gone. Never an email.
     pub author_name: String,
+    /// The author's public role (owner, teacher or native), a credit label.
+    pub author_role: String,
     pub mine: bool,
     pub status: String,
     pub follows_book: Option<String>,
@@ -193,6 +195,7 @@ pub struct CourseRow {
     pub summary: String,
     pub author: String,
     pub author_name: String,
+    pub author_role: String,
     pub mine: i64,
     pub status: String,
     pub follows_book: Option<String>,
@@ -358,6 +361,7 @@ pub fn assemble_course(
         summary: row.summary,
         author: row.author,
         author_name: row.author_name,
+        author_role: row.author_role,
         mine: row.mine != 0,
         status: row.status,
         follows_book: row.follows_book,
@@ -611,7 +615,7 @@ macro_rules! when_draft {
 pub const SELECT_COURSE: &str = concat!(
     "SELECT ",
     "c.id, c.title, c.summary, c.author, IFNULL(u.display_name, '') AS author_name, \
-     (c.author = ?1) AS mine, c.status, c.follows_book, c.copied_from_json, c.own_words_at, c.approved_json, \
+     IFNULL(u.public_role, 'native') AS author_role, (c.author = ?1) AS mine, c.status, c.follows_book, c.copied_from_json, c.own_words_at, c.approved_json, \
      c.approved_by, (SELECT a.display_name FROM users a WHERE a.email = c.approved_by) AS approved_by_name, \
      c.approved_at, c.submitted_at, c.exported_at, c.withdrawn_at, c.created_at, c.updated_at \
      FROM courses c LEFT JOIN users u ON u.email = c.author WHERE c.id = ?2"

@@ -1,7 +1,16 @@
 <script lang="ts">
 	// One lesson: its title, what learners can do after it, the items in teaching order, and a note.
+	import { tick } from 'svelte';
 	import type { CourseItem } from './api.ts';
-	import { KIND_LABELS, moveItem, moveTo, removeItem, type EditorLesson } from './courses.ts';
+	import {
+		afterMoveFocus,
+		afterRemoveFocus,
+		KIND_LABELS,
+		moveItem,
+		moveTo,
+		removeItem,
+		type EditorLesson
+	} from './courses.ts';
 	import Japanese from './Japanese.svelte';
 
 	let {
@@ -36,12 +45,31 @@
 	let confirming = $state(false);
 	let dragging = $state<number | null>(null);
 
+	let root = $state<HTMLElement>();
+
 	const set = (items: CourseItem[]) => {
 		lesson.items = items;
 		onchange();
 	};
-	const move = (i: number, direction: -1 | 1) => set(moveItem(lesson.items, i, direction));
-	const remove = (i: number) => set(removeItem(lesson.items, i));
+	/** Keeps keyboard focus on a control that still exists after the list changed. */
+	async function focusAfter(selector: string) {
+		await tick();
+		root?.querySelector<HTMLElement>(selector)?.focus();
+	}
+	function move(i: number, direction: -1 | 1) {
+		set(moveItem(lesson.items, i, direction));
+		const act = afterMoveFocus(i + direction, lesson.items.length, direction);
+		focusAfter(`[data-i="${i + direction}"] [data-act="${act}"]`);
+	}
+	function remove(i: number) {
+		set(removeItem(lesson.items, i));
+		const next = afterRemoveFocus(i, lesson.items.length);
+		focusAfter(next === null ? '.add' : `[data-i="${next}"] [data-act="remove"]`);
+	}
+	function moveLesson(direction: -1 | 1) {
+		onmove(direction);
+		focusAfter(`[data-act="${afterMoveFocus(index + direction, total, direction) === 'up' ? 'earlier' : 'later'}"]`);
+	}
 
 	function drop(to: number) {
 		if (dragging !== null) set(moveTo(lesson.items, dragging, to));
@@ -54,29 +82,33 @@
 	}
 </script>
 
-<section class="lesson" aria-label="Lesson {index + 1}">
+<section class="lesson" aria-label="Lesson {index + 1}" bind:this={root}>
 	<button type="button" class="back link" onclick={onback}>← All lessons</button>
 	<div class="head">
 		<p class="count">Lesson {index + 1} of {total}</p>
 		{#if !readonly}
 			<span class="lesson-tools">
-				<button type="button" class="small" aria-label="Move lesson earlier" disabled={index === 0} onclick={() => onmove(-1)}
+				<button type="button" class="small" aria-label="Move lesson earlier" data-act="earlier" disabled={index === 0} onclick={() => moveLesson(-1)}
 					>Earlier</button
 				>
 				<button
 					type="button"
 					class="small"
 					aria-label="Move lesson later"
+					data-act="later"
 					disabled={index === total - 1}
-					onclick={() => onmove(1)}>Later</button
+					onclick={() => moveLesson(1)}>Later</button
 				>
 			</span>
 		{/if}
 	</div>
 
 	{#if readonly}
-		<h2 class="read-title">{lesson.title}</h2>
-		<p class="read-goal"><span class="label">What learners can do after it</span>{lesson.goal || 'Not written yet'}</p>
+		<h2 class="read-title"><Japanese text={lesson.title} {readings} prose /></h2>
+		<p class="read-goal">
+			<span class="label">What learners can do after it</span>
+			{#if lesson.goal}<Japanese text={lesson.goal} {readings} prose />{:else}Not written yet{/if}
+		</p>
 	{:else}
 		<label class="field">
 			<span class="label">Lesson title</span>
@@ -100,6 +132,7 @@
 				{#each lesson.items as item, i (item.dataset + '/' + item.kind + '/' + item.item_id)}
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 					<li
+						data-i={i}
 						class={['item', { over: dragging !== null && dragging !== i }]}
 						draggable={!readonly}
 						ondragstart={() => (dragging = i)}
@@ -125,6 +158,7 @@
 									type="button"
 									class="tool"
 									aria-label="Move {item.title} up"
+									data-act="up"
 									disabled={i === 0}
 									onclick={() => move(i, -1)}>↑</button
 								>
@@ -132,10 +166,11 @@
 									type="button"
 									class="tool"
 									aria-label="Move {item.title} down"
+									data-act="down"
 									disabled={i === lesson.items.length - 1}
 									onclick={() => move(i, 1)}>↓</button
 								>
-								<button type="button" class="tool" aria-label="Remove {item.title}" onclick={() => remove(i)}>×</button>
+								<button type="button" class="tool" aria-label="Remove {item.title}" data-act="remove" onclick={() => remove(i)}>×</button>
 							</span>
 						{/if}
 					</li>
@@ -149,7 +184,7 @@
 
 	{#if readonly}
 		{#if lesson.note}
-			<div class="field"><span class="label">Note for learners</span><p class="note">{lesson.note}</p></div>
+			<div class="field"><span class="label">Note for learners</span><p class="note"><Japanese text={lesson.note} {readings} prose /></p></div>
 		{/if}
 	{:else}
 		<label class="field">

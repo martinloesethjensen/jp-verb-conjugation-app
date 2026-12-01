@@ -18,7 +18,7 @@
 </script>
 
 <nav aria-label="Lessons">
-	<h2>Lessons</h2>
+	<h2 tabindex="-1">Lessons</h2>
 	<ol>
 		{#each lessons as lesson, i (lesson.key)}
 			<li>

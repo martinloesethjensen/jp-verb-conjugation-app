@@ -128,3 +128,18 @@ test('no inline style, no green outside Saved (CSP and colour rules)', () => {
 		expect(readFileSync(new URL(file, import.meta.url), 'utf8'), file).not.toContain('--green');
 	}
 });
+
+test('the read-only view puts furigana on kanji in the title, goal and note', () => {
+	const body = html({
+		readonly: true,
+		lesson: lesson({ title: '食べる', goal: '飲む', note: '食べる', items: [] })
+	});
+	expect(body).toContain('<ruby lang="ja">食<rt>た</rt></ruby>');
+	expect(body).toContain('<ruby lang="ja">飲<rt>の</rt></ruby>');
+	expect(body.match(/<ruby lang="ja">食/g)?.length).toBe(2);
+});
+
+test('the page keys the editor by lesson so a pending confirmation does not carry over', () => {
+	const source = readFileSync(new URL('../routes/courses/edit/+page.svelte', import.meta.url), 'utf8');
+	expect(source).toMatch(/\{#key lesson\.key\}/);
+});

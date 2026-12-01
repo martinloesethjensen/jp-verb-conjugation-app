@@ -237,3 +237,85 @@ export const toSave = (id: string, title: string, summary: string, lessons: Edit
 
 /** The outline row's second line. */
 export const itemCountLabel = (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`);
+
+/** The header's credit: "by Keiko, Teacher". */
+export const byLine = (name: string, role: string) =>
+	name ? `by ${name}, ${ROLE_NAMES[role] ?? role}` : '';
+
+/** Why "Add from the data" can't go to the add page yet (a new lesson must be saved first, and a save needs titles). */
+export function addBlocker(courseTitle: string, lesson: { title: string; id?: string }): string | null {
+	if (lesson.id) return null;
+	if (!lesson.title.trim()) return 'Give the lesson a title first.';
+	if (!courseTitle.trim()) return 'Give the course a title first.';
+	return null;
+}
+
+/** Which of an item's two move buttons should hold focus after a move: the one just pressed, unless the item has
+ * reached that end of the list (the button is now disabled), then the other. */
+export function afterMoveFocus(newIndex: number, length: number, direction: -1 | 1): 'up' | 'down' {
+	if (direction === -1) return newIndex === 0 ? 'down' : 'up';
+	return newIndex === length - 1 ? 'up' : 'down';
+}
+
+/** The index to focus once the entry at `removedIndex` is gone from a list that now has `newLength` entries. */
+export const afterRemoveFocus = (removedIndex: number, newLength: number): number | null =>
+	newLength === 0 ? null : Math.min(removedIndex, newLength - 1);
+
+/**
+ * The page's saving glue: what was last saved, the debounced queue, adopting the ids of new lessons, and what to do on
+ * leaving. `read` returns what is on screen now; `apply` replaces the lessons (with their ids filled in).
+ */
+export function createBuilder(options: {
+	save: (body: CourseSave) => Promise<{ lessons: { id: string }[] }>;
+	read: () => { id: string; title: string; summary: string; lessons: EditorLesson[] };
+	apply: (lessons: EditorLesson[]) => void;
+	onState: (state: SaveState) => void;
+}) {
+	type Sent = { body: CourseSave; keys: string[]; signature: string };
+	let confirmed = '';
+	/** What the server will hold once everything queued has been saved. */
+	let queued = '';
+	const signature = () => {
+		const { title, summary, lessons } = options.read();
+		return contentSignature(title, summary, lessons);
+	};
+
+	const saver = autosave<Sent, { lessons: { id: string }[] }>({
+		save: (sent) => options.save(sent.body),
+		onState: options.onState,
+		onSaved: (answer, sent) => {
+			confirmed = sent.signature;
+			options.apply(adoptIds(options.read().lessons, sent.keys, answer.lessons));
+		}
+	});
+
+	return {
+		/** The screen now matches the server (call after loading). */
+		reset() {
+			confirmed = queued = signature();
+		},
+		/** Called after every edit. */
+		changed() {
+			const now = signature();
+			if (now === queued && now === confirmed) return;
+			const { id, title, summary, lessons } = options.read();
+			if (!title.trim() || lessons.some((l) => !l.title.trim())) {
+				options.onState({ kind: 'error', message: 'Give the course and every lesson a title and it will save.' });
+				return;
+			}
+			queued = now;
+			saver.change({ body: toSave(id, title, summary, lessons), keys: lessons.map((l) => l.key), signature: now });
+		},
+		/** Anything on screen the server doesn't have yet (waiting, saving, failed or not sendable). */
+		unsaved: () => signature() !== confirmed,
+		/** Saves what is waiting; true when the server now has everything on screen. */
+		async flush() {
+			await saver.flush();
+			return signature() === confirmed;
+		},
+		/** The "Try again" control: the same as a flush. */
+		retry() {
+			return this.flush();
+		}
+	};
+}

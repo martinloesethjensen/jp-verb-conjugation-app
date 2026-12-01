@@ -1,19 +1,18 @@
 <script lang="ts">
 	// The course builder. The address is /courses/edit?id=…: prerendering can't see the query, so it is read in the browser.
 	// A draft of yours is edited and saved as you go; any other course is shown read-only.
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { ApiError, getCourse, saveCourse, type Course } from '#lib/api.ts';
 	import {
-		adoptIds,
-		autosave,
-		contentSignature,
+		addBlocker,
+		byLine,
 		courseStatusLabel,
+		createBuilder,
 		moveItem,
 		newKey,
 		toEditorLessons,
-		toSave,
 		type EditorLesson,
 		type SaveState
 	} from '#lib/courses.ts';
@@ -25,6 +24,7 @@
 
 	let course = $state<Course | null>(null);
 	let failure = $state<string | null>(null);
+	let notice = $state<string | null>(null);
 	let readings = $state<Record<string, string>>({});
 	let title = $state('');
 	let summary = $state('');
@@ -34,32 +34,35 @@
 	let view = $state<'outline' | 'lesson'>('outline');
 	let details = $state(false);
 	let saveState = $state<SaveState>({ kind: 'idle' });
-	let baseline = '';
+	let leaving = false;
 
 	const editable = $derived(course !== null && course.mine && course.status === 'draft');
 	const lesson = $derived(lessons[current]);
-	const signature = () => contentSignature(title, summary, lessons);
 
-	type Sent = { body: ReturnType<typeof toSave>; keys: string[]; signature: string };
-	const saver = autosave<Sent, Course>({
-		save: (sent) => saveCourse(sent.body),
-		onState: (state) => (saveState = state),
-		onSaved: (answer, sent) => {
-			baseline = sent.signature;
-			lessons = adoptIds(lessons, sent.keys, answer.lessons);
-		}
+	const builder = createBuilder({
+		save: saveCourse,
+		read: () => ({ id: course?.id ?? '', title, summary, lessons }),
+		apply: (next) => (lessons = next),
+		onState: (state) => (saveState = state)
 	});
+	const changed = () => {
+		notice = null;
+		builder.changed();
+	};
 
-	/** Called after every edit: saves once something really differs from what was last saved. */
-	function changed() {
-		if (!course || signature() === baseline) return;
-		if (!title.trim() || lessons.some((l) => !l.title.trim())) {
-			saver.cancel();
-			saveState = { kind: 'error', message: 'Give the course and every lesson a title and it will save.' };
-			return;
-		}
-		saver.change({ body: toSave(course.id, title, summary, lessons), keys: lessons.map((l) => l.key), signature: signature() });
-	}
+	// Leaving by a link inside the site: save what is waiting first, and stay if it can't be saved.
+	beforeNavigate((navigation) => {
+		if (leaving || !editable || !builder.unsaved()) return;
+		navigation.cancel();
+		const to = navigation.to?.url;
+		if (!to || navigation.willUnload) return;
+		builder.flush().then(async (saved) => {
+			if (saved || confirm("Your latest changes haven't been saved. Leave anyway?")) {
+				leaving = true;
+				await goto(to);
+			}
+		});
+	});
 
 	onMount(() => {
 		const id = page.url.searchParams.get('id');
@@ -74,11 +77,10 @@
 				title = loaded.title;
 				summary = loaded.summary;
 				lessons = toEditorLessons(loaded);
-				baseline = signature();
+				builder.reset();
 				view = lessons.length === 1 ? 'lesson' : 'outline';
 			})
 			.catch((error) => (failure = error instanceof ApiError ? error.message : 'Something went wrong. Try again in a minute.'));
-		return () => saver.cancel();
 	});
 
 	function select(index: number) {
@@ -97,6 +99,7 @@
 		current = Math.max(0, Math.min(current, lessons.length - 1));
 		view = 'outline';
 		changed();
+		tick().then(() => document.querySelector<HTMLElement>('nav[aria-label="Lessons"] h2')?.focus());
 	}
 
 	function moveLesson(direction: -1 | 1) {
@@ -108,9 +111,14 @@
 	/** Save first so the add page finds this lesson (a new one has no id until then), then go there. */
 	async function addItems(event: MouseEvent) {
 		event.preventDefault();
-		await saver.flush();
+		notice = addBlocker(title, lesson);
+		if (notice) return;
+		await builder.flush();
 		const saved = lessons[current]?.id;
-		if (saved && saveState.kind !== 'error' && course) await goto(`/courses/add?id=${course.id}&lesson=${saved}`);
+		if (saved && course && !builder.unsaved()) {
+			leaving = true;
+			await goto(`/courses/add?id=${course.id}&lesson=${saved}`);
+		}
 	}
 
 	const addHref = $derived(`/courses/add?id=${course?.id ?? ''}&lesson=${lesson?.id ?? ''}`);
@@ -119,13 +127,6 @@
 <svelte:head>
 	<title>{course ? course.title : 'Course'} · Kotoba Table review</title>
 </svelte:head>
-
-<svelte:window
-	onbeforeunload={(event) => {
-		if (saveState.kind === 'saving' || saveState.kind === 'error' || (course && editable && signature() !== baseline))
-			event.preventDefault();
-	}}
-/>
 
 <ErrorLine message={failure} />
 
@@ -136,7 +137,7 @@
 			<h1><Japanese text={title} {readings} prose /></h1>
 			<p class="meta">
 				<span class="status">{courseStatusLabel(course)}</span>
-				{#if course.author_name}<span>by {course.author_name}</span>{/if}
+				{#if course.author_name}<span>{byLine(course.author_name, course.author_role)}</span>{/if}
 			</p>
 		</div>
 		{#if editable}
@@ -149,7 +150,11 @@
 		{/if}
 	</header>
 
-	{#if saveState.kind === 'error'}<ErrorLine message={saveState.message} />{/if}
+	{#if saveState.kind === 'error'}
+		<ErrorLine message={saveState.message} />
+		{#if builder.unsaved()}<button type="button" class="small retry" onclick={() => builder.retry()}>Try again</button>{/if}
+	{/if}
+	<ErrorLine message={notice} />
 
 	{#if !editable}
 		<p class="readonly">
@@ -172,6 +177,7 @@
 		</div>
 		<div class={['lesson-col', { hidden: view === 'outline' }]}>
 			{#if lesson}
+				{#key lesson.key}
 				<LessonEditor
 					bind:lesson={lessons[current]}
 					index={current}
@@ -185,6 +191,7 @@
 					onadd={addItems}
 					onback={() => (view = 'outline')}
 				/>
+				{/key}
 			{:else}
 				<p class="empty">This course has no lessons yet.{editable ? ' Add one to begin.' : ''}</p>
 			{/if}
@@ -235,6 +242,10 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
+	}
+
+	.retry {
+		margin: 0.25rem 0 0.75rem;
 	}
 
 	.state {

@@ -60,6 +60,7 @@ test('create, save and read back a course; others cannot save it', () => {
 	expect(saved.lessons[0].items[0]).toMatchObject({ title: 'たべる', loaded: true, course_kind: 'verb' });
 	expect(m.as(KEIKO, '/course/save', 'POST', save)[0]).toBe(404);
 	expect(m.as(AIKO, '/course', 'GET', {}, `id=${made.id}`)[1].title).toBe('Renamed');
+	expect(m.as(AIKO, '/course', 'GET', {}, `id=${made.id}`)[1].author_role).toMatch(/^(owner|teacher|native)$/);
 });
 
 test('save refuses a duplicate, an unloaded item and the 81st item', () => {

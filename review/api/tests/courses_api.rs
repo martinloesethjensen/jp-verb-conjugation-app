@@ -572,6 +572,10 @@ async fn the_list_carries_filled_lessons_the_author_role_and_levels() {
     assert_eq!(c["lessons"], 2);
     assert_eq!(c["filled_lessons"], 1);
     assert_eq!(c["author_role"], "teacher");
+    // The course itself carries the same credit label, never an email.
+    let detail = get(&s, &format!("/api/course?id={id}"), AIKO).await;
+    assert_eq!(detail.body["author_role"], "teacher");
+    assert!(!detail.body.to_string().contains('@'));
     assert_eq!(c["levels"], json!([]));
     s.execute(&format!(
         "UPDATE courses SET status = 'approved', approved_json = '{{\"levels\":[\"N5\",\"N4\"]}}' WHERE id = '{id}'"

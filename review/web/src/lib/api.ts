@@ -603,6 +603,8 @@ export type Course = {
 	title: string;
 	summary: string;
 	author_name: string;
+	/** The author's credit label: owner, teacher or native. */
+	author_role: string;
 	mine: boolean;
 	status: CourseStatus;
 	follows_book: string | null;

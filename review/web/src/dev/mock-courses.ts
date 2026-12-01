@@ -146,6 +146,7 @@ export function courseMock(ctx: CourseContext) {
 		title: c.title,
 		summary: c.summary,
 		author_name: nameOf(c.author) ?? '',
+		author_role: ctx.users.find((u) => u.email === c.author)?.public_role ?? 'native',
 		mine: c.author === ctx.me.email,
 		status: c.status,
 		follows_book: c.follows_book,
