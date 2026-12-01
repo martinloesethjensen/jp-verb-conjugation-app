@@ -24,6 +24,9 @@ public struct ItemRef: Codable, Hashable, Sendable {
         self.source = source
     }
 
+    /// A grammar point, the kind textbook lessons hold.
+    public static func grammar(_ id: String) -> ItemRef { ItemRef(kind: .grammar, id: id) }
+
     private enum CodingKeys: String, CodingKey {
         case kind, id
         case source = "in"

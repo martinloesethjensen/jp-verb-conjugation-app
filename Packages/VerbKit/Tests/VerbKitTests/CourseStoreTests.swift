@@ -13,6 +13,10 @@ final class CourseStoreTests: XCTestCase {
                      taughtIn: [LessonRef(book: "genki-1", lesson: 12, reviewed: false)]),
     ]
 
+    private var ctx: CourseContext {
+        CourseContext(points: points, textbooks: textbooks, known: KnownItems(grammar: points))
+    }
+
     override func setUp() {
         super.setUp()
         suiteName = "CourseStoreTests-\(UUID().uuidString)"
@@ -28,9 +32,10 @@ final class CourseStoreTests: XCTestCase {
     func testStartEditClearPersist() throws {
         let store = CourseStore(defaults: defaults)
         XCTAssertNil(store.course)
-        store.start(from: ["genki-1"], points: points, textbooks: textbooks)
+        store.start(from: ["genki-1"], in: ctx)
         let id = try XCTUnwrap(store.course?.lessons.first?.id)
-        store.edit { $0.rename(id, to: "Because", points: self.points, textbooks: self.textbooks) }
+        let context = ctx
+        store.edit { $0.rename(id, to: "Because", in: context) }
 
         let reloaded = CourseStore(defaults: defaults)
         XCTAssertEqual(reloaded.course, store.course)
@@ -60,15 +65,40 @@ final class CourseStoreTests: XCTestCase {
         defaults.set(Data(json.utf8), forKey: CourseStore.defaultsKey)
         let course = try XCTUnwrap(CourseStore(defaults: defaults).course)
         XCTAssertEqual(course.baseBookIDs, ["genki-1"])
-        XCTAssertEqual(course.removedBaseLessons, [LessonKey(book: "genki-1", lesson: 3)])
+        XCTAssertEqual(course.removedSources, [.textbook(LessonKey(book: "genki-1", lesson: 3))])
         let edit = try XCTUnwrap(course.lessons.first)
         XCTAssertEqual(course.lessons.count, 1)
         XCTAssertEqual(edit.id, UUID(uuidString: "6F1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D"))
         XCTAssertEqual(edit.name, "Because")
-        XCTAssertEqual(edit.base, LessonKey(book: "genki-1", lesson: 12))
-        XCTAssertEqual(edit.added, ["kara"])
-        XCTAssertEqual(edit.removed, ["node"])
-        XCTAssertEqual(edit.order, ["kara"])
+        XCTAssertEqual(edit.source, .textbook(LessonKey(book: "genki-1", lesson: 12)))
+        XCTAssertEqual(edit.added, [.grammar("kara")])
+        XCTAssertEqual(edit.removed, [.grammar("node")])
+        XCTAssertEqual(edit.order, [.grammar("kara")])
+    }
+
+    /// Loading a first-format course re-saves it in format 2 once.
+    func testAVersionOneCourseIsResavedAsFormatTwo() throws {
+        let json = #"{"baseBookIDs":["genki-1"],"lessons":[],"removedBaseLessons":[]}"#
+        defaults.set(Data(json.utf8), forKey: CourseStore.defaultsKey)
+        _ = CourseStore(defaults: defaults)
+        let saved = try XCTUnwrap(defaults.data(forKey: CourseStore.defaultsKey))
+        let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        XCTAssertEqual(object["format"] as? Int, 2)
+        XCTAssertNil(object["removedBaseLessons"])
+    }
+
+    func testStartOverReplacesOnlyTheCourse() throws {
+        defaults.set(7, forKey: "quizQuestionCount")
+        let store = CourseStore(defaults: defaults)
+        store.start(from: ["genki-1"], in: ctx)
+        let course = CatalogueCourse(id: "aaaaaa", revision: 1, since: "2026-11-10", title: "T", summary: "S", levels: [.n5],
+                                     author: CourseCredit(name: nil, role: .teacher),
+                                     lessons: [CatalogueLesson(id: "bbbbbb", title: "L", goal: "G", items: [.grammar("node")])])
+        store.startOver(with: course)
+        XCTAssertEqual(store.course?.courseIDs, ["aaaaaa"])
+        XCTAssertEqual(store.course?.baseBookIDs, [])
+        XCTAssertEqual(store.course?.lessons.count, 1)
+        XCTAssertEqual(defaults.integer(forKey: "quizQuestionCount"), 7)
     }
 
     func testMalformedTextbookRangeContainsNothingAndDoesNotTrap() {
