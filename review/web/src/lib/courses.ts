@@ -1,5 +1,5 @@
 // Pure helpers for the course builder: no Svelte, no fetch, so they are unit-tested on their own.
-import type { CourseItemRef, CourseLesson, CourseStatus } from './api.ts';
+import type { Course, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
 
 /** The same item: dataset, kind and id. */
 export const sameItem = (a: CourseItemRef, b: CourseItemRef) =>
@@ -83,3 +83,157 @@ export function copyEmptyNote(loaded: boolean, failed: boolean, approvedCount: n
 	if (failed) return "The list of courses didn't load, so there is nothing to copy yet. Reload the page to try again.";
 	return loaded ? 'No course is in the app yet, so there is nothing to copy.' : 'Loading…';
 }
+
+// --- The builder ------------------------------------------------------------------------------
+
+/** Moves the entry at `from` to place `to`, shifting those between. Out of range or the same place changes nothing. */
+export function moveTo<T>(items: T[], from: number, to: number): T[] {
+	if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items;
+	const next = items.slice();
+	const [moved] = next.splice(from, 1);
+	next.splice(to, 0, moved);
+	return next;
+}
+
+/** A lesson as the builder holds it: `key` identifies it locally; `id` arrives from the server on the first save. */
+export type LocalLesson = { key: string; id?: string };
+
+/** After a save: gives each lesson the server's id, matching by the keys that were sent (edits made meanwhile —
+ * a lesson moved, added or removed — are untouched). */
+export function adoptIds<L extends LocalLesson>(local: L[], sentKeys: string[], returned: { id: string }[]): L[] {
+	const ids = new Map(sentKeys.map((key, i) => [key, returned[i]?.id] as const));
+	return local.map((lesson) => (lesson.id || !ids.get(lesson.key) ? lesson : { ...lesson, id: ids.get(lesson.key) }));
+}
+
+/** What a save would say, without lesson ids: equal signatures mean nothing needs saving. */
+export const contentSignature = (
+	title: string,
+	summary: string,
+	lessons: { title: string; goal: string; note: string; items: CourseItemRef[] }[]
+) =>
+	JSON.stringify([
+		title,
+		summary,
+		lessons.map((l) => [l.title, l.goal, l.note, l.items.map((i) => [i.dataset, i.kind, i.item_id])])
+	]);
+
+export type SaveState =
+	| { kind: 'idle' }
+	| { kind: 'saving' }
+	| { kind: 'saved' }
+	| { kind: 'error'; message: string };
+
+/**
+ * Debounced saving: `change(value)` saves the latest value 800 ms after the last change, never two saves at once.
+ * A failed save reports its message and keeps the value, so the next change (or `flush`) tries again.
+ */
+export function autosave<V, R = unknown>(options: {
+	save: (value: V) => Promise<R>;
+	onSaved?: (answer: R, saved: V) => void;
+	onState?: (state: SaveState) => void;
+	delay?: number;
+}) {
+	const { save, onSaved, onState, delay = 800 } = options;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let latest: { value: V; version: number } | undefined;
+	let version = 0;
+	let flight: Promise<void> | undefined;
+	let failed = false;
+
+	const stop = () => {
+		if (timer !== undefined) clearTimeout(timer);
+		timer = undefined;
+	};
+
+	function run(): Promise<void> {
+		if (flight) return flight;
+		const sent = latest;
+		if (!sent) return Promise.resolve();
+		onState?.({ kind: 'saving' });
+		failed = false;
+		flight = (async () => {
+			try {
+				const answer = await save(sent.value);
+				if (latest?.version === sent.version) latest = undefined;
+				onSaved?.(answer, sent.value);
+				onState?.({ kind: latest ? 'saving' : 'saved' });
+			} catch (error) {
+				failed = true;
+				onState?.({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+			} finally {
+				flight = undefined;
+			}
+			// A change made while this save ran waits its own debounce; after a failure it waits for the next change.
+			if (latest && !timer && !failed) timer = setTimeout(fire, delay);
+		})();
+		return flight;
+	}
+	function fire() {
+		timer = undefined;
+		void run();
+	}
+
+	return {
+		change(value: V) {
+			latest = { value, version: ++version };
+			stop();
+			timer = setTimeout(fire, delay);
+		},
+		/** Saves a waiting change now and resolves when nothing is in flight. */
+		async flush() {
+			stop();
+			await flight;
+			if (latest) await run();
+		},
+		/** Drops a change that has not been sent. */
+		cancel() {
+			stop();
+			if (!flight) latest = undefined;
+		}
+	};
+}
+
+/** What an item is, in words (the pill on a lesson item). */
+export const KIND_LABELS: Record<CourseKind, string> = {
+	verb: 'Verb',
+	word: 'Word',
+	grammar: 'Grammar',
+	counter: 'Counter',
+	example: 'Example'
+};
+
+/** A lesson as the builder edits it: the server's lesson plus a local `key`, and no `id` until first saved. */
+export type EditorLesson = {
+	key: string;
+	id?: string;
+	title: string;
+	goal: string;
+	note: string;
+	textbook_lesson?: number | null;
+	items: CourseItem[];
+};
+
+let keys = 0;
+/** A key for a lesson that exists only in the browser so far. */
+export const newKey = () => `local-${++keys}`;
+
+export const toEditorLessons = (course: Pick<Course, 'lessons'>): EditorLesson[] =>
+	course.lessons.map((l) => ({ ...l, key: l.id }));
+
+/** The body of a save: the whole outline, items as references only. */
+export const toSave = (id: string, title: string, summary: string, lessons: EditorLesson[]): CourseSave => ({
+	id,
+	title,
+	summary,
+	lessons: lessons.map((l) => ({
+		...(l.id ? { id: l.id } : {}),
+		title: l.title,
+		goal: l.goal,
+		note: l.note,
+		textbook_lesson: l.textbook_lesson ?? null,
+		items: l.items.map(({ dataset, kind, item_id }) => ({ dataset, kind, item_id }))
+	}))
+});
+
+/** The outline row's second line. */
+export const itemCountLabel = (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`);

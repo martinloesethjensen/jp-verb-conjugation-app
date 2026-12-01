@@ -14,6 +14,8 @@ const pages = [
 	'item.html',
 	'queue.html',
 	'add.html',
+	'courses.html',
+	'courses/edit.html',
 	'browse/verbs.html',
 	'browse/words.html',
 	'browse/counters.html',
