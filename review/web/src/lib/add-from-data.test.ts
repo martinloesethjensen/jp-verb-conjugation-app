@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'svelte/server';
 import AddResults from './AddResults.svelte';
 import type { CourseItem } from './api.ts';
-import { createSearch, MAX_LESSON_ITEMS, suggestHref, toggleInLesson } from './courses.ts';
+import { createSearch, lessonIndexById, MAX_LESSON_ITEMS, suggestHref, toggleInLesson } from './courses.ts';
 
 const item = (item_id: string, over: Partial<CourseItem> = {}): CourseItem => ({
 	dataset: 'verbs',
@@ -37,7 +37,8 @@ const html = (over: Record<string, unknown> = {}) =>
 test('an item already in the lesson shows Added, disabled, on the panel', () => {
 	const body = html();
 	expect(body).toContain('aria-label="Add 飲む"');
-	expect(body).toMatch(/<button[^>]*disabled[^>]*>Added<\/button>/);
+	expect(body).toMatch(/<button[^>]*aria-disabled="true"[^>]*>Added<\/button>/);
+	expect(body).not.toMatch(/<button[^>]*\sdisabled[\s>=]/);
 	expect(body).not.toContain('aria-label="Add 食べる"');
 });
 
@@ -68,6 +69,7 @@ test('empty states', () => {
 	const none = html({ results: [], query: 'zzz', kind: 'grammar' });
 	expect(none).toContain('Nothing in the app matches “zzz”');
 	expect(none).toContain('href="/add?dataset=grammar"');
+	expect(none.match(/Suggest adding it/g)).toHaveLength(1);
 });
 
 test('the suggest link follows the kind chip, words by default', () => {
@@ -79,6 +81,20 @@ test('the suggest link follows the kind chip, words by default', () => {
 	const body = html({ kind: 'verb' });
 	expect(body).toContain('Missing a word?');
 	expect(body).toContain('<a href="/add?dataset=verbs">Suggest adding it</a>');
+});
+
+test('the lesson to return to is found by id, or none', () => {
+	const ls = [{ id: 'a' }, { id: 'b' }, {}];
+	expect(lessonIndexById(ls, 'b')).toBe(1);
+	expect(lessonIndexById(ls, 'zzz')).toBeNull();
+	expect(lessonIndexById(ls, null)).toBeNull();
+});
+
+test('the add page and edit page pass the lesson back and forth', () => {
+	const add = readFileSync('src/routes/courses/add/+page.svelte', 'utf8');
+	expect(add).toContain('&lesson=${lessonId}');
+	const edit = readFileSync('src/routes/courses/edit/+page.svelte', 'utf8');
+	expect(edit).toContain("searchParams.get('lesson')");
 });
 
 test('toggleInLesson adds, then removes', () => {
@@ -154,10 +170,11 @@ test('an older response that arrives late is ignored', async () => {
 
 test('an error is reported, and cleared by the next good search', async () => {
 	const search = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue([]);
-	const { errors, s } = setup(search);
+	const { errors, results, s } = setup(search);
 	s.input('a', '');
 	await vi.advanceTimersByTimeAsync(300);
 	expect(errors.at(-1)).toBe('boom');
+	expect(results.at(-1)).toBeNull();
 	s.input('ab', '');
 	await vi.advanceTimersByTimeAsync(300);
 	expect(errors.at(-1)).toBeNull();

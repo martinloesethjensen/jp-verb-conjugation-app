@@ -28,6 +28,8 @@
 	let results = $state<CourseItem[] | null>(null);
 	let failure = $state<string | null>(null);
 	let busy = $state(false);
+	/** Said aloud on the panel, where the button gives no other sign. */
+	let said = $state('');
 
 	const full = $derived(inLesson.length >= MAX_LESSON_ITEMS);
 
@@ -54,7 +56,11 @@
 	<FilterChips label="Kind" options={SEARCH_KIND_OPTIONS} bind:value={kind} />
 	<ErrorLine message={failure} />
 	<p class="busy muted" role="status">{busy ? 'Searching…' : ''}</p>
-	<AddResults {results} {inLesson} {readings} {toggle} {full} {query} {kind} {onadd} {onremove} />
+	<AddResults {results} {inLesson} {readings} {toggle} {full} {query} {kind}
+		onadd={(item) => ((said = `Added ${item.title}`), onadd(item))}
+		onremove={(item) => ((said = `Removed ${item.title}`), onremove(item))}
+	/>
+	{#if !toggle}<p class="sr" aria-live="polite">{said}</p>{/if}
 </section>
 
 <style>
@@ -73,6 +79,15 @@
 	.label {
 		font-size: 0.9rem;
 		font-weight: 500;
+	}
+
+	.sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.busy {

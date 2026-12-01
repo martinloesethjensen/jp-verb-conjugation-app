@@ -18,11 +18,12 @@
 	let lessonId = $state('');
 	let saveState = $state<SaveState>({ kind: 'idle' });
 	let leaving = false;
+	let finishing = false;
 
 	const index = $derived(lessons.findIndex((l) => l.id === lessonId));
 	const lesson = $derived(index >= 0 ? lessons[index] : undefined);
 	const editable = $derived(course !== null && course.mine && course.status === 'draft');
-	const backHref = $derived(`/courses/edit?id=${course?.id ?? ''}`);
+	const backHref = $derived(`/courses/edit?id=${course?.id ?? ''}${lesson ? `&lesson=${lessonId}` : ''}`);
 
 	const builder = createBuilder({
 		save: saveCourse,
@@ -72,11 +73,14 @@
 	const toggle = (item: CourseItem) => lesson && set(toggleInLesson(lesson.items, item));
 
 	async function done() {
+		if (finishing) return;
+		finishing = true;
 		const saved = await builder.flush();
 		if (saved || confirm("Your latest changes haven't been saved. Leave anyway?")) {
 			leaving = true;
 			await goto(backHref);
 		}
+		finishing = false;
 	}
 </script>
 
@@ -86,8 +90,11 @@
 
 <ErrorLine message={failure} />
 
-{#if course && lesson}
+{#if course}
 	<a class="back" href={backHref}>← Back to the course</a>
+{/if}
+
+{#if course && lesson}
 	<header>
 		<h1>Add to lesson {index + 1}</h1>
 		<p class="title"><Japanese text={lesson.title} {readings} prose /></p>
@@ -147,7 +154,7 @@
 		gap: 1rem;
 		box-sizing: border-box;
 		min-height: 48px;
-		padding: 0.5rem 16px;
+		padding: 0.5rem 16px calc(0.5rem + env(safe-area-inset-bottom));
 		border-top: 1px solid var(--rule);
 		background: var(--card);
 	}

@@ -38,33 +38,28 @@
 	{#if results === null}
 		<p class="muted">Search by English, kana, kanji or romaji.</p>
 	{:else if results.length === 0}
-		<p class="muted">Nothing in the app matches “{query.trim()}”. <a href={suggestHref(kind)}>Suggest adding it</a></p>
+		<p class="muted">Nothing in the app matches “{query.trim()}”.</p>
 	{:else}
 		{#if full}<p class="muted full" role="status">This lesson holds {MAX_LESSON_ITEMS} items, the most it can.</p>{/if}
 		<ul>
 			{#each results as item (item.dataset + '/' + item.kind + '/' + item.item_id)}
+				{@const added = has(item)}
 				<li>
 					<span class="body">
 						<span class="jp"><Japanese text={item.title} {readings} /></span>
 						{#if item.subtitle}<span class="en">{item.subtitle}</span>{/if}
 						<span class="tags"><span class="kind">{KIND_LABELS[item.course_kind]}</span><LevelPill level={item.jlpt} /></span>
 					</span>
-					{#if has(item)}
-						{#if toggle}
-							<button type="button" class="add on" aria-pressed="true" aria-label="Remove {item.title}" onclick={() => onremove(item)}>Added</button>
-						{:else}
-							<button type="button" class="add on" disabled aria-label="Added {item.title}">Added</button>
-						{/if}
-					{:else}
-						<button
-							type="button"
-							class="add"
-							aria-pressed={toggle ? 'false' : undefined}
-							aria-label="Add {item.title}"
-							disabled={full}
-							onclick={() => onadd(item)}>+ Add</button
-						>
-					{/if}
+					<!-- One button per row so focus stays on it when its state changes. -->
+					<button
+						type="button"
+						class={['add', { on: added }]}
+						aria-pressed={toggle ? added : undefined}
+						aria-disabled={added && !toggle ? 'true' : undefined}
+						aria-label={added ? (toggle ? `Remove ${item.title}` : `Added ${item.title}`) : `Add ${item.title}`}
+						disabled={full && !added}
+						onclick={() => (added ? toggle && onremove(item) : onadd(item))}>{added ? 'Added' : '+ Add'}</button
+					>
 				</li>
 			{/each}
 		</ul>
@@ -148,6 +143,10 @@
 	.add.on {
 		background: var(--card);
 		color: var(--ink);
+	}
+
+	.add[aria-disabled='true'] {
+		cursor: default;
 	}
 
 	.add:disabled {

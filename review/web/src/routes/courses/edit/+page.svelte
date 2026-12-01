@@ -9,6 +9,7 @@
 		addBlocker,
 		addToLesson,
 		byLine,
+		lessonIndexById,
 		courseStatusLabel,
 		createBuilder,
 		moveItem,
@@ -80,7 +81,9 @@
 				summary = loaded.summary;
 				lessons = toEditorLessons(loaded);
 				builder.reset();
-				view = lessons.length === 1 ? 'lesson' : 'outline';
+				const back = lessonIndexById(lessons, page.url.searchParams.get('lesson'));
+				if (back !== null) current = back;
+				view = back !== null || lessons.length === 1 ? 'lesson' : 'outline';
 			})
 			.catch((error) => (failure = error instanceof ApiError ? error.message : 'Something went wrong. Try again in a minute.'));
 	});

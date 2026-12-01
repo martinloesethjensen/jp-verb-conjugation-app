@@ -340,6 +340,12 @@ const SUGGEST_DATASETS: Record<string, string> = { verb: 'verbs', word: 'words',
 /** "Missing a word? Suggest adding it": the suggest page for the chosen kind (words when none, or examples). */
 export const suggestHref = (kind: string) => `/add?dataset=${SUGGEST_DATASETS[kind] ?? 'words'}`;
 
+/** Where the lesson with this id sits, or null (no id, or it isn't in the course). */
+export const lessonIndexById = (lessons: { id?: string }[], id: string | null): number | null => {
+	const at = id ? lessons.findIndex((l) => l.id === id) : -1;
+	return at < 0 ? null : at;
+};
+
 /** On the phone page Add is a toggle: takes the item out if it is there, otherwise adds it. */
 export function toggleInLesson<T extends CourseItemRef>(items: T[], item: T): T[] {
 	const at = items.findIndex((i) => sameItem(i, item));
@@ -387,6 +393,7 @@ export function createSearch(options: {
 					options.onResults(found);
 				} catch (error) {
 					if (mine !== round) return;
+					options.onResults(null);
 					options.onError(error instanceof Error ? error.message : String(error));
 				}
 				if (mine === round) options.onBusy?.(false);
