@@ -6,6 +6,7 @@
 		afterMoveFocus,
 		afterRemoveFocus,
 		KIND_LABELS,
+		MAX_TEXT,
 		moveItem,
 		moveTo,
 		removeItem,
@@ -20,6 +21,7 @@
 		readings,
 		readonly,
 		addHref,
+		textbook = null,
 		onchange,
 		onremove,
 		onmove,
@@ -33,6 +35,8 @@
 		readonly: boolean;
 		/** Where "Add" goes: the page that adds items from the data to this lesson. */
 		addHref: string;
+		/** "Genki II" when the course follows a textbook: shown with the lesson's number. */
+		textbook?: string | null;
 		onchange: () => void;
 		onremove: () => void;
 		/** Move the whole lesson one place earlier (-1) or later (1). */
@@ -85,7 +89,9 @@
 <section class="lesson" aria-label="Lesson {index + 1}" bind:this={root}>
 	<button type="button" class="back link" onclick={onback}>← All lessons</button>
 	<div class="head">
-		<p class="count">Lesson {index + 1} of {total}</p>
+		<p class="count">
+			Lesson {index + 1} of {total}{#if textbook && lesson.textbook_lesson}<span class="book"> · {textbook} · lesson {lesson.textbook_lesson}</span>{/if}
+		</p>
 		{#if !readonly}
 			<span class="lesson-tools">
 				<button type="button" class="small" aria-label="Move lesson earlier" data-act="earlier" disabled={index === 0} onclick={() => moveLesson(-1)}
@@ -112,11 +118,11 @@
 	{:else}
 		<label class="field">
 			<span class="label">Lesson title</span>
-			<input type="text" bind:value={lesson.title} oninput={onchange} maxlength="200" />
+			<input type="text" bind:value={lesson.title} oninput={onchange} maxlength={MAX_TEXT} />
 		</label>
 		<label class="field">
 			<span class="label">What learners can do after it</span>
-			<input type="text" bind:value={lesson.goal} oninput={onchange} maxlength="500" />
+			<input type="text" bind:value={lesson.goal} oninput={onchange} maxlength={MAX_TEXT} />
 		</label>
 	{/if}
 
@@ -135,7 +141,10 @@
 						data-i={i}
 						class={['item', { over: dragging !== null && dragging !== i }]}
 						draggable={!readonly}
-						ondragstart={() => (dragging = i)}
+						ondragstart={(event) => {
+							dragging = i;
+							event.dataTransfer?.setData('text/plain', '');
+						}}
 						ondragover={(event) => dragging !== null && event.preventDefault()}
 						ondrop={(event) => (event.preventDefault(), drop(i))}
 						ondragend={() => (dragging = null)}
@@ -143,7 +152,7 @@
 						{#if !readonly}<span class="grip" aria-hidden="true">⋮⋮</span>{/if}
 						<span class="body">
 							<span class="jp">
-								{#if item.loaded}<Japanese text={item.title} {readings} />{:else}{item.title}{/if}
+								<Japanese text={item.title} {readings} />
 							</span>
 							{#if item.loaded}
 								{#if item.subtitle}<span class="en">{item.subtitle}</span>{/if}
@@ -151,6 +160,7 @@
 								<span class="gone">No longer in the data</span>
 							{/if}
 						</span>
+						<span class="row2">
 						<span class="pill"><span class="dot {item.course_kind}" aria-hidden="true"></span>{KIND_LABELS[item.course_kind]}</span>
 						{#if !readonly}
 							<span class="tools">
@@ -173,6 +183,7 @@
 								<button type="button" class="tool" aria-label="Remove {item.title}" data-act="remove" onclick={() => remove(i)}>×</button>
 							</span>
 						{/if}
+						</span>
 					</li>
 				{/each}
 			</ol>
@@ -189,7 +200,7 @@
 	{:else}
 		<label class="field">
 			<span class="label">Note for learners (optional)</span>
-			<textarea rows="3" bind:value={lesson.note} oninput={onchange} maxlength="2000"></textarea>
+			<textarea rows="3" bind:value={lesson.note} oninput={onchange} maxlength={MAX_TEXT}></textarea>
 		</label>
 
 		{#if confirming}
@@ -300,11 +311,31 @@
 	}
 
 	.item {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
-		gap: 0.6rem;
+		column-gap: 0.6rem;
 		padding: 0.5rem 0;
 		border-top: 1px solid var(--rule);
+	}
+
+	.grip {
+		grid-column: 1;
+		grid-row: 1 / span 2;
+	}
+
+	.body,
+	.row2 {
+		grid-column: 2;
+	}
+
+	/* The text takes the whole row; the kind and the buttons sit on the line beneath it. */
+	.row2 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.25rem 0.75rem;
 	}
 
 	.item.over {
@@ -325,9 +356,12 @@
 
 	.body {
 		display: flex;
-		flex: 1;
 		flex-direction: column;
 		min-width: 0;
+	}
+
+	.book {
+		font-weight: 400;
 	}
 
 	.jp {
@@ -421,11 +455,5 @@
 
 	.remove {
 		align-self: flex-start;
-	}
-
-	@media (max-width: 959px) {
-		.item {
-			flex-wrap: wrap;
-		}
 	}
 </style>

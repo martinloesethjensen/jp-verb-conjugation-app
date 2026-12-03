@@ -242,7 +242,7 @@ Accepting only marks a suggestion accepted: nothing reaches
 ## Courses
 
 Courses in the header lists yours (a draft of your own is the only thing you can edit), the courses waiting
-for a teacher, and the ones in the app. Everyone can read them; teachers, natives and you can write them. There
+for a teacher, and the ones in the app. Everyone signed in can read them and write their own. There
 are three ways to start one:
 
 - **From scratch**: a title, then lessons you add.
@@ -255,8 +255,8 @@ are three ways to start one:
 **The builder** (opening a course) saves as you go: about a second after your last change the header says
 "Saved", and leaving the page saves first (if saving fails it says so, keeps your work on screen and offers
 Try again). A course has lessons; each has a title, what learners can do after it, a note for learners
-(optional) and its items in teaching order, which you reorder with the arrows or by dragging. Lessons reorder
-too. Every kanji gets furigana. A lesson can't be saved without a title, and holds at most 80 items. Once a
+(optional) and its items in teaching order, which you reorder with the arrows or by dragging. Lessons move earlier
+or later with their Earlier and Later buttons. Every kanji gets furigana. A lesson can't be saved without a title, and holds at most 80 items. Once a
 course is sent for review, approved or withdrawn it is read-only.
 
 **Adding from the data.** A course holds only what is loaded in the app: verbs, words, grammar points,

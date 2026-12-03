@@ -4,6 +4,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { ApiError, getMe, type Me } from '#lib/api.ts';
 	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { replies } from '#lib/replies.svelte.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 	import { setSession } from '#lib/session.ts';
@@ -46,7 +47,7 @@
 	<title>Kotoba Table review</title>
 </svelte:head>
 
-<SiteHeader {me} />
+<SiteHeader {me} path={page.url.pathname} />
 
 <main>
 	{#if failure}

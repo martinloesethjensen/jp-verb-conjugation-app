@@ -47,9 +47,29 @@ export const lessonsBarLabel = (filled: number | undefined, lessons: number) =>
 		? `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}`
 		: `${filled} of ${lessons} lessons have items`;
 
-/** The credit a copy carries, as plain text (no link). */
+/** The longest text the Worker takes for a title, goal, note or summary. */
+export const MAX_TEXT = 2000;
+
+const CREDIT_ROLES: Record<string, string> = { owner: 'the owner', teacher: 'a teacher', native: 'a native speaker' };
+
+/** The credit a copy carries, as plain text (no link): the author's public name, else their role in words. */
 export const copyCreditLine = (credit: { title: string; author: { name?: string | null; role: string } }) =>
-	`Copied from “${credit.title}” by ${credit.author.name || credit.author.role}`;
+	`Copied from “${credit.title}” by ${credit.author.name || (CREDIT_ROLES[credit.author.role] ?? credit.author.role)}`;
+
+/** The calm line after a copy left items out. */
+export const droppedNotice = (n: number): string | null =>
+	!Number.isFinite(n) || n < 1
+		? null
+		: n === 1
+			? "1 item was left out because it's no longer in the data."
+			: `${n} items were left out because they're no longer in the data.`;
+
+/** "Genki II · lesson 13": the book's title (its id while the books are not loaded) and the lesson number. */
+export function textbookLabel(books: { id: string; title: string }[], book: string | null, lesson: number | null): string | null {
+	if (!book) return null;
+	const name = books.find((b) => b.id === book)?.title ?? book;
+	return lesson === null ? name : `${name} · lesson ${lesson}`;
+}
 
 const ROLE_NAMES: Record<string, string> = { owner: 'Owner', teacher: 'Teacher', native: 'Native speaker' };
 
@@ -121,7 +141,7 @@ export type SaveState =
 	| { kind: 'idle' }
 	| { kind: 'saving' }
 	| { kind: 'saved' }
-	| { kind: 'error'; message: string };
+	| { kind: 'error'; message: string; /** false when no request failed: there is nothing to try again */ retryable?: boolean };
 
 /**
  * Debounced saving: `change(value)` saves the latest value 800 ms after the last change, never two saves at once.
@@ -271,7 +291,6 @@ export function createBuilder(options: {
 	apply: (lessons: EditorLesson[]) => void;
 	onState: (state: SaveState) => void;
 }) {
-	type Sent = { body: CourseSave; keys: string[]; signature: string };
 	let confirmed = '';
 	/** What the server will hold once everything queued has been saved. */
 	let queued = '';
@@ -279,14 +298,25 @@ export function createBuilder(options: {
 		const { title, summary, lessons } = options.read();
 		return contentSignature(title, summary, lessons);
 	};
+	const sendable = () => {
+		const { title, lessons } = options.read();
+		return title.trim() !== '' && lessons.every((l) => l.title.trim() !== '');
+	};
+	const BLANK = 'Give the course and every lesson a title and it will save.';
 
-	const saver = autosave<Sent, { lessons: { id: string }[] }>({
-		save: (sent) => options.save(sent.body),
-		onState: options.onState,
-		onSaved: (answer, sent) => {
-			confirmed = sent.signature;
-			options.apply(adoptIds(options.read().lessons, sent.keys, answer.lessons));
-		}
+	// The body is built here, when it is sent, from what is on screen then: a new lesson's id adopted by an earlier
+	// save is in it, and a title blanked since the edit was queued is noticed.
+	const saver = autosave<undefined, void>({
+		save: async () => {
+			if (!sendable()) throw new Error(BLANK);
+			const { id, title, summary, lessons } = options.read();
+			const sent = signature();
+			const answer = await options.save(toSave(id, title, summary, lessons));
+			confirmed = sent;
+			options.apply(adoptIds(options.read().lessons, lessons.map((l) => l.key), answer.lessons));
+		},
+		onState: (state) =>
+			options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state)
 	});
 
 	return {
@@ -298,13 +328,12 @@ export function createBuilder(options: {
 		changed() {
 			const now = signature();
 			if (now === queued && now === confirmed) return;
-			const { id, title, summary, lessons } = options.read();
-			if (!title.trim() || lessons.some((l) => !l.title.trim())) {
-				options.onState({ kind: 'error', message: 'Give the course and every lesson a title and it will save.' });
+			if (!sendable()) {
+				options.onState({ kind: 'error', message: BLANK, retryable: false });
 				return;
 			}
 			queued = now;
-			saver.change({ body: toSave(id, title, summary, lessons), keys: lessons.map((l) => l.key), signature: now });
+			saver.change(undefined);
 		},
 		/** Anything on screen the server doesn't have yet (waiting, saving, failed or not sendable). */
 		unsaved: () => signature() !== confirmed,

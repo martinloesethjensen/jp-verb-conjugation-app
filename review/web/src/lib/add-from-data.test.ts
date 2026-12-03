@@ -50,9 +50,10 @@ test('results show furigana, English, kind and level', () => {
 	expect(body).toContain('N5');
 });
 
-test('on the phone page the added item is a pressed toggle named Remove', () => {
+test('on the phone page the added item is a pressed toggle with a steady name', () => {
 	const body = html({ toggle: true });
-	expect(body).toContain('aria-label="Remove 食べる"');
+	expect(body).toContain('aria-label="Add 食べる"');
+	expect(body).not.toContain('Remove 食べる');
 	expect(body).toMatch(/aria-pressed="true"[^>]*>Added/);
 	expect(body).toContain('aria-label="Add 飲む"');
 	expect(body).toMatch(/aria-pressed="false"/);

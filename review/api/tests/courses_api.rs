@@ -572,6 +572,12 @@ async fn the_list_carries_filled_lessons_the_author_role_and_levels() {
     assert_eq!(c["lessons"], 2);
     assert_eq!(c["filled_lessons"], 1);
     assert_eq!(c["author_role"], "teacher");
+    // No public name set: a copy would credit the role only, so the list says there is no credit name.
+    assert!(c["credit_name"].is_null());
+    s.execute("UPDATE users SET public_name = 'Keiko S.' WHERE email = 'aiko@example.com'");
+    let named = get(&s, "/api/courses", AIKO).await;
+    assert_eq!(find(&named)["credit_name"], "Keiko S.");
+    assert!(!named.body.to_string().contains('@'));
     // The course itself carries the same credit label, never an email.
     let detail = get(&s, &format!("/api/course?id={id}"), AIKO).await;
     assert_eq!(detail.body["author_role"], "teacher");

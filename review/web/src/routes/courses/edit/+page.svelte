@@ -1,14 +1,18 @@
 <script lang="ts">
 	// The course builder. The address is /courses/edit?id=…: prerendering can't see the query, so it is read in the browser.
 	// A draft of yours is edited and saved as you go; any other course is shown read-only.
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
-	import { ApiError, getCourse, saveCourse, type Course, type CourseItem } from '#lib/api.ts';
+	import { ApiError, getBooks, getCourse, saveCourse, type Book, type Course, type CourseItem } from '#lib/api.ts';
 	import {
 		addBlocker,
 		addToLesson,
 		byLine,
+		copyCreditLine,
+		droppedNotice,
+		MAX_TEXT,
+		textbookLabel,
 		lessonIndexById,
 		courseStatusLabel,
 		createBuilder,
@@ -28,6 +32,9 @@
 	let course = $state<Course | null>(null);
 	let failure = $state<string | null>(null);
 	let notice = $state<string | null>(null);
+	/** After a copy: how many items were left out. Shown once. */
+	let droppedLine = $state<string | null>(null);
+	let books = $state<Book[]>([]);
 	let readings = $state<Record<string, string>>({});
 	let title = $state('');
 	let summary = $state('');
@@ -74,9 +81,18 @@
 			return;
 		}
 		loadReference().then((reference) => (readings = reference.readings));
+		const dropped = Number(page.url.searchParams.get('dropped'));
+		if (dropped) {
+			droppedLine = droppedNotice(dropped);
+			const clean = new URL(page.url.href);
+			clean.searchParams.delete('dropped');
+			replaceState(clean, {});
+		}
 		getCourse(id)
 			.then((loaded) => {
 				course = loaded;
+				// Only the book's title: if the books can't be read, the id stands in for it.
+				if (loaded.follows_book) getBooks().then((list) => (books = list)).catch(() => {});
 				title = loaded.title;
 				summary = loaded.summary;
 				lessons = toEditorLessons(loaded);
@@ -134,6 +150,7 @@
 		changed();
 	}
 
+	const bookTitle = $derived(course?.follows_book ? (textbookLabel(books, course.follows_book, null) ?? '') : null);
 	const addHref = $derived(`/courses/add?id=${course?.id ?? ''}&lesson=${lesson?.id ?? ''}`);
 </script>
 
@@ -151,6 +168,7 @@
 			<p class="meta">
 				<span class="status">{courseStatusLabel(course)}</span>
 				{#if course.author_name}<span>{byLine(course.author_name, course.author_role)}</span>{/if}
+				{#if course.copied_from}<span>{copyCreditLine(course.copied_from)}</span>{/if}
 			</p>
 		</div>
 		{#if editable}
@@ -165,9 +183,10 @@
 
 	{#if saveState.kind === 'error'}
 		<ErrorLine message={saveState.message} />
-		{#if builder.unsaved()}<button type="button" class="small retry" onclick={() => builder.retry()}>Try again</button>{/if}
+		{#if saveState.retryable !== false}<button type="button" class="small retry" onclick={() => builder.retry()}>Try again</button>{/if}
 	{/if}
 	<ErrorLine message={notice} />
+	{#if droppedLine}<p class="dropped" role="status">{droppedLine}</p>{/if}
 
 	{#if !editable}
 		<p class="readonly">
@@ -176,17 +195,17 @@
 		{#if summary}<p class="summary"><Japanese text={summary} {readings} prose /></p>{/if}
 	{:else if details}
 		<section class="details" aria-label="Course details">
-			<label class="field"><span class="label">Course title</span><input type="text" bind:value={title} oninput={changed} maxlength="200" /></label>
+			<label class="field"><span class="label">Course title</span><input type="text" bind:value={title} oninput={changed} maxlength={MAX_TEXT} /></label>
 			<label class="field">
 				<span class="label">Summary</span>
-				<textarea rows="3" bind:value={summary} oninput={changed} maxlength="2000"></textarea>
+				<textarea rows="3" bind:value={summary} oninput={changed} maxlength={MAX_TEXT}></textarea>
 			</label>
 		</section>
 	{/if}
 
 	<div class="layout">
 		<div class={['outline-col', { hidden: view === 'lesson' }]}>
-			<LessonOutline {lessons} {current} readonly={!editable} onselect={select} onadd={addLesson} />
+			<LessonOutline {lessons} {current} readonly={!editable} {readings} textbook={bookTitle} onselect={select} onadd={addLesson} />
 		</div>
 		<div class={['lesson-col', { hidden: view === 'outline' }]}>
 			{#if lesson}
@@ -198,6 +217,7 @@
 					{readings}
 					readonly={!editable}
 					{addHref}
+					textbook={bookTitle}
 					onchange={changed}
 					onremove={removeLesson}
 					onmove={moveLesson}
@@ -259,6 +279,11 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
+	}
+
+	.dropped {
+		margin: 0 0 1rem;
+		color: var(--muted);
 	}
 
 	.retry {

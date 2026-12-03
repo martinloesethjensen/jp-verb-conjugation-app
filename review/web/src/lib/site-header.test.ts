@@ -90,3 +90,12 @@ test('the phone menu keeps the desktop order: Inbox, Courses, Your contributions
 	expect(at('/courses')).toBeLessThan(at('/contributions'));
 	expect(at('/contributions')).toBeLessThan(at('/settings'));
 });
+
+test('Courses is marked as the current page on every courses page, and only there', () => {
+	for (const path of ['/courses', '/courses/edit', '/courses/add']) {
+		const body = render(SiteHeader, { props: { me: admin, path } }).body;
+		expect(body, path).toMatch(/<a href="\/courses" aria-current="page"/);
+	}
+	const other = render(SiteHeader, { props: { me: admin, path: '/contributions' } }).body;
+	expect(other).not.toContain('aria-current="page"');
+});

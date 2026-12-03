@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The search results of "Add from the data": each with its Japanese (furigana), English, kind and level, and an
-	// Add button. On the phone page Add toggles (Added ⇄ Remove); on the desktop panel an added item stays "Added".
+	// Add button. On the phone page Add toggles (a pressed Add button); on the desktop panel an added item stays "Added".
 	import type { CourseItem } from './api.ts';
 	import { KIND_LABELS, MAX_LESSON_ITEMS, sameItem, suggestHref } from './courses.ts';
 	import Japanese from './Japanese.svelte';
@@ -56,7 +56,7 @@
 						class={['add', { on: added }]}
 						aria-pressed={toggle ? added : undefined}
 						aria-disabled={added && !toggle ? 'true' : undefined}
-						aria-label={added ? (toggle ? `Remove ${item.title}` : `Added ${item.title}`) : `Add ${item.title}`}
+						aria-label={added && !toggle ? `Added ${item.title}` : `Add ${item.title}`}
 						disabled={full && !added}
 						onclick={() => (added ? toggle && onremove(item) : onadd(item))}>{added ? 'Added' : '+ Add'}</button
 					>

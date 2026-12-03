@@ -6,13 +6,13 @@
 		ApiError,
 		createCourse,
 		getBooks,
-			getCourses,
+		getCourses,
 		type Book,
 		type CourseStart,
 		type CourseSummary
 	} from '#lib/api.ts';
 	import CourseCard from '#lib/CourseCard.svelte';
-	import { copyCreditLine, copyEmptyNote, waitingForTeacher } from '#lib/courses.ts';
+	import { copyCreditLine, copyEmptyNote, MAX_TEXT, waitingForTeacher } from '#lib/courses.ts';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import { loadReference } from '#lib/reference.ts';
 	import { decidesAll } from '#lib/roles.ts';
@@ -83,7 +83,7 @@
 		startFailure = null;
 		try {
 			const created = await createCourse(request);
-			await goto(`/courses/edit?id=${created.id}`);
+			await goto(`/courses/edit?id=${created.id}${created.dropped ? `&dropped=${created.dropped}` : ''}`);
 		} catch (error) {
 			startFailure = message(error);
 			starting = false;
@@ -199,7 +199,7 @@
 						</select>
 					</label>
 					{#if sourceCourse}
-						<p class="quiet">{copyCreditLine({ title: sourceCourse.title, author: { name: sourceCourse.author_name, role: sourceCourse.author_role } })}</p>
+						<p class="quiet">{copyCreditLine({ title: sourceCourse.title, author: { name: sourceCourse.credit_name, role: sourceCourse.author_role } })}</p>
 					{/if}
 				{:else}
 					{@const note = copyEmptyNote(courses !== null, failure !== null, 0)}
@@ -208,7 +208,7 @@
 			{/if}
 			<label>
 				{way === 'scratch' ? 'Title' : 'Title (optional)'}
-				<input bind:value={title} maxlength="120" autocomplete="off" />
+				<input bind:value={title} maxlength={MAX_TEXT} autocomplete="off" />
 			</label>
 			<button type="submit" class="primary" disabled={!ready || starting}>
 				{starting ? 'Starting…' : 'Start course'}

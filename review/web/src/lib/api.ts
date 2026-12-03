@@ -637,6 +637,8 @@ export type CourseSummary = {
 	filled_lessons: number;
 	/** The author's credit label: owner, teacher or native. */
 	author_role: string;
+	/** The author's public name, which a copy credits; null when only the role is credited. Never an email. */
+	credit_name: string | null;
 	/** The approved snapshot's levels, N5 first; empty until approved. */
 	levels: string[];
 	approved: boolean;

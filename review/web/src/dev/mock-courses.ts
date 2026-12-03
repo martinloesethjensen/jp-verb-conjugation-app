@@ -174,6 +174,7 @@ export function courseMock(ctx: CourseContext) {
 		items: c.lessons.reduce((n, l) => n + l.items.length, 0),
 		filled_lessons: c.lessons.filter((l) => l.items.length > 0).length,
 		author_role: ctx.users.find((u) => u.email === c.author)?.public_role ?? 'native',
+		credit_name: ctx.users.find((u) => u.email === c.author)?.public_name ?? null,
 		levels: ((c.approved as { levels?: string[] } | null)?.levels ?? []) as string[],
 		approved: c.approved !== null,
 		updated_at: c.updated_at
@@ -228,7 +229,7 @@ export function courseMock(ctx: CourseContext) {
 				title: title || from.title,
 				summary: from.summary,
 				follows_book: source.follows?.book ?? null,
-				copied_from: { title: from.title, author: { name: author?.public_name ?? author?.display_name ?? null, role: author?.public_role ?? 'native' } },
+				copied_from: { title: from.title, author: { name: author?.public_name ?? null, role: author?.public_role ?? 'native' } },
 				lessons
 			});
 			courses.push(c);

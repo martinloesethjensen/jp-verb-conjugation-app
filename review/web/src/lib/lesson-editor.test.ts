@@ -36,6 +36,7 @@ const props = (over: Record<string, unknown> = {}) => ({
 	readings: { 食: 'た', 飲: 'の' } as Record<string, string>,
 	readonly: false,
 	addHref: '/courses/add?id=abc123&lesson=les001',
+	textbook: null,
 	onchange: () => {},
 	onremove: () => {},
 	onmove: () => {},
@@ -142,4 +143,61 @@ test('the read-only view puts furigana on kanji in the title, goal and note', ()
 test('the page keys the editor by lesson so a pending confirmation does not carry over', () => {
 	const source = readFileSync(new URL('../routes/courses/edit/+page.svelte', import.meta.url), 'utf8');
 	expect(source).toMatch(/\{#key lesson\.key\}/);
+});
+
+const outline = (over: Record<string, unknown> = {}) =>
+	render(LessonOutline, {
+		props: {
+			lessons: [lesson({ title: '食べる' })],
+			current: 0,
+			readonly: false,
+			readings: { 食: 'た' },
+			onselect: () => {},
+			onadd: () => {},
+			...over
+		}
+	}).body;
+
+test('outline titles, editable or read-only, carry furigana', () => {
+	expect(outline()).toContain('<ruby lang="ja">食<rt>た</rt></ruby>');
+	expect(outline({ readonly: true })).toContain('<ruby lang="ja">食<rt>た</rt></ruby>');
+});
+
+test('the outline row and the lesson header show the textbook lesson', () => {
+	const lessons = [lesson({ textbook_lesson: 13 })];
+	expect(outline({ lessons, textbook: 'Genki II' })).toContain('Genki II · lesson 13');
+	expect(html({ lesson: lesson({ textbook_lesson: 13 }), textbook: 'Genki II' })).toContain('Genki II · lesson 13');
+	expect(outline({ lessons: [lesson()], textbook: 'Genki II' })).not.toContain('Genki II');
+});
+
+test('an item no longer loaded still gets furigana on its title', () => {
+	const body = html({ lesson: lesson({ items: [item('食べる', { loaded: false })] }) });
+	expect(body).toContain('<ruby lang="ja">食<rt>た</rt></ruby>');
+	expect(body).toContain('No longer in the data');
+});
+
+test('dragging sets drag data (Firefox needs it) and limits are the Worker limit', () => {
+	const source = readFileSync(new URL('./LessonEditor.svelte', import.meta.url), 'utf8');
+	expect(source).toContain("dataTransfer?.setData('text/plain'");
+	expect(source).not.toMatch(/maxlength="(200|500)"/);
+	expect(readFileSync(new URL('../routes/courses/edit/+page.svelte', import.meta.url), 'utf8')).not.toMatch(/maxlength="200"/);
+});
+
+test('item text gets the full row; pill and buttons sit on their own line', () => {
+	const source = readFileSync(new URL('./LessonEditor.svelte', import.meta.url), 'utf8');
+	expect(source).toMatch(/\.row2\s*\{/);
+	expect(html()).toContain('class="row2');
+});
+
+test('the phone add page uses its own bar class, not the card progress bar', () => {
+	const add = readFileSync(new URL('../routes/courses/add/+page.svelte', import.meta.url), 'utf8');
+	expect(add).not.toMatch(/\.bar\b|class="bar"|main:has\(\.bar\)/);
+	expect(add).toContain('addbar');
+});
+
+test('the add page keeps "Saving…" out of the live count and shows Try again only for a failed request', () => {
+	const add = readFileSync(new URL('../routes/courses/add/+page.svelte', import.meta.url), 'utf8');
+	expect(add).toMatch(/role="status"[^>]*>\s*\{lesson\.items\.length\}[^<]*<\/p>/);
+	expect(add).toContain('retryable !== false');
+	expect(readFileSync(new URL('../routes/courses/edit/+page.svelte', import.meta.url), 'utf8')).toContain('retryable !== false');
 });

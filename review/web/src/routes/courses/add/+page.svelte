@@ -105,13 +105,14 @@
 	{:else}
 		{#if saveState.kind === 'error'}
 			<ErrorLine message={saveState.message} />
-			<button type="button" class="small" onclick={() => builder.retry()}>Try again</button>
+			{#if saveState.retryable !== false}<button type="button" class="small" onclick={() => builder.retry()}>Try again</button>{/if}
 		{/if}
 		<AddFromData inLesson={lesson.items} {readings} toggle onadd={toggle} onremove={toggle} />
-		<div class="bar">
+		<div class="addbar">
 			<p class="count" role="status">
-				{lesson.items.length} {lesson.items.length === 1 ? 'item' : 'items'} in this lesson{saveState.kind === 'saving' ? ' · Saving…' : ''}
+				{lesson.items.length} {lesson.items.length === 1 ? 'item' : 'items'} in this lesson
 			</p>
+			{#if saveState.kind === 'saving'}<span class="saving">Saving…</span>{/if}
 			<button type="button" class="done" onclick={done}>Done</button>
 		</div>
 	{/if}
@@ -144,7 +145,7 @@
 	}
 
 	/* Pinned to the bottom; the page keeps room under its content so nothing hides behind it. */
-	.bar {
+	.addbar {
 		position: fixed;
 		inset: auto 0 0 0;
 		z-index: 5;
@@ -164,6 +165,10 @@
 		font-weight: 500;
 	}
 
+	.saving {
+		color: var(--muted);
+	}
+
 	.done {
 		min-height: 48px;
 		padding: 0 1.5rem;
@@ -174,7 +179,7 @@
 		font-weight: 500;
 	}
 
-	:global(main:has(.bar)) {
+	:global(main:has(.addbar)) {
 		padding-bottom: 5rem;
 	}
 </style>

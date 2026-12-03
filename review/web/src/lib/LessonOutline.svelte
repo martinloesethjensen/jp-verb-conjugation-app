@@ -1,17 +1,23 @@
 <script lang="ts">
 	// The course's lessons as a numbered list: title and how many items, the current one outlined.
 	import { itemCountLabel, type EditorLesson } from './courses.ts';
+	import Japanese from './Japanese.svelte';
 
 	let {
 		lessons,
 		current,
 		readonly,
+		readings = {},
+		textbook = null,
 		onselect,
 		onadd
 	}: {
 		lessons: EditorLesson[];
 		current: number;
 		readonly: boolean;
+		readings?: Record<string, string>;
+		/** The book's title when the course follows one. */
+		textbook?: string | null;
 		onselect: (index: number) => void;
 		onadd: () => void;
 	} = $props();
@@ -30,7 +36,8 @@
 				>
 					<span class="number">{i + 1}</span>
 					<span class="text">
-						<span class="title">{lesson.title || 'Untitled lesson'}</span>
+						<span class="title">{#if lesson.title}<Japanese text={lesson.title} {readings} prose />{:else}Untitled lesson{/if}</span>
+						{#if textbook && lesson.textbook_lesson}<span class="count">{textbook} · lesson {lesson.textbook_lesson}</span>{/if}
 						<span class={['count', { empty: lesson.items.length === 0 }]}>{itemCountLabel(lesson.items.length)}</span>
 					</span>
 				</button>

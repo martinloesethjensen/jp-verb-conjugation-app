@@ -18,6 +18,7 @@ const course = (over: Partial<CourseSummary> = {}): CourseSummary => ({
 	items: 24,
 	filled_lessons: 0,
 	author_role: 'teacher',
+	credit_name: null,
 	levels: [],
 	approved: false,
 	updated_at: '2026-11-20T09:00:00.000Z',
@@ -62,7 +63,7 @@ test('a copy credits the original as text', () => {
 		'Copied from “Daily life” by Keiko'
 	);
 	expect(copyCreditLine({ title: 'Daily life', author: { name: null, role: 'teacher' } })).toBe(
-		'Copied from “Daily life” by teacher'
+		'Copied from “Daily life” by a teacher'
 	);
 });
 
