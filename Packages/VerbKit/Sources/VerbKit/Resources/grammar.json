@@ -229,6 +229,7 @@
           "examples": [
             { "id": "84nj85", "jp": "日本語ができますか。", "en": "Do you speak Japanese?" },
             { "id": "3tggaq", "jp": "泳ぐことができます。", "en": "I can swim. (formal)" },
+            { "id": "ebw25i", "jp": "兄はトランペットを吹くことができます。", "en": "My older brother can play the trumpet. (を stays with ことができる; compare トランペットが吹けます)" },
             { "id": "u2y3y7", "jp": "あしたは勉強できません。", "en": "I can't study tomorrow." }
           ]
         },
@@ -607,11 +608,10 @@
     {
       "id": "appearance",
       "title": "よう・みたい・そう・らしい",
-      "summary": "Four ways to talk about what you see, hear or infer: ようだ and みたいだ (it seems, like), そうだ (it looks like, or I hear), and らしい (apparently, or typical of).",
-      "keywords": ["seems", "looks like", "apparently", "I hear that", "like", "typical of"],
+      "summary": "Ways to talk about what you see, hear or infer: ようだ and みたいだ (it seems, like), そうだ (I hear), and らしい (apparently, or typical of). The そう that means \"it looks like\" (おいしそう) has its own lesson.",
+      "keywords": ["seems", "apparently", "I hear that", "like", "typical of", "hearsay"],
       "jlpt": "N4",
       "taught_in": [
-        { "book": "genki-2", "lesson": 13, "reviewed": false },
         { "book": "genki-2", "lesson": 17, "reviewed": false }
       ],
       "usages": [
@@ -631,15 +631,6 @@
           "examples": [
             { "id": "j42nqh", "jp": "あの人は子供のように笑う。", "en": "He laughs like a child." },
             { "id": "7g3yn2", "jp": "夢みたいな話ですね。", "en": "It sounds like a dream." }
-          ]
-        },
-        {
-          "id": "jxrsd5",
-          "heading": "そう: it looks like",
-          "explanation": "After a stem, そう says how something looks or that it is about to happen. It is your impression, and not something you were told.",
-          "examples": [
-            { "id": "rxy6ep", "jp": "このケーキはおいしそうです。", "en": "This cake looks delicious." },
-            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." }
           ]
         },
         {
@@ -676,14 +667,7 @@
           "condition": "Seems, hearsay",
           "pattern": "plain form + ようだ / みたいだ / らしい / そうだ (hearsay)",
           "example": "行くようだ / 行ったみたいだ / 行かないらしい / 行くそうだ",
-          "note": "These four all take the plain form. The polite ます form never comes before them."
-        },
-        {
-          "word_class": "verb",
-          "condition": "Looks like",
-          "pattern": "ます stem + そうだ",
-          "example": "食べ + そうだ → 食べそうだ / 降り + そうだ → 降りそうだ",
-          "note": "This is the \"it looks like\" そう. Compare 食べるそうだ (I hear he eats)."
+          "note": "These four all take the plain form. The polite ます form never comes before them. A ます stem + そう (食べそう) is the \"looks like\" そう instead, in its own lesson."
         },
         {
           "word_class": "i-adjective",
@@ -692,24 +676,10 @@
           "example": "高いようだ / 高いみたいだ / 高いらしい / 高いそうだ"
         },
         {
-          "word_class": "i-adjective",
-          "condition": "Looks like",
-          "pattern": "stem (drop い) + そうだ",
-          "example": "おいしい → おいしそう / 高い → 高そう",
-          "note": "いい becomes よさそう and ない becomes なさそう."
-        },
-        {
           "word_class": "na-adjective",
           "pattern": "stem + な + よう; stem + みたい; stem + らしい; stem + だそうだ",
           "example": "静かなようだ / 静かみたいだ / 静からしい / 静かだそうだ",
           "note": "ようだ takes な, みたいだ and らしい take the bare stem, and the hearsay そうだ keeps だ."
-        },
-        {
-          "word_class": "na-adjective",
-          "condition": "Looks like",
-          "pattern": "stem + そうだ",
-          "example": "元気 → 元気そう / 好き → 好きそう",
-          "note": "\"Looks like\"."
         },
         {
           "word_class": "noun",
@@ -720,10 +690,10 @@
       ],
       "conjugations": [
         { "form": "〜ようです", "register": "polite", "note": "Before a noun: 〜ような. As an adverb: 〜ように." },
-        { "form": "〜そうです", "register": "polite", "note": "Looks like, or I hear. Before a noun, the \"looks like\" one is 〜そうな: おいしそうなケーキ." },
+        { "form": "〜そうです", "register": "polite", "note": "I hear. After a plain form: 行くそうです, 高いそうです, 静かだそうです." },
         { "form": "〜らしいです", "register": "polite", "note": "Apparently." },
         { "form": "〜みたいだ", "register": "casual", "note": "Before a noun: 〜みたいな. As an adverb: 〜みたいに." },
-        { "form": "〜そうだ", "register": "casual", "note": "Looks like, or I hear." },
+        { "form": "〜そうだ", "register": "casual", "note": "I hear." },
         { "form": "〜らしい", "register": "casual", "note": "Apparently. 〜らしくない means \"not like X\" or \"unbecoming of X\": 彼らしくない." }
       ],
       "pitfalls": [
@@ -737,15 +707,6 @@
           ]
         },
         {
-          "id": "vg9dbr",
-          "heading": "いい and ない before そう",
-          "explanation": "With そう (\"looks like\"), いい becomes よさそう and ない becomes なさそう, and neither is attached as it is. This is a very common mistake.",
-          "examples": [
-            { "id": "tn48th", "jp": "今日は天気がよさそうです。", "en": "The weather looks good today." },
-            { "id": "up2bsq", "jp": "時間がなさそうですね。", "en": "You don't look like you have time." }
-          ]
-        },
-        {
           "id": "8wnfqr",
           "heading": "ようだ and らしい are not the same",
           "explanation": "ようだ or みたいだ is your own impression, from something you have observed. らしい is for something you have heard or worked out from signs, and so you did not see it yourself.",
@@ -755,7 +716,134 @@
           ]
         }
       ],
-      "related": ["certainty", "ppoi", "sugiru"]
+      "related": ["certainty", "ppoi", "sugiru", "sou-looks"]
+    },
+    {
+      "id": "sou-looks",
+      "title": "〜そうです (looks like)",
+      "summary": "そう after a stem gives your impression of something before you have proof: おいしそう (looks delicious), 雨が降りそう (looks like it will rain).",
+      "keywords": ["looks like", "seems", "about to", "looks as if", "impression"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "jxrsd5",
+          "heading": "Adjectives: your impression",
+          "explanation": "い-adjectives drop い and な-adjectives drop な before そう. It is a guess from how something seems, before you have proof: a cake is おいしそう before you taste it. It does not have to be something you see. Once you know for sure, use the adjective itself.",
+          "examples": [
+            { "id": "rxy6ep", "jp": "このケーキはおいしそうです。", "en": "This cake looks delicious." },
+            { "id": "e86fz2", "jp": "田中さんは元気そうですね。", "en": "Mr. Tanaka looks well, doesn't he?" },
+            { "id": "za3fp4", "jp": "この仕事は大変そうです。", "en": "This job looks tough." }
+          ]
+        },
+        {
+          "id": "u5hmvq",
+          "heading": "Verbs: about to happen",
+          "explanation": "On a verb's ます stem, そう says that something looks as if it is about to happen. On the stem of a potential verb, it says that something looks possible.",
+          "examples": [
+            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." },
+            { "id": "kapu5i", "jp": "荷物が落ちそうですよ。", "en": "Your things look like they're about to fall." },
+            { "id": "tquevv", "jp": "この漢字は簡単だから、私にも書けそうです。", "en": "This kanji is simple, so it looks like even I could write it." }
+          ]
+        },
+        {
+          "id": "ikggjt",
+          "heading": "Negative: なさそう and そうじゃない",
+          "explanation": "To say that something doesn't look like it, change the ない of the negative to なさ before そう: 高くなさそう, 元気じゃなさそう. You can also negate そう itself: 高そうじゃないです. Both are correct.",
+          "examples": [
+            { "id": "vqkgrd", "jp": "このレストランはあまり高くなさそうです。", "en": "This restaurant doesn't look very expensive." },
+            { "id": "5zng4g", "jp": "弟は今日あまり元気じゃなさそうです。", "en": "My little brother doesn't look very well today." },
+            { "id": "qep82q", "jp": "この映画はあまりおもしろそうじゃないです。", "en": "This movie doesn't look very interesting." }
+          ]
+        },
+        {
+          "id": "q7c2aa",
+          "heading": "Before a noun, and as an adverb",
+          "explanation": "そう works like a な-adjective: そうな before a noun, and そうに before a verb.",
+          "examples": [
+            { "id": "jeg5ji", "jp": "おいしそうなパンを買いました。", "en": "I bought some delicious-looking bread." },
+            { "id": "4i7xi4", "jp": "子供たちが楽しそうに遊んでいます。", "en": "The children are playing happily. (they look like they're having fun)" },
+            { "id": "eu6c4f", "jp": "姉はうれしそうに笑いました。", "en": "My older sister smiled happily." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "condition": "Looks like",
+          "slots": ["stem"],
+          "then": "そうです",
+          "pattern": "ます stem + そうだ",
+          "example": "食べ + そうだ → 食べそうだ / 降り + そうだ → 降りそうだ",
+          "note": "This is the \"it looks like\" そう. Compare 食べるそうだ (I hear he eats)."
+        },
+        {
+          "word_class": "i-adjective",
+          "condition": "Looks like",
+          "pattern": "stem (drop い) + そうだ",
+          "example": "おいしい → おいしそう / 高い → 高そう",
+          "note": "いい becomes よさそう and ない becomes なさそう."
+        },
+        {
+          "word_class": "na-adjective",
+          "condition": "Looks like",
+          "pattern": "stem + そうだ",
+          "example": "元気 → 元気そう / 好き → 好きそう",
+          "note": "Drop な and add そう."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜そうです", "register": "polite", "note": "Looks like." },
+        { "form": "〜そうでした", "register": "polite", "note": "Looked like." },
+        { "form": "〜そうだ", "register": "casual", "note": "Looks like." },
+        { "form": "〜そうだった", "register": "casual", "note": "Looked like." },
+        { "form": "〜なさそうです", "register": "polite", "note": "Doesn't look like: 高くなさそうです, 元気じゃなさそうです." },
+        { "form": "〜そうじゃないです", "register": "polite", "note": "Negating そう itself: 高そうじゃないです." },
+        { "form": "〜そうな", "register": "casual", "note": "Before a noun: おいしそうなパン. The same in polite speech." },
+        { "form": "〜そうに", "register": "casual", "note": "As an adverb: 楽しそうに遊ぶ. The same in polite speech." }
+      ],
+      "pitfalls": [
+        {
+          "id": "vg9dbr",
+          "heading": "いい and ない before そう",
+          "explanation": "With そう (\"looks like\"), いい becomes よさそう and ない becomes なさそう, and neither is attached as it is. This is a very common mistake.",
+          "examples": [
+            { "id": "tn48th", "jp": "今日は天気がよさそうです。", "en": "The weather looks good today." },
+            { "id": "up2bsq", "jp": "時間がなさそうですね。", "en": "You don't look like you have time." }
+          ]
+        },
+        {
+          "id": "v8apk2",
+          "heading": "Not for what you can plainly see",
+          "explanation": "そう is a guess. If you can see that something is pretty, you already know, so say きれいです and not きれいそうです. Also, かわいそう is a different word: it means \"pitiful\" or \"poor thing\", not \"looks cute\". For something cute, say かわいいですね.",
+          "wrong": "きれいそう",
+          "examples": [
+            { "id": "uudzia", "jp": "この花はきれいですね。", "en": "These flowers are pretty." },
+            { "id": "x3qxt3", "jp": "雨の中で待っている犬がかわいそうだ。", "en": "I feel sorry for the dog waiting in the rain." }
+          ]
+        },
+        {
+          "id": "ivemcf",
+          "heading": "Not after nouns",
+          "explanation": "This そう attaches to adjectives and verbs, not to nouns. To say someone looks like a student, use みたい, which comes in a later lesson.",
+          "wrong": "学生そう",
+          "examples": [
+            { "id": "3nkuge", "jp": "あの人は学生みたいです。", "en": "That person looks like a student. (みたい, a later lesson)" }
+          ]
+        },
+        {
+          "id": "46npwd",
+          "heading": "Two meanings of そう",
+          "explanation": "On a stem, そう is your impression. After a full plain form, そうだ means \"I hear\", which comes in a later lesson (see よう・みたい・そう・らしい). Watch the い: からそう is how it looks, からいそう is what you were told.",
+          "examples": [
+            { "id": "ut4xfe", "jp": "このカレーはからそうです。", "en": "This curry looks spicy." },
+            { "id": "a5haux", "jp": "このカレーはからいそうです。", "en": "I hear this curry is spicy." }
+          ]
+        }
+      ],
+      "related": ["appearance", "sugiru"]
     },
     {
       "id": "ppoi",
@@ -1197,13 +1285,12 @@
     },
     {
       "id": "temiru",
-      "title": "てみる・ながら",
-      "summary": "てみる means \"try doing it and see\". ながら joins two actions that happen at the same time, and the second one is the main action.",
-      "keywords": ["try", "try and see", "while", "at the same time", "two things at once"],
+      "title": "てみる",
+      "summary": "てみる means \"try doing it and see\": you do something to find out what it is like or what happens.",
+      "keywords": ["try", "try and see", "give it a try", "try on"],
       "jlpt": "N4",
       "taught_in": [
-        { "book": "genki-2", "lesson": 13, "reviewed": false },
-        { "book": "genki-2", "lesson": 18, "reviewed": false }
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
       ],
       "usages": [
         {
@@ -1212,7 +1299,8 @@
           "explanation": "てみる says that you do something to find out what it is like. The みる comes from 見る, but as a helper it is written in hiragana.",
           "examples": [
             { "id": "reu4pz", "jp": "この料理を食べてみてください。", "en": "Please try this dish." },
-            { "id": "qjh3yn", "jp": "このシャツを着てみてもいいですか。", "en": "May I try this shirt on?" }
+            { "id": "qjh3yn", "jp": "このシャツを着てみてもいいですか。", "en": "May I try this shirt on?" },
+            { "id": "s3mfg7", "jp": "すみません、このペンで書いてみてもいいですか。", "en": "Excuse me, may I try writing with this pen?" }
           ]
         },
         {
@@ -1223,7 +1311,47 @@
             { "id": "p6zs5v", "jp": "日本語で話してみました。", "en": "I tried speaking in Japanese." },
             { "id": "e9xsch", "jp": "新しいレストランに行ってみたいです。", "en": "I want to try going to the new restaurant." }
           ]
-        },
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "condition": "てみる",
+          "slots": ["te"],
+          "pattern": "て-form + みる",
+          "example": "食べる → 食べてみる / 飲む → 飲んでみる / 書く → 書いてみる / する → してみる / 来る → 来てみる",
+          "note": "みる then conjugates like any ru-verb: 食べてみます, 食べてみた, 食べてみない."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜てみます", "register": "polite", "note": "Polite present. 〜てみました for the past." },
+        { "form": "〜てみたいです", "register": "polite", "note": "\"I want to try.\"" },
+        { "form": "〜てみる", "register": "casual", "note": "Plain. 〜てみた for the past, and 〜てみない for the negative." },
+        { "form": "〜てみたい", "register": "casual", "note": "\"I want to try.\"" }
+      ],
+      "pitfalls": [
+        {
+          "id": "mvihbb",
+          "heading": "Written in hiragana",
+          "explanation": "In this use, write みる in hiragana: 食べてみる, and not 食べて見る. 見る on its own means \"to see\", and the hiragana みる marks the helper.",
+          "wrong": "食べて見る",
+          "examples": [
+            { "id": "v6gi86", "jp": "もう一度、やってみます。", "en": "I'll try it once more." }
+          ]
+        }
+      ],
+      "related": ["teshimau", "sugiru", "nagara"]
+    },
+    {
+      "id": "nagara",
+      "title": "〜ながら",
+      "summary": "ながら joins two actions that one person does at the same time. The action at the end is the main one.",
+      "keywords": ["while", "at the same time", "two things at once", "simultaneous"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 18, "reviewed": false }
+      ],
+      "usages": [
         {
           "id": "4itzqe",
           "heading": "ながら: two things at once",
@@ -1246,14 +1374,6 @@
       "attachment": [
         {
           "word_class": "verb",
-          "condition": "てみる",
-          "slots": ["te"],
-          "pattern": "て-form + みる",
-          "example": "食べる → 食べてみる / 飲む → 飲んでみる / 書く → 書いてみる / する → してみる / 来る → 来てみる",
-          "note": "みる then conjugates like any ru-verb: 食べてみます, 食べてみた, 食べてみない."
-        },
-        {
-          "word_class": "verb",
           "condition": "ながら",
           "slots": ["stem"],
           "pattern": "ます-stem + ながら",
@@ -1262,10 +1382,6 @@
         }
       ],
       "conjugations": [
-        { "form": "〜てみます", "register": "polite", "note": "Polite present. 〜てみました for the past." },
-        { "form": "〜てみたいです", "register": "polite", "note": "\"I want to try.\"" },
-        { "form": "〜てみる", "register": "casual", "note": "Plain. 〜てみた for the past, and 〜てみない for the negative." },
-        { "form": "〜てみたい", "register": "casual", "note": "\"I want to try.\"" },
         { "form": "〜ながら", "register": "polite", "note": "Does not change: it is used as it is in polite speech, and the tense and the politeness come from the main verb at the end." },
         { "form": "〜ながら", "register": "casual", "note": "The same in casual speech; the tense comes from the main verb at the end." }
       ],
@@ -1285,18 +1401,9 @@
           "examples": [
             { "id": "3zxzk6", "jp": "昨日は音楽を聞きながら、勉強した。", "en": "Yesterday I studied while listening to music." }
           ]
-        },
-        {
-          "id": "mvihbb",
-          "heading": "Written in hiragana",
-          "explanation": "In this use, write みる in hiragana: 食べてみる, and not 食べて見る. 見る on its own means \"to see\", and the hiragana みる marks the helper.",
-          "wrong": "食べて見る",
-          "examples": [
-            { "id": "v6gi86", "jp": "もう一度、やってみます。", "en": "I'll try it once more." }
-          ]
         }
       ],
-      "related": ["teshimau", "sugiru"]
+      "related": ["temiru"]
     },
     {
       "id": "sugiru",
@@ -1418,7 +1525,7 @@
           ]
         }
       ],
-      "related": ["temiru", "appearance"]
+      "related": ["temiru", "appearance", "sou-looks"]
     },
     {
       "id": "node",
