@@ -69,7 +69,7 @@ public enum CommonMistakes {
         "certainty#0": .joining, "certainty#1": .lookAlike, "certainty#2": .meaningAndRegister,
         "obligation#0": .meaningAndRegister, "obligation#1": .joining, "obligation#2": .lookAlike,
         "appearance#0": .lookAlike, "appearance#1": .lookAlike,
-        "sou-looks#0": .joining,
+        "sou-looks#0": .joining, "sou-looks#1": .meaningAndRegister, "sou-looks#2": .joining, "sou-looks#3": .lookAlike,
         "ppoi#0": .meaningAndRegister, "ppoi#1": .joining,
         "teiru#0": .meaningAndRegister, "teiru#1": .meaningAndRegister, "teiru#2": .joining,
         "teiru#3": .lookAlike,

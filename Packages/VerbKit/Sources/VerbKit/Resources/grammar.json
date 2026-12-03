@@ -229,6 +229,7 @@
           "examples": [
             { "id": "84nj85", "jp": "日本語ができますか。", "en": "Do you speak Japanese?" },
             { "id": "3tggaq", "jp": "泳ぐことができます。", "en": "I can swim. (formal)" },
+            { "id": "ebw25i", "jp": "兄はトランペットを吹くことができます。", "en": "My older brother can play the trumpet. (を stays with ことができる; compare トランペットが吹けます)" },
             { "id": "u2y3y7", "jp": "あしたは勉強できません。", "en": "I can't study tomorrow." }
           ]
         },
@@ -729,11 +730,42 @@
       "usages": [
         {
           "id": "jxrsd5",
-          "heading": "そう: it looks like",
-          "explanation": "After a stem, そう says how something looks or that it is about to happen. It is your impression, and not something you were told.",
+          "heading": "Adjectives: your impression",
+          "explanation": "い-adjectives drop い and な-adjectives drop な before そう. It is a guess from how something seems, before you have proof: a cake is おいしそう before you taste it. It does not have to be something you see. Once you know for sure, use the adjective itself.",
           "examples": [
             { "id": "rxy6ep", "jp": "このケーキはおいしそうです。", "en": "This cake looks delicious." },
-            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." }
+            { "id": "e86fz2", "jp": "田中さんは元気そうですね。", "en": "Mr. Tanaka looks well, doesn't he?" },
+            { "id": "za3fp4", "jp": "この仕事は大変そうです。", "en": "This job looks tough." }
+          ]
+        },
+        {
+          "id": "u5hmvq",
+          "heading": "Verbs: about to happen",
+          "explanation": "On a verb's ます stem, そう says that something looks as if it is about to happen. On the stem of a potential verb, it says that something looks possible.",
+          "examples": [
+            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." },
+            { "id": "kapu5i", "jp": "荷物が落ちそうですよ。", "en": "Your things look like they're about to fall." },
+            { "id": "tquevv", "jp": "この漢字は簡単だから、私にも書けそうです。", "en": "This kanji is simple, so it looks like even I could write it." }
+          ]
+        },
+        {
+          "id": "ikggjt",
+          "heading": "Negative: なさそう and そうじゃない",
+          "explanation": "To say that something doesn't look like it, change the ない of the negative to なさ before そう: 高くなさそう, 元気じゃなさそう. You can also negate そう itself: 高そうじゃないです. Both are correct.",
+          "examples": [
+            { "id": "vqkgrd", "jp": "このレストランはあまり高くなさそうです。", "en": "This restaurant doesn't look very expensive." },
+            { "id": "5zng4g", "jp": "弟は今日あまり元気じゃなさそうです。", "en": "My little brother doesn't look very well today." },
+            { "id": "qep82q", "jp": "この映画はあまりおもしろそうじゃないです。", "en": "This movie doesn't look very interesting." }
+          ]
+        },
+        {
+          "id": "q7c2aa",
+          "heading": "Before a noun, and as an adverb",
+          "explanation": "そう works like a な-adjective: そうな before a noun, and そうに before a verb.",
+          "examples": [
+            { "id": "jeg5ji", "jp": "おいしそうなパンを買いました。", "en": "I bought some delicious-looking bread." },
+            { "id": "4i7xi4", "jp": "子供たちが楽しそうに遊んでいます。", "en": "The children are playing happily. (they look like they're having fun)" },
+            { "id": "eu6c4f", "jp": "姉はうれしそうに笑いました。", "en": "My older sister smiled happily." }
           ]
         }
       ],
@@ -766,7 +798,11 @@
         { "form": "〜そうです", "register": "polite", "note": "Looks like." },
         { "form": "〜そうでした", "register": "polite", "note": "Looked like." },
         { "form": "〜そうだ", "register": "casual", "note": "Looks like." },
-        { "form": "〜そうだった", "register": "casual", "note": "Looked like." }
+        { "form": "〜そうだった", "register": "casual", "note": "Looked like." },
+        { "form": "〜なさそうです", "register": "polite", "note": "Doesn't look like: 高くなさそうです, 元気じゃなさそうです." },
+        { "form": "〜そうじゃないです", "register": "polite", "note": "Negating そう itself: 高そうじゃないです." },
+        { "form": "〜そうな", "register": "casual", "note": "Before a noun: おいしそうなパン. The same in polite speech." },
+        { "form": "〜そうに", "register": "casual", "note": "As an adverb: 楽しそうに遊ぶ. The same in polite speech." }
       ],
       "pitfalls": [
         {
@@ -776,6 +812,34 @@
           "examples": [
             { "id": "tn48th", "jp": "今日は天気がよさそうです。", "en": "The weather looks good today." },
             { "id": "up2bsq", "jp": "時間がなさそうですね。", "en": "You don't look like you have time." }
+          ]
+        },
+        {
+          "id": "v8apk2",
+          "heading": "Not for what you can plainly see",
+          "explanation": "そう is a guess. If you can see that something is pretty, you already know, so say きれいです and not きれいそうです. Also, かわいそう is a different word: it means \"pitiful\" or \"poor thing\", not \"looks cute\". For something cute, say かわいいですね.",
+          "wrong": "きれいそう",
+          "examples": [
+            { "id": "uudzia", "jp": "この花はきれいですね。", "en": "These flowers are pretty." },
+            { "id": "x3qxt3", "jp": "雨の中で待っている犬がかわいそうだ。", "en": "I feel sorry for the dog waiting in the rain." }
+          ]
+        },
+        {
+          "id": "ivemcf",
+          "heading": "Not after nouns",
+          "explanation": "This そう attaches to adjectives and verbs, not to nouns. To say someone looks like a student, use みたい or らしい, which come in a later lesson.",
+          "wrong": "学生そう",
+          "examples": [
+            { "id": "3nkuge", "jp": "あの人は学生みたいです。", "en": "That person looks like a student. (みたい, a later lesson)" }
+          ]
+        },
+        {
+          "id": "46npwd",
+          "heading": "Two meanings of そう",
+          "explanation": "On a stem, そう is your impression. After a full plain form, そうだ means \"I hear\", which comes in a later lesson (see よう・みたい・そう・らしい). Watch the い: からそう is how it looks, からいそう is what you were told.",
+          "examples": [
+            { "id": "ut4xfe", "jp": "このカレーはからそうです。", "en": "This curry looks spicy." },
+            { "id": "a5haux", "jp": "このカレーはからいそうです。", "en": "I hear this curry is spicy." }
           ]
         }
       ],
@@ -1235,7 +1299,8 @@
           "explanation": "てみる says that you do something to find out what it is like. The みる comes from 見る, but as a helper it is written in hiragana.",
           "examples": [
             { "id": "reu4pz", "jp": "この料理を食べてみてください。", "en": "Please try this dish." },
-            { "id": "qjh3yn", "jp": "このシャツを着てみてもいいですか。", "en": "May I try this shirt on?" }
+            { "id": "qjh3yn", "jp": "このシャツを着てみてもいいですか。", "en": "May I try this shirt on?" },
+            { "id": "s3mfg7", "jp": "すみません、このペンで書いてみてもいいですか。", "en": "Excuse me, may I try writing with this pen?" }
           ]
         },
         {
