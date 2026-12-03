@@ -1221,13 +1221,12 @@
     },
     {
       "id": "temiru",
-      "title": "てみる・ながら",
-      "summary": "てみる means \"try doing it and see\". ながら joins two actions that happen at the same time, and the second one is the main action.",
-      "keywords": ["try", "try and see", "while", "at the same time", "two things at once"],
+      "title": "てみる",
+      "summary": "てみる means \"try doing it and see\": you do something to find out what it is like or what happens.",
+      "keywords": ["try", "try and see", "give it a try", "try on"],
       "jlpt": "N4",
       "taught_in": [
-        { "book": "genki-2", "lesson": 13, "reviewed": false },
-        { "book": "genki-2", "lesson": 18, "reviewed": false }
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
       ],
       "usages": [
         {
@@ -1247,7 +1246,47 @@
             { "id": "p6zs5v", "jp": "日本語で話してみました。", "en": "I tried speaking in Japanese." },
             { "id": "e9xsch", "jp": "新しいレストランに行ってみたいです。", "en": "I want to try going to the new restaurant." }
           ]
-        },
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "condition": "てみる",
+          "slots": ["te"],
+          "pattern": "て-form + みる",
+          "example": "食べる → 食べてみる / 飲む → 飲んでみる / 書く → 書いてみる / する → してみる / 来る → 来てみる",
+          "note": "みる then conjugates like any ru-verb: 食べてみます, 食べてみた, 食べてみない."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜てみます", "register": "polite", "note": "Polite present. 〜てみました for the past." },
+        { "form": "〜てみたいです", "register": "polite", "note": "\"I want to try.\"" },
+        { "form": "〜てみる", "register": "casual", "note": "Plain. 〜てみた for the past, and 〜てみない for the negative." },
+        { "form": "〜てみたい", "register": "casual", "note": "\"I want to try.\"" }
+      ],
+      "pitfalls": [
+        {
+          "id": "mvihbb",
+          "heading": "Written in hiragana",
+          "explanation": "In this use, write みる in hiragana: 食べてみる, and not 食べて見る. 見る on its own means \"to see\", and the hiragana みる marks the helper.",
+          "wrong": "食べて見る",
+          "examples": [
+            { "id": "v6gi86", "jp": "もう一度、やってみます。", "en": "I'll try it once more." }
+          ]
+        }
+      ],
+      "related": ["teshimau", "sugiru", "nagara"]
+    },
+    {
+      "id": "nagara",
+      "title": "〜ながら",
+      "summary": "ながら joins two actions that one person does at the same time. The action at the end is the main one.",
+      "keywords": ["while", "at the same time", "two things at once", "simultaneous"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 18, "reviewed": false }
+      ],
+      "usages": [
         {
           "id": "4itzqe",
           "heading": "ながら: two things at once",
@@ -1270,14 +1309,6 @@
       "attachment": [
         {
           "word_class": "verb",
-          "condition": "てみる",
-          "slots": ["te"],
-          "pattern": "て-form + みる",
-          "example": "食べる → 食べてみる / 飲む → 飲んでみる / 書く → 書いてみる / する → してみる / 来る → 来てみる",
-          "note": "みる then conjugates like any ru-verb: 食べてみます, 食べてみた, 食べてみない."
-        },
-        {
-          "word_class": "verb",
           "condition": "ながら",
           "slots": ["stem"],
           "pattern": "ます-stem + ながら",
@@ -1286,10 +1317,6 @@
         }
       ],
       "conjugations": [
-        { "form": "〜てみます", "register": "polite", "note": "Polite present. 〜てみました for the past." },
-        { "form": "〜てみたいです", "register": "polite", "note": "\"I want to try.\"" },
-        { "form": "〜てみる", "register": "casual", "note": "Plain. 〜てみた for the past, and 〜てみない for the negative." },
-        { "form": "〜てみたい", "register": "casual", "note": "\"I want to try.\"" },
         { "form": "〜ながら", "register": "polite", "note": "Does not change: it is used as it is in polite speech, and the tense and the politeness come from the main verb at the end." },
         { "form": "〜ながら", "register": "casual", "note": "The same in casual speech; the tense comes from the main verb at the end." }
       ],
@@ -1309,18 +1336,9 @@
           "examples": [
             { "id": "3zxzk6", "jp": "昨日は音楽を聞きながら、勉強した。", "en": "Yesterday I studied while listening to music." }
           ]
-        },
-        {
-          "id": "mvihbb",
-          "heading": "Written in hiragana",
-          "explanation": "In this use, write みる in hiragana: 食べてみる, and not 食べて見る. 見る on its own means \"to see\", and the hiragana みる marks the helper.",
-          "wrong": "食べて見る",
-          "examples": [
-            { "id": "v6gi86", "jp": "もう一度、やってみます。", "en": "I'll try it once more." }
-          ]
         }
       ],
-      "related": ["teshimau", "sugiru"]
+      "related": ["temiru"]
     },
     {
       "id": "sugiru",

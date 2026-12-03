@@ -267,7 +267,7 @@ final class RealGrammarDataTests: XCTestCase {
         let points = try loadGrammar()
         let expected = [
             "because": "node",
-            "while": "temiru",
+            "while": "nagara",
             "had better": "hou-ga-ii",
             "must": "nakereba",
             "without": "nai-te",
