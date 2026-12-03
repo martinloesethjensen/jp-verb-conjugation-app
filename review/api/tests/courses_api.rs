@@ -159,6 +159,24 @@ async fn save_checks_the_shape() {
 }
 
 #[tokio::test(flavor = "current_thread")]
+async fn a_lesson_holds_at_most_eighty_items() {
+    let s = seeded().await;
+    let id = create(&s, AIKO).await;
+    let items = verb_ids(&s, 81).await;
+    assert_eq!(items.len(), 81, "the data has enough verbs");
+    let over = post(&s, "/api/course/save", save_body(&id, items.clone()), AIKO).await;
+    assert_eq!(over.status, 400, "81 items in one lesson");
+    let at_cap = post(
+        &s,
+        "/api/course/save",
+        save_body(&id, items[..80].to_vec()),
+        AIKO,
+    )
+    .await;
+    assert_eq!(at_cap.status, 200, "{}", at_cap.body);
+}
+
+#[tokio::test(flavor = "current_thread")]
 async fn lessons_round_trip_with_their_ids() {
     let s = seeded().await;
     let id = create(&s, AIKO).await;
@@ -528,4 +546,47 @@ async fn a_copy_keeps_the_textbook_link_and_credits_a_missing_author_as_native()
     assert_eq!(r.body["lessons"][0]["textbook_lesson"], 13);
     assert_eq!(r.body["lessons"][1]["textbook_lesson"], 14);
     assert_eq!(r.body["copied_from"]["author"], json!({"role": "native"}));
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_list_carries_filled_lessons_the_author_role_and_levels() {
+    let s = seeded().await;
+    let id = create(&s, AIKO).await;
+    let items = verb_ids(&s, 1).await;
+    let body = json!({"id": id, "title": "T", "summary": "",
+        "lessons": [{"title": "One", "goal": "g", "note": "", "items": items},
+                    {"title": "Two", "goal": "g", "note": "", "items": []}]});
+    assert_eq!(post(&s, "/api/course/save", body, AIKO).await.status, 200);
+    s.execute("UPDATE users SET public_role = 'teacher' WHERE email = 'aiko@example.com'");
+    let find = |r: &Response| {
+        r.body["courses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == id.as_str())
+            .unwrap()
+            .clone()
+    };
+    let list = get(&s, "/api/courses", AIKO).await;
+    let c = find(&list);
+    assert_eq!(c["lessons"], 2);
+    assert_eq!(c["filled_lessons"], 1);
+    assert_eq!(c["author_role"], "teacher");
+    // No public name set: a copy would credit the role only, so the list says there is no credit name.
+    assert!(c["credit_name"].is_null());
+    s.execute("UPDATE users SET public_name = 'Keiko S.' WHERE email = 'aiko@example.com'");
+    let named = get(&s, "/api/courses", AIKO).await;
+    assert_eq!(find(&named)["credit_name"], "Keiko S.");
+    assert!(!named.body.to_string().contains('@'));
+    // The course itself carries the same credit label, never an email.
+    let detail = get(&s, &format!("/api/course?id={id}"), AIKO).await;
+    assert_eq!(detail.body["author_role"], "teacher");
+    assert!(!detail.body.to_string().contains('@'));
+    assert_eq!(c["levels"], json!([]));
+    s.execute(&format!(
+        "UPDATE courses SET status = 'approved', approved_json = '{{\"levels\":[\"N5\",\"N4\"]}}' WHERE id = '{id}'"
+    ));
+    let list = get(&s, "/api/courses", BEN).await;
+    assert_eq!(find(&list)["levels"], json!(["N5", "N4"]));
+    assert!(!list.body.to_string().contains('@'));
 }

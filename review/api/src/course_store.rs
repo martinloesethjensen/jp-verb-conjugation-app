@@ -115,6 +115,8 @@ pub struct Course {
     pub author: String,
     /// Display name; empty when the user is gone. Never an email.
     pub author_name: String,
+    /// The author's public role (owner, teacher or native), a credit label.
+    pub author_role: String,
     pub mine: bool,
     pub status: String,
     pub follows_book: Option<String>,
@@ -147,6 +149,14 @@ pub struct CourseSummary {
     pub follows_book: Option<String>,
     pub lessons: u32,
     pub items: u32,
+    /// Lessons with at least one item.
+    pub filled_lessons: u32,
+    /// The author's public role (owner, teacher or native), a credit label.
+    pub author_role: String,
+    /// The author's public name: what a copy would credit, else the role alone. Never an email.
+    pub credit_name: Option<String>,
+    /// The approved snapshot's levels, N5 first; empty until approved.
+    pub levels: Vec<String>,
     pub approved: bool,
     pub updated_at: String,
 }
@@ -187,6 +197,7 @@ pub struct CourseRow {
     pub summary: String,
     pub author: String,
     pub author_name: String,
+    pub author_role: String,
     pub mine: i64,
     pub status: String,
     pub follows_book: Option<String>,
@@ -215,6 +226,10 @@ pub struct SummaryRow {
     pub follows_book: Option<String>,
     pub lessons: i64,
     pub items: i64,
+    pub filled_lessons: i64,
+    pub author_role: String,
+    pub credit_name: Option<String>,
+    pub levels_json: String,
     pub approved: i64,
     pub updated_at: String,
 }
@@ -232,6 +247,10 @@ impl From<SummaryRow> for CourseSummary {
             follows_book: r.follows_book,
             lessons: r.lessons as u32,
             items: r.items as u32,
+            filled_lessons: r.filled_lessons as u32,
+            author_role: r.author_role,
+            credit_name: r.credit_name,
+            levels: serde_json::from_str(&r.levels_json).unwrap_or_default(),
             approved: r.approved != 0,
             updated_at: r.updated_at,
         }
@@ -346,6 +365,7 @@ pub fn assemble_course(
         summary: row.summary,
         author: row.author,
         author_name: row.author_name,
+        author_role: row.author_role,
         mine: row.mine != 0,
         status: row.status,
         follows_book: row.follows_book,
@@ -599,7 +619,7 @@ macro_rules! when_draft {
 pub const SELECT_COURSE: &str = concat!(
     "SELECT ",
     "c.id, c.title, c.summary, c.author, IFNULL(u.display_name, '') AS author_name, \
-     (c.author = ?1) AS mine, c.status, c.follows_book, c.copied_from_json, c.own_words_at, c.approved_json, \
+     IFNULL(u.public_role, 'native') AS author_role, (c.author = ?1) AS mine, c.status, c.follows_book, c.copied_from_json, c.own_words_at, c.approved_json, \
      c.approved_by, (SELECT a.display_name FROM users a WHERE a.email = c.approved_by) AS approved_by_name, \
      c.approved_at, c.submitted_at, c.exported_at, c.withdrawn_at, c.created_at, c.updated_at \
      FROM courses c LEFT JOIN users u ON u.email = c.author WHERE c.id = ?2"
@@ -625,6 +645,10 @@ pub const SELECT_COURSES: &str =
      (c.author = ?1) AS mine, c.status, c.follows_book, \
      (SELECT COUNT(*) FROM course_lessons l WHERE l.course_id = c.id) AS lessons, \
      (SELECT COUNT(*) FROM course_items i WHERE i.course_id = c.id) AS items, \
+     (SELECT COUNT(*) FROM course_lessons l WHERE l.course_id = c.id AND \
+       EXISTS (SELECT 1 FROM course_items i WHERE i.lesson_id = l.id)) AS filled_lessons, \
+     IFNULL(u.public_role, 'native') AS author_role, u.public_name AS credit_name, \
+     IFNULL(json_extract(c.approved_json, '$.levels'), '[]') AS levels_json, \
      (c.approved_json IS NOT NULL) AS approved, c.updated_at \
      FROM courses c LEFT JOIN users u ON u.email = c.author ORDER BY c.updated_at DESC, c.id";
 

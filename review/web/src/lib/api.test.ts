@@ -21,7 +21,14 @@ import {
 	previewQueue,
 	addItem,
 	getAdditions,
-	decline
+	decline,
+	getCourses,
+	getCourse,
+	createCourse,
+	saveCourse,
+	deleteCourse,
+	searchCourseItems,
+	getBooks
 } from './api.ts';
 
 function respond(status: number, body?: unknown) {
@@ -257,5 +264,40 @@ describe('decline', () => {
 		const fetch = respond(200, { id: 3 });
 		await decline(3, '  ');
 		expect(JSON.parse((calls(fetch)[0][1] as RequestInit).body as string)).toEqual({ id: 3, decision: 'decline' });
+	});
+});
+
+const fetchCalls = (f: unknown) => (f as { mock: { calls: unknown[][] } }).mock.calls as [string, RequestInit][];
+
+describe('courses', () => {
+	test('getCourses unwraps the list', async () => {
+		const fetch = respond(200, { courses: [{ id: 'abc234' }] });
+		expect(await getCourses()).toEqual([{ id: 'abc234' }]);
+		expect(fetch).toHaveBeenCalledWith('/api/courses', expect.objectContaining({ credentials: 'same-origin' }));
+	});
+	test('getCourse and search put their query in the URL', async () => {
+		const fetch = respond(200, { id: 'abc234', items: [] });
+		await getCourse('abc234');
+		expect(fetchCalls(fetch)[0][0]).toBe('/api/course?id=abc234');
+		expect(await searchCourseItems('taberu', 'verb')).toEqual([]);
+		expect(fetchCalls(fetch)[1][0]).toBe('/api/course/search?q=taberu&kind=verb');
+		await searchCourseItems('食べ');
+		expect(fetchCalls(fetch)[2][0]).toBe('/api/course/search?q=%E9%A3%9F%E3%81%B9');
+	});
+	test('create, save and delete post JSON', async () => {
+		const fetch = respond(201, { id: 'abc234' });
+		await createCourse({ start: 'textbook', book: 'genki-1' });
+		await saveCourse({ id: 'abc234', title: 'T', summary: '', lessons: [] });
+		await deleteCourse('abc234');
+		expect(fetchCalls(fetch).map((c) => c[0])).toEqual(['/api/course/create', '/api/course/save', '/api/course/delete']);
+		const sent = fetchCalls(fetch).map((c) => JSON.parse((c[1] as RequestInit).body as string));
+		expect(sent[0]).toEqual({ start: 'textbook', book: 'genki-1' });
+		expect(sent[2]).toEqual({ id: 'abc234' });
+	});
+	test('getBooks unwraps the books and an error carries the Worker text', async () => {
+		respond(200, { books: [{ id: 'genki-1' }] });
+		expect(await getBooks()).toEqual([{ id: 'genki-1' }]);
+		respond(409, { error: "grammar isn't loaded" });
+		await expect(getBooks()).rejects.toMatchObject({ status: 409, message: "grammar isn't loaded" });
 	});
 });

@@ -4,7 +4,9 @@
 	import RepliesBell from './RepliesBell.svelte';
 	import { canDecide } from './roles.ts';
 
-	let { me }: { me: Me | null } = $props();
+	let { me, path = '' }: { me: Me | null; path?: string } = $props();
+
+	const onCourses = $derived(path === '/courses' || path.startsWith('/courses/'));
 
 	// The phone menu sits in the layout, which stays put between pages, so it closes itself.
 	let menuOpen = $state(false);
@@ -40,6 +42,7 @@
 				{#if me.role === 'admin'}
 					<a href="/admin" data-sveltekit-reload>Reviewers</a>
 				{/if}
+				<a href="/courses" aria-current={onCourses ? 'page' : undefined}>Courses</a>
 				<a href="/contributions">Your contributions</a>
 				<a class="who" href="/settings" title="Settings">
 					<span class="initial" aria-hidden="true">{initial}</span>
@@ -54,11 +57,12 @@
 				</summary>
 				<div class="panel">
 					<p class="panel-name">{me.display_name}</p>
-					<a href="/contributions">Your contributions</a>
-					<a href="/settings">Settings</a>
 					{#if canDecide(me.role)}
 						<a href="/inbox" data-sveltekit-reload>Inbox</a>
 					{/if}
+					<a href="/courses" aria-current={onCourses ? 'page' : undefined}>Courses</a>
+					<a href="/contributions">Your contributions</a>
+					<a href="/settings">Settings</a>
 					{#if me.role === 'admin'}
 						<a href="/admin" data-sveltekit-reload>Reviewers</a>
 					{/if}
@@ -136,6 +140,13 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
+	}
+
+	.links a[aria-current='page'],
+	.panel a[aria-current='page'] {
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
 	}
 
 	.who {

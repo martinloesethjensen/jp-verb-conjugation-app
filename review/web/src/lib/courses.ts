@@ -1,0 +1,432 @@
+// Pure helpers for the course builder: no Svelte, no fetch, so they are unit-tested on their own.
+import type { Course, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
+
+/** The same item: dataset, kind and id. */
+export const sameItem = (a: CourseItemRef, b: CourseItemRef) =>
+	a.dataset === b.dataset && a.kind === b.kind && a.item_id === b.item_id;
+
+/** Moves the entry at `index` one place up (-1) or down (1). At either end it changes nothing. */
+export function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
+	const to = index + direction;
+	if (index < 0 || index >= items.length || to < 0 || to >= items.length) return items;
+	const next = items.slice();
+	[next[index], next[to]] = [next[to], next[index]];
+	return next;
+}
+
+/** Appends an item to a lesson unless it is already there (the same item may sit in another lesson). */
+export function addToLesson<T extends CourseItemRef>(items: T[], item: T): T[] {
+	return items.some((i) => sameItem(i, item)) ? items : [...items, item];
+}
+
+/** Takes out the entry at `index`, keeping the order of the rest. */
+export const removeItem = <T>(items: T[], index: number): T[] =>
+	index < 0 || index >= items.length ? items : items.filter((_, i) => i !== index);
+
+/** A lesson is ready for review with a title, a goal and at least one item. */
+export const lessonFilled = (lesson: Pick<CourseLesson, 'title' | 'goal' | 'items'>) =>
+	lesson.title.trim() !== '' && lesson.goal.trim() !== '' && lesson.items.length > 0;
+
+/** The course's status in words; an approved course being edited again says so. */
+export function courseStatusLabel(course: { status: CourseStatus; approved: unknown }): string {
+	switch (course.status) {
+		case 'draft':
+			return course.approved ? 'Changes since approval' : 'Draft';
+		case 'in_review':
+			return 'In review';
+		case 'approved':
+			return 'Approved';
+		case 'withdrawn':
+			return 'Withdrawn';
+	}
+}
+
+/** The card's lessons bar in words. `filled` is unknown (undefined) until the course itself is read. */
+export const lessonsBarLabel = (filled: number | undefined, lessons: number) =>
+	filled === undefined
+		? `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}`
+		: `${filled} of ${lessons} lessons have items`;
+
+/** The longest text the Worker takes for a title, goal, note or summary. */
+export const MAX_TEXT = 2000;
+
+const CREDIT_ROLES: Record<string, string> = { owner: 'the owner', teacher: 'a teacher', native: 'a native speaker' };
+
+/** The credit a copy carries, as plain text (no link): the author's public name, else their role in words. */
+export const copyCreditLine = (credit: { title: string; author: { name?: string | null; role: string } }) =>
+	`Copied from “${credit.title}” by ${credit.author.name || (CREDIT_ROLES[credit.author.role] ?? credit.author.role)}`;
+
+/** The calm line after a copy left items out. */
+export const droppedNotice = (n: number): string | null =>
+	!Number.isFinite(n) || n < 1
+		? null
+		: n === 1
+			? "1 item was left out because it's no longer in the data."
+			: `${n} items were left out because they're no longer in the data.`;
+
+/** "Genki II · lesson 13": the book's title (its id while the books are not loaded) and the lesson number. */
+export function textbookLabel(books: { id: string; title: string }[], book: string | null, lesson: number | null): string | null {
+	if (!book) return null;
+	const name = books.find((b) => b.id === book)?.title ?? book;
+	return lesson === null ? name : `${name} · lesson ${lesson}`;
+}
+
+const ROLE_NAMES: Record<string, string> = { owner: 'Owner', teacher: 'Teacher', native: 'Native speaker' };
+
+/** The line under a card's title: who wrote it and in what role, lessons, items and levels. */
+export const courseMetaLine = (c: {
+	author_name: string;
+	author_role: string;
+	lessons: number;
+	items: number;
+	levels: string[];
+}) =>
+	[
+		c.author_name ? `By ${c.author_name} · ${ROLE_NAMES[c.author_role] ?? c.author_role}` : null,
+		`${c.lessons} ${c.lessons === 1 ? 'lesson' : 'lessons'}`,
+		`${c.items} ${c.items === 1 ? 'item' : 'items'}`,
+		c.levels.length ? c.levels.join(', ') : null
+	]
+		.filter(Boolean)
+		.join(' · ');
+
+/** The deciders-only "Waiting for a teacher" list: others' courses in review, for those who may approve. */
+export const waitingForTeacher = <T extends { status: CourseStatus; mine: boolean }>(
+	courses: T[],
+	decides: boolean
+): T[] => (decides ? courses.filter((c) => c.status === 'in_review' && !c.mine) : []);
+
+/** What the Copy option says in place of its picker: nothing while the list loads, the list's error if it
+ * failed, and "nothing to copy" only once the list is known to hold no approved course. */
+export function copyEmptyNote(loaded: boolean, failed: boolean, approvedCount: number): string | null {
+	if (approvedCount > 0) return null;
+	if (failed) return "The list of courses didn't load, so there is nothing to copy yet. Reload the page to try again.";
+	return loaded ? 'No course is in the app yet, so there is nothing to copy.' : 'Loading…';
+}
+
+// --- The builder ------------------------------------------------------------------------------
+
+/** Moves the entry at `from` to place `to`, shifting those between. Out of range or the same place changes nothing. */
+export function moveTo<T>(items: T[], from: number, to: number): T[] {
+	if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items;
+	const next = items.slice();
+	const [moved] = next.splice(from, 1);
+	next.splice(to, 0, moved);
+	return next;
+}
+
+/** A lesson as the builder holds it: `key` identifies it locally; `id` arrives from the server on the first save. */
+export type LocalLesson = { key: string; id?: string };
+
+/** After a save: gives each lesson the server's id, matching by the keys that were sent (edits made meanwhile —
+ * a lesson moved, added or removed — are untouched). */
+export function adoptIds<L extends LocalLesson>(local: L[], sentKeys: string[], returned: { id: string }[]): L[] {
+	const ids = new Map(sentKeys.map((key, i) => [key, returned[i]?.id] as const));
+	return local.map((lesson) => (lesson.id || !ids.get(lesson.key) ? lesson : { ...lesson, id: ids.get(lesson.key) }));
+}
+
+/** What a save would say, without lesson ids: equal signatures mean nothing needs saving. */
+export const contentSignature = (
+	title: string,
+	summary: string,
+	lessons: { title: string; goal: string; note: string; items: CourseItemRef[] }[]
+) =>
+	JSON.stringify([
+		title,
+		summary,
+		lessons.map((l) => [l.title, l.goal, l.note, l.items.map((i) => [i.dataset, i.kind, i.item_id])])
+	]);
+
+export type SaveState =
+	| { kind: 'idle' }
+	| { kind: 'saving' }
+	| { kind: 'saved' }
+	| { kind: 'error'; message: string; /** false when no request failed: there is nothing to try again */ retryable?: boolean };
+
+/**
+ * Debounced saving: `change(value)` saves the latest value 800 ms after the last change, never two saves at once.
+ * A failed save reports its message and keeps the value, so the next change (or `flush`) tries again.
+ */
+export function autosave<V, R = unknown>(options: {
+	save: (value: V) => Promise<R>;
+	onSaved?: (answer: R, saved: V) => void;
+	onState?: (state: SaveState) => void;
+	delay?: number;
+}) {
+	const { save, onSaved, onState, delay = 800 } = options;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let latest: { value: V; version: number } | undefined;
+	let version = 0;
+	let flight: Promise<void> | undefined;
+	let failed = false;
+
+	const stop = () => {
+		if (timer !== undefined) clearTimeout(timer);
+		timer = undefined;
+	};
+
+	function run(): Promise<void> {
+		if (flight) return flight;
+		const sent = latest;
+		if (!sent) return Promise.resolve();
+		onState?.({ kind: 'saving' });
+		failed = false;
+		flight = (async () => {
+			try {
+				const answer = await save(sent.value);
+				if (latest?.version === sent.version) latest = undefined;
+				onSaved?.(answer, sent.value);
+				onState?.({ kind: latest ? 'saving' : 'saved' });
+			} catch (error) {
+				failed = true;
+				onState?.({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+			} finally {
+				flight = undefined;
+			}
+			// A change made while this save ran waits its own debounce; after a failure it waits for the next change.
+			if (latest && !timer && !failed) timer = setTimeout(fire, delay);
+		})();
+		return flight;
+	}
+	function fire() {
+		timer = undefined;
+		void run();
+	}
+
+	return {
+		change(value: V) {
+			latest = { value, version: ++version };
+			stop();
+			timer = setTimeout(fire, delay);
+		},
+		/** Saves a waiting change now and resolves when nothing is in flight. */
+		async flush() {
+			stop();
+			await flight;
+			if (latest) await run();
+		},
+		/** Drops a change that has not been sent. */
+		cancel() {
+			stop();
+			if (!flight) latest = undefined;
+		}
+	};
+}
+
+/** What an item is, in words (the pill on a lesson item). */
+export const KIND_LABELS: Record<CourseKind, string> = {
+	verb: 'Verb',
+	word: 'Word',
+	grammar: 'Grammar',
+	counter: 'Counter',
+	example: 'Example'
+};
+
+/** A lesson as the builder edits it: the server's lesson plus a local `key`, and no `id` until first saved. */
+export type EditorLesson = {
+	key: string;
+	id?: string;
+	title: string;
+	goal: string;
+	note: string;
+	textbook_lesson?: number | null;
+	items: CourseItem[];
+};
+
+let keys = 0;
+/** A key for a lesson that exists only in the browser so far. */
+export const newKey = () => `local-${++keys}`;
+
+export const toEditorLessons = (course: Pick<Course, 'lessons'>): EditorLesson[] =>
+	course.lessons.map((l) => ({ ...l, key: l.id }));
+
+/** The body of a save: the whole outline, items as references only. */
+export const toSave = (id: string, title: string, summary: string, lessons: EditorLesson[]): CourseSave => ({
+	id,
+	title,
+	summary,
+	lessons: lessons.map((l) => ({
+		...(l.id ? { id: l.id } : {}),
+		title: l.title,
+		goal: l.goal,
+		note: l.note,
+		textbook_lesson: l.textbook_lesson ?? null,
+		items: l.items.map(({ dataset, kind, item_id }) => ({ dataset, kind, item_id }))
+	}))
+});
+
+/** The outline row's second line. */
+export const itemCountLabel = (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`);
+
+/** The header's credit: "by Keiko, Teacher". */
+export const byLine = (name: string, role: string) =>
+	name ? `by ${name}, ${ROLE_NAMES[role] ?? role}` : '';
+
+/** Why "Add from the data" can't go to the add page yet (a new lesson must be saved first, and a save needs titles). */
+export function addBlocker(courseTitle: string, lesson: { title: string; id?: string }): string | null {
+	if (lesson.id) return null;
+	if (!lesson.title.trim()) return 'Give the lesson a title first.';
+	if (!courseTitle.trim()) return 'Give the course a title first.';
+	return null;
+}
+
+/** Which of an item's two move buttons should hold focus after a move: the one just pressed, unless the item has
+ * reached that end of the list (the button is now disabled), then the other. */
+export function afterMoveFocus(newIndex: number, length: number, direction: -1 | 1): 'up' | 'down' {
+	if (direction === -1) return newIndex === 0 ? 'down' : 'up';
+	return newIndex === length - 1 ? 'up' : 'down';
+}
+
+/** The index to focus once the entry at `removedIndex` is gone from a list that now has `newLength` entries. */
+export const afterRemoveFocus = (removedIndex: number, newLength: number): number | null =>
+	newLength === 0 ? null : Math.min(removedIndex, newLength - 1);
+
+/**
+ * The page's saving glue: what was last saved, the debounced queue, adopting the ids of new lessons, and what to do on
+ * leaving. `read` returns what is on screen now; `apply` replaces the lessons (with their ids filled in).
+ */
+export function createBuilder(options: {
+	save: (body: CourseSave) => Promise<{ lessons: { id: string }[] }>;
+	read: () => { id: string; title: string; summary: string; lessons: EditorLesson[] };
+	apply: (lessons: EditorLesson[]) => void;
+	onState: (state: SaveState) => void;
+}) {
+	let confirmed = '';
+	/** What the server will hold once everything queued has been saved. */
+	let queued = '';
+	const signature = () => {
+		const { title, summary, lessons } = options.read();
+		return contentSignature(title, summary, lessons);
+	};
+	const sendable = () => {
+		const { title, lessons } = options.read();
+		return title.trim() !== '' && lessons.every((l) => l.title.trim() !== '');
+	};
+	const BLANK = 'Give the course and every lesson a title and it will save.';
+
+	// The body is built here, when it is sent, from what is on screen then: a new lesson's id adopted by an earlier
+	// save is in it, and a title blanked since the edit was queued is noticed.
+	const saver = autosave<undefined, void>({
+		save: async () => {
+			if (!sendable()) throw new Error(BLANK);
+			const { id, title, summary, lessons } = options.read();
+			const sent = signature();
+			const answer = await options.save(toSave(id, title, summary, lessons));
+			confirmed = sent;
+			options.apply(adoptIds(options.read().lessons, lessons.map((l) => l.key), answer.lessons));
+		},
+		onState: (state) =>
+			options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state)
+	});
+
+	return {
+		/** The screen now matches the server (call after loading). */
+		reset() {
+			confirmed = queued = signature();
+		},
+		/** Called after every edit. */
+		changed() {
+			const now = signature();
+			if (now === queued && now === confirmed) return;
+			if (!sendable()) {
+				options.onState({ kind: 'error', message: BLANK, retryable: false });
+				return;
+			}
+			queued = now;
+			saver.change(undefined);
+		},
+		/** Anything on screen the server doesn't have yet (waiting, saving, failed or not sendable). */
+		unsaved: () => signature() !== confirmed,
+		/** Saves what is waiting; true when the server now has everything on screen. */
+		async flush() {
+			await saver.flush();
+			return signature() === confirmed;
+		},
+		/** The "Try again" control: the same as a flush. */
+		retry() {
+			return this.flush();
+		}
+	};
+}
+
+// --- Add from the data ------------------------------------------------------------------------
+
+/** A lesson holds at most this many items (the Worker refuses more). */
+export const MAX_LESSON_ITEMS = 80;
+
+/** The kind chips above the search results. */
+export const SEARCH_KIND_OPTIONS: { value: '' | CourseKind; label: string }[] = [
+	{ value: '', label: 'All' },
+	{ value: 'verb', label: 'Verbs' },
+	{ value: 'word', label: 'Words' },
+	{ value: 'grammar', label: 'Grammar' },
+	{ value: 'counter', label: 'Counters' },
+	{ value: 'example', label: 'Examples' }
+];
+
+const SUGGEST_DATASETS: Record<string, string> = { verb: 'verbs', word: 'words', grammar: 'grammar', counter: 'counters' };
+
+/** "Missing a word? Suggest adding it": the suggest page for the chosen kind (words when none, or examples). */
+export const suggestHref = (kind: string) => `/add?dataset=${SUGGEST_DATASETS[kind] ?? 'words'}`;
+
+/** Where the lesson with this id sits, or null (no id, or it isn't in the course). */
+export const lessonIndexById = (lessons: { id?: string }[], id: string | null): number | null => {
+	const at = id ? lessons.findIndex((l) => l.id === id) : -1;
+	return at < 0 ? null : at;
+};
+
+/** On the phone page Add is a toggle: takes the item out if it is there, otherwise adds it. */
+export function toggleInLesson<T extends CourseItemRef>(items: T[], item: T): T[] {
+	const at = items.findIndex((i) => sameItem(i, item));
+	return at < 0 ? [...items, item] : removeItem(items, at);
+}
+
+/**
+ * The search box's glue: waits 250 ms after typing, never asks for a blank query, and shows only the latest
+ * query's answer (an older one arriving late is dropped). Results are null while there is no query.
+ */
+export function createSearch(options: {
+	search: (q: string, kind?: CourseKind) => Promise<CourseItem[]>;
+	onResults: (results: CourseItem[] | null) => void;
+	onError: (message: string | null) => void;
+	onBusy?: (busy: boolean) => void;
+	delay?: number;
+}) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let round = 0;
+	return {
+		/** Drops a waiting or running search (the page is going away). */
+		cancel() {
+			if (timer !== undefined) clearTimeout(timer);
+			timer = undefined;
+			round++;
+		},
+		input(query: string, kind: string) {
+			if (timer !== undefined) clearTimeout(timer);
+			timer = undefined;
+			const mine = ++round;
+			const q = query.trim();
+			if (!q) {
+				options.onBusy?.(false);
+				options.onError(null);
+				options.onResults(null);
+				return;
+			}
+			options.onBusy?.(true);
+			timer = setTimeout(async () => {
+				timer = undefined;
+				try {
+					const found = await options.search(q, kind ? (kind as CourseKind) : undefined);
+					if (mine !== round) return;
+					options.onError(null);
+					options.onResults(found);
+				} catch (error) {
+					if (mine !== round) return;
+					options.onResults(null);
+					options.onError(error instanceof Error ? error.message : String(error));
+				}
+				if (mine === round) options.onBusy?.(false);
+			}, options.delay ?? 250);
+		}
+	};
+}
