@@ -134,9 +134,13 @@ public extension Verb {
         guard let spelling = KanjiSpelling(self),
               let reading = spelling.readingStems.first(where: { kana.hasPrefix($0) })
         else { return [TextUnit(text: kana)] }
-        return [
-            TextUnit(text: spelling.kanjiStem, reading: reading),
-            TextUnit(text: String(kana.dropFirst(reading.count))),
-        ].filter { !$0.text.isEmpty }
+        // The kana after the stem comes in short chunks, as the furigana dictionary cuts plain
+        // text, so a long form can wrap; the first chunk stays glued to the kanji.
+        let tail = Array(kana.dropFirst(reading.count))
+        let chunks = stride(from: 0, to: tail.count, by: FuriganaDictionary.plainChunkSize).map { start in
+            String(tail[start..<min(start + FuriganaDictionary.plainChunkSize, tail.count)])
+        }
+        return [TextUnit(text: spelling.kanjiStem, reading: reading)]
+            + chunks.enumerated().map { TextUnit(text: $1, glueToPrevious: $0 == 0) }
     }
 }

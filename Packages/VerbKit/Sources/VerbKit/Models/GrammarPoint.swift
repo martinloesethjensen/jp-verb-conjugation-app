@@ -198,6 +198,14 @@ public struct GrammarConjugation: Codable, Hashable, Sendable {
     }
 }
 
+/// A grouping for lessons that share a subject (`topic` in grammar.json). A client ignores values
+/// it doesn't know.
+public enum GrammarTopic: String, Codable, Hashable, Sendable {
+    /// A particle lesson, listed under the Grammar tab's Particles chip. Its title names its
+    /// particles, split on ・ (から・まで).
+    case particles
+}
+
 public struct GrammarPoint: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var title: String
@@ -217,6 +225,20 @@ public struct GrammarPoint: Codable, Hashable, Identifiable, Sendable {
     public var taughtIn: [LessonRef]
     /// Set when someone has reviewed this lesson; nil means not yet reviewed.
     public var review: ReviewStamp?
+    /// The lesson's grouping, or nil (also for a value this client doesn't know).
+    public var topic: GrammarTopic?
+
+    /// A particle lesson's particles, from its title (から・まで → から, まで); empty otherwise.
+    public var particles: [String] {
+        topic == .particles ? title.components(separatedBy: "・") : []
+    }
+
+    /// `particles` with those a usage's heading names first ("Words that take が" → が, は), so its
+    /// examples underline the particle the usage is about.
+    public func particles(forUsage heading: String) -> [String] {
+        let named = particles.filter { heading.contains($0) }
+        return named + particles.filter { !named.contains($0) }
+    }
 
     /// The id verb detail pages link to for the んです lesson.
     public static let nDesuID = "n-desu"
@@ -246,7 +268,8 @@ public struct GrammarPoint: Codable, Hashable, Identifiable, Sendable {
         related: [String],
         contrasts: [GrammarContrast] = [],
         taughtIn: [LessonRef] = [],
-        review: ReviewStamp? = nil
+        review: ReviewStamp? = nil,
+        topic: GrammarTopic? = nil
     ) {
         self.id = id
         self.title = title
@@ -261,14 +284,16 @@ public struct GrammarPoint: Codable, Hashable, Identifiable, Sendable {
         self.contrasts = contrasts
         self.taughtIn = taughtIn
         self.review = review
+        self.topic = topic
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, title, summary, keywords, jlpt, usages, attachment, conjugations, pitfalls, related, contrasts, review
+        case id, title, summary, keywords, jlpt, usages, attachment, conjugations, pitfalls, related, contrasts, review, topic
         case taughtIn = "taught_in"
     }
 
-    /// `keywords`, `contrasts`, `taught_in` and `review` may be omitted from the JSON.
+    /// `keywords`, `contrasts`, `taught_in`, `review` and `topic` may be omitted from the JSON; a
+    /// `topic` this client doesn't know reads as none.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -284,6 +309,7 @@ public struct GrammarPoint: Codable, Hashable, Identifiable, Sendable {
         contrasts = try c.decodeIfPresent([GrammarContrast].self, forKey: .contrasts) ?? []
         taughtIn = try c.decodeIfPresent([LessonRef].self, forKey: .taughtIn) ?? []
         review = try c.decodeIfPresent(ReviewStamp.self, forKey: .review)
+        topic = try c.decodeIfPresent(String.self, forKey: .topic).flatMap(GrammarTopic.init(rawValue:))
     }
 }
 
@@ -319,5 +345,12 @@ public extension Sequence where Element == GrammarPoint {
     /// order). Empty until grammar has synced, so callers can hide on empty.
     var attachingToVerbs: [GrammarPoint] {
         filter(\.attachesToVerbs)
+    }
+}
+
+public extension Array where Element == GrammarPoint {
+    /// The particle lessons visible under `levels`, in file order: what the Particles chip lists.
+    func particleLessons(in levels: LevelSettings) -> [GrammarPoint] {
+        visible(in: levels).filter { $0.topic == .particles }
     }
 }

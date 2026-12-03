@@ -121,7 +121,8 @@ Run `make` for the full list. Common ones:
 | `matchesSearch`, `matchesGrammarSearch`, `searchCounters`, `WordBankSearchIndex` | Search implementations |
 | `GlobalSearch.results`, `SearchScope`, `GlobalSearchResults` | The Search tab's one search over all four, with the level setting, hidden-match count and the romaji reading line |
 | `GrammarHighlight`, `MistakeMark`, `GrammarPoint.formula`, `AttachmentRule.example`, `ConjugationTable` | Grammar page helpers: where a lesson's pattern sits in an example, which part of a wrong form is wrong, the formula header, a rule's live example, polite/casual rows |
-| `ParticleBlank`, `ParticleQuiz`, `buildParticleQuestions` | Marked `particle_blanks` on examples and the particle quiz built from them (spec: `docs/superpowers/specs/2026-10-29-particle-blanks-design.md`) |
+| `ParticleBlank`, `ParticleQuiz`, `buildParticleQuestions` | Marked `particle_blanks` on examples and the particle quiz built from them; a question links to the particle lesson that teaches its particle (`linkingTo:`) (spec: `docs/superpowers/specs/2026-10-29-particle-blanks-design.md`) |
+| `GrammarTopic`, `GrammarPoint.particles` / `particles(forUsage:)`, `particleLessons(in:)`, `GrammarHighlight.range(of:patterns:particles:)` | Particle lessons (`"topic": "particles"`): the Particles chip's list, a lesson's particles from its title, and underlining a lesson's own marked particle (spec: `docs/superpowers/specs/2026-11-29-particle-lessons-design.md`) |
 | `QuizScript`, `QuizQuestion.verb(of:)` | How the verb quiz writes verb forms (kana, kanji with furigana, kanji only; `quizScript` App Group key) and which verb a choice is a form of |
 | `DataSyncStatus` | Per-file sync status shown in Settings |
 | `DataFileSync` (internal) | Shared persist → confirm → record-status flow for `WordsStore`, `FuriganaStore`, `CountersStore` and `CourseCatalogueStore` |

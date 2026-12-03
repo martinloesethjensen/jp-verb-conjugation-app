@@ -56,7 +56,7 @@ struct LessonUsages: View {
                 .font(.subheadline)
                 .foregroundStyle(palette.ink)
             if !usage.examples.isEmpty {
-                ExampleList(examples: usage.examples, patterns: patterns)
+                ExampleList(examples: usage.examples, patterns: patterns, particles: point.particles(forUsage: usage.heading))
             }
         }
         .paperCard(cornerRadius: 14)
@@ -82,10 +82,12 @@ struct LessonUsages: View {
     }
 }
 
-/// Examples on one genkō card, separated by hairlines, with the lesson's pattern underlined.
+/// Examples on one genkō card, separated by hairlines, with the lesson's pattern underlined (a
+/// particle lesson's own marked particle, when `particles` is set).
 struct ExampleList: View {
     let examples: [GrammarExample]
     let patterns: [String]
+    var particles: [String] = []
 
     @Environment(\.palette) private var palette
 
@@ -93,7 +95,7 @@ struct ExampleList: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(examples.enumerated()), id: \.offset) { index, example in
                 if index > 0 { Divider().overlay(palette.rule) }
-                ExampleRow(example: example, highlight: GrammarHighlight.range(in: example.jp, patterns: patterns))
+                ExampleRow(example: example, highlight: GrammarHighlight.range(of: example, patterns: patterns, particles: particles))
                     .padding(.vertical, 8)
             }
         }
