@@ -607,11 +607,10 @@
     {
       "id": "appearance",
       "title": "よう・みたい・そう・らしい",
-      "summary": "Four ways to talk about what you see, hear or infer: ようだ and みたいだ (it seems, like), そうだ (it looks like, or I hear), and らしい (apparently, or typical of).",
-      "keywords": ["seems", "looks like", "apparently", "I hear that", "like", "typical of"],
+      "summary": "Ways to talk about what you see, hear or infer: ようだ and みたいだ (it seems, like), そうだ (I hear), and らしい (apparently, or typical of). The そう that means \"it looks like\" (おいしそう) has its own lesson.",
+      "keywords": ["seems", "apparently", "I hear that", "like", "typical of", "hearsay"],
       "jlpt": "N4",
       "taught_in": [
-        { "book": "genki-2", "lesson": 13, "reviewed": false },
         { "book": "genki-2", "lesson": 17, "reviewed": false }
       ],
       "usages": [
@@ -631,15 +630,6 @@
           "examples": [
             { "id": "j42nqh", "jp": "あの人は子供のように笑う。", "en": "He laughs like a child." },
             { "id": "7g3yn2", "jp": "夢みたいな話ですね。", "en": "It sounds like a dream." }
-          ]
-        },
-        {
-          "id": "jxrsd5",
-          "heading": "そう: it looks like",
-          "explanation": "After a stem, そう says how something looks or that it is about to happen. It is your impression, and not something you were told.",
-          "examples": [
-            { "id": "rxy6ep", "jp": "このケーキはおいしそうです。", "en": "This cake looks delicious." },
-            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." }
           ]
         },
         {
@@ -676,14 +666,7 @@
           "condition": "Seems, hearsay",
           "pattern": "plain form + ようだ / みたいだ / らしい / そうだ (hearsay)",
           "example": "行くようだ / 行ったみたいだ / 行かないらしい / 行くそうだ",
-          "note": "These four all take the plain form. The polite ます form never comes before them."
-        },
-        {
-          "word_class": "verb",
-          "condition": "Looks like",
-          "pattern": "ます stem + そうだ",
-          "example": "食べ + そうだ → 食べそうだ / 降り + そうだ → 降りそうだ",
-          "note": "This is the \"it looks like\" そう. Compare 食べるそうだ (I hear he eats)."
+          "note": "These four all take the plain form. The polite ます form never comes before them. A ます stem + そう (食べそう) is the \"looks like\" そう instead, in its own lesson."
         },
         {
           "word_class": "i-adjective",
@@ -692,24 +675,10 @@
           "example": "高いようだ / 高いみたいだ / 高いらしい / 高いそうだ"
         },
         {
-          "word_class": "i-adjective",
-          "condition": "Looks like",
-          "pattern": "stem (drop い) + そうだ",
-          "example": "おいしい → おいしそう / 高い → 高そう",
-          "note": "いい becomes よさそう and ない becomes なさそう."
-        },
-        {
           "word_class": "na-adjective",
           "pattern": "stem + な + よう; stem + みたい; stem + らしい; stem + だそうだ",
           "example": "静かなようだ / 静かみたいだ / 静からしい / 静かだそうだ",
           "note": "ようだ takes な, みたいだ and らしい take the bare stem, and the hearsay そうだ keeps だ."
-        },
-        {
-          "word_class": "na-adjective",
-          "condition": "Looks like",
-          "pattern": "stem + そうだ",
-          "example": "元気 → 元気そう / 好き → 好きそう",
-          "note": "\"Looks like\"."
         },
         {
           "word_class": "noun",
@@ -720,10 +689,10 @@
       ],
       "conjugations": [
         { "form": "〜ようです", "register": "polite", "note": "Before a noun: 〜ような. As an adverb: 〜ように." },
-        { "form": "〜そうです", "register": "polite", "note": "Looks like, or I hear. Before a noun, the \"looks like\" one is 〜そうな: おいしそうなケーキ." },
+        { "form": "〜そうです", "register": "polite", "note": "I hear. After a plain form: 行くそうです, 高いそうです, 静かだそうです." },
         { "form": "〜らしいです", "register": "polite", "note": "Apparently." },
         { "form": "〜みたいだ", "register": "casual", "note": "Before a noun: 〜みたいな. As an adverb: 〜みたいに." },
-        { "form": "〜そうだ", "register": "casual", "note": "Looks like, or I hear." },
+        { "form": "〜そうだ", "register": "casual", "note": "I hear." },
         { "form": "〜らしい", "register": "casual", "note": "Apparently. 〜らしくない means \"not like X\" or \"unbecoming of X\": 彼らしくない." }
       ],
       "pitfalls": [
@@ -737,15 +706,6 @@
           ]
         },
         {
-          "id": "vg9dbr",
-          "heading": "いい and ない before そう",
-          "explanation": "With そう (\"looks like\"), いい becomes よさそう and ない becomes なさそう, and neither is attached as it is. This is a very common mistake.",
-          "examples": [
-            { "id": "tn48th", "jp": "今日は天気がよさそうです。", "en": "The weather looks good today." },
-            { "id": "up2bsq", "jp": "時間がなさそうですね。", "en": "You don't look like you have time." }
-          ]
-        },
-        {
           "id": "8wnfqr",
           "heading": "ようだ and らしい are not the same",
           "explanation": "ようだ or みたいだ is your own impression, from something you have observed. らしい is for something you have heard or worked out from signs, and so you did not see it yourself.",
@@ -755,7 +715,71 @@
           ]
         }
       ],
-      "related": ["certainty", "ppoi", "sugiru"]
+      "related": ["certainty", "ppoi", "sugiru", "sou-looks"]
+    },
+    {
+      "id": "sou-looks",
+      "title": "〜そうです (looks like)",
+      "summary": "そう after a stem gives your impression of something before you have proof: おいしそう (looks delicious), 雨が降りそう (looks like it will rain).",
+      "keywords": ["looks like", "seems", "about to", "looks as if", "impression"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "jxrsd5",
+          "heading": "そう: it looks like",
+          "explanation": "After a stem, そう says how something looks or that it is about to happen. It is your impression, and not something you were told.",
+          "examples": [
+            { "id": "rxy6ep", "jp": "このケーキはおいしそうです。", "en": "This cake looks delicious." },
+            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "condition": "Looks like",
+          "slots": ["stem"],
+          "then": "そうです",
+          "pattern": "ます stem + そうだ",
+          "example": "食べ + そうだ → 食べそうだ / 降り + そうだ → 降りそうだ",
+          "note": "This is the \"it looks like\" そう. Compare 食べるそうだ (I hear he eats)."
+        },
+        {
+          "word_class": "i-adjective",
+          "condition": "Looks like",
+          "pattern": "stem (drop い) + そうだ",
+          "example": "おいしい → おいしそう / 高い → 高そう",
+          "note": "いい becomes よさそう and ない becomes なさそう."
+        },
+        {
+          "word_class": "na-adjective",
+          "condition": "Looks like",
+          "pattern": "stem + そうだ",
+          "example": "元気 → 元気そう / 好き → 好きそう",
+          "note": "Drop な and add そう."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜そうです", "register": "polite", "note": "Looks like." },
+        { "form": "〜そうでした", "register": "polite", "note": "Looked like." },
+        { "form": "〜そうだ", "register": "casual", "note": "Looks like." },
+        { "form": "〜そうだった", "register": "casual", "note": "Looked like." }
+      ],
+      "pitfalls": [
+        {
+          "id": "vg9dbr",
+          "heading": "いい and ない before そう",
+          "explanation": "With そう (\"looks like\"), いい becomes よさそう and ない becomes なさそう, and neither is attached as it is. This is a very common mistake.",
+          "examples": [
+            { "id": "tn48th", "jp": "今日は天気がよさそうです。", "en": "The weather looks good today." },
+            { "id": "up2bsq", "jp": "時間がなさそうですね。", "en": "You don't look like you have time." }
+          ]
+        }
+      ],
+      "related": ["appearance", "sugiru"]
     },
     {
       "id": "ppoi",
@@ -1418,7 +1442,7 @@
           ]
         }
       ],
-      "related": ["temiru", "appearance"]
+      "related": ["temiru", "appearance", "sou-looks"]
     },
     {
       "id": "node",
