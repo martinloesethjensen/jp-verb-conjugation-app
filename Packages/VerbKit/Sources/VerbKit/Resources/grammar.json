@@ -827,7 +827,7 @@
         {
           "id": "ivemcf",
           "heading": "Not after nouns",
-          "explanation": "This そう attaches to adjectives and verbs, not to nouns. To say someone looks like a student, use みたい or らしい, which come in a later lesson.",
+          "explanation": "This そう attaches to adjectives and verbs, not to nouns. To say someone looks like a student, use みたい, which comes in a later lesson.",
           "wrong": "学生そう",
           "examples": [
             { "id": "3nkuge", "jp": "あの人は学生みたいです。", "en": "That person looks like a student. (みたい, a later lesson)" }
