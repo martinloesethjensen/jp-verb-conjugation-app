@@ -1,5 +1,8 @@
 # Particle lessons and the Particles chip (#111, step 1)
 
+Status: lessons shipped in #250, #252 and #254; the app side (Particles chip, Practise this pattern
+on a particle lesson, underlined particles, quiz links to the particle lesson) built 2026-12-03.
+
 ## Goal
 
 N5 learners meet particles in their first textbook chapters, but the Grammar tab had no lesson for
@@ -31,5 +34,10 @@ them. Step 1 of #111 asks for particle lessons "plus a particles filter".
 
 - Particle lessons have noun rules only, with no `slots`/`then`, so they stay out of the
   connection quiz, which needs verb or adjective forms.
-- Instead their examples mark `particle_blanks`, so the particle quiz drills them.
+- Instead their examples mark `particle_blanks`, so the particle quiz drills them. A particle
+  lesson's Practise this pattern runs the particle quiz on that lesson's own blanks (all levels).
+- Its examples underline the lesson's own marked particle, preferring the one the usage heading
+  names ("Words that take が" → が).
+- After any particle question, the link opens the particle lesson that teaches the blank's
+  particle (the first whose title names it), else the page the example comes from.
 - Pitfalls with a `wrong` form (×だれは来ましたか, ×水お飲みます…) feed Spot the mistake.

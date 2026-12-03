@@ -25,6 +25,8 @@ struct WrongForm: View {
 /// The correct counterpart to a `WrongForm`: a ✓ in `good` and the sentence in ink.
 struct RightForm: View {
     let text: String
+    /// The part to underline: the lesson's pattern or particle. nil underlines nothing.
+    var highlight: Range<Int>? = nil
 
     @Environment(\.palette) private var palette
 
@@ -32,7 +34,7 @@ struct RightForm: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(palette.good)
                 .accessibilityHidden(true)
-            JapaneseText(text).font(.sentence(.body)).foregroundStyle(palette.ink)
+            JapaneseText(text, emphasizing: highlight).font(.sentence(.body)).foregroundStyle(palette.ink)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Right: \(text)")
