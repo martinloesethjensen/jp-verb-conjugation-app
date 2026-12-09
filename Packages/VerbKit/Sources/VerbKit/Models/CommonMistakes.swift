@@ -100,6 +100,7 @@ public enum CommonMistakes {
         "sugiru#0": .joining, "sugiru#1": .meaningAndRegister, "sugiru#2": .lookAlike,
         "node#0": .joining, "node#1": .lookAlike,
         "shi#0": .joining, "shi#1": .joining,
+        "nara#0": .joining,
         "hou-ga-ii#0": .joining, "hou-ga-ii#1": .meaningAndRegister,
         "tai#0": .lookAlike, "tai#1": .meaningAndRegister,
         "volitional#0": .lookAlike, "volitional#1": .joining,

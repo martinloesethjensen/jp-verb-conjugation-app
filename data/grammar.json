@@ -1732,6 +1732,70 @@
       "related": ["node"]
     },
     {
+      "id": "nara",
+      "title": "〜なら",
+      "summary": "Noun + なら says that something holds for that one thing, as against the others: 魚なら食べます, \"Fish, I do eat\".",
+      "keywords": ["if it's", "as for", "if you mean", "contrast", "only"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "npahc7",
+          "heading": "Contrast: not that, but this",
+          "explanation": "Someone asks about one thing, and you answer about another: X なら says something positive about X, in contrast with what they asked about.",
+          "examples": [
+            { "id": "dm2nye", "jp": "肉は食べませんが、魚なら食べます。", "en": "I don't eat meat, but fish I do eat." },
+            { "id": "s74agu", "jp": "テニスはできませんが、水泳ならできます。", "en": "I can't play tennis, but swimming I can do." }
+          ]
+        },
+        {
+          "id": "3spfyx",
+          "heading": "Limitation: a smaller part",
+          "explanation": "X なら narrows a bigger question down to the part that is true. The answer is \"yes, but only for X\".",
+          "examples": [
+            { "id": "kzh4t8", "jp": "長い文は無理ですが、簡単な文なら読めます。", "en": "Long sentences are too much for me, but simple ones I can read." },
+            { "id": "96z72e", "jp": "週末なら時間があります。", "en": "On the weekend, I have time." }
+          ]
+        },
+        {
+          "id": "44p9df",
+          "heading": "Recommending",
+          "explanation": "X なら Y がいい means \"if it's X you're after, Y is good\". The X usually comes from what the other person just said.",
+          "examples": [
+            { "id": "v8g4be", "jp": "日本料理なら、駅の前の店がいいですよ。", "en": "If it's Japanese food you want, the place in front of the station is good." },
+            { "id": "ywr656", "jp": "安いホテルなら、この辺にたくさんありますよ。", "en": "If you want a cheap hotel, there are lots around here." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + なら",
+          "example": "魚 → 魚なら / 週末 → 週末なら",
+          "note": "に, で and から may stay before なら (大阪になら, 電車でなら). は, が and を never do: なら takes their place."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜なら", "register": "casual", "note": "Does not change." },
+        { "form": "〜なら", "register": "polite", "note": "The same in polite speech; the politeness comes at the end of the sentence." }
+      ],
+      "pitfalls": [
+        {
+          "id": "piedbc",
+          "heading": "No は, が or を before なら",
+          "explanation": "なら takes the place of は, が and を, so drop them: 魚なら食べます, not 魚をなら. に, で and から can stay. なら after a verb (\"if\") comes in a later lesson.",
+          "wrong": "魚をなら",
+          "examples": [
+            { "id": "3pxqkb", "jp": "魚なら食べます。", "en": "Fish, I do eat." },
+            { "id": "ttk74n", "jp": "大阪になら行ったことがあります。", "en": "Osaka I have been to." }
+          ]
+        }
+      ],
+      "related": ["particle-wa-ga"]
+    },
+    {
       "id": "hou-ga-ii",
       "title": "〜ほうがいいです",
       "summary": "Advice: \"you had better…\" or \"you had better not…\". After an adjective or a noun, it says which option is better.",
@@ -3777,7 +3841,7 @@
           "explanation": "As a particle, は is pronounced わ but always written は: こんにちは, 私は. In other words it is read は: はな (flower)."
         }
       ],
-      "related": ["particle-wo", "particle-ni-de", "particle-to-mo"]
+      "related": ["particle-wo", "particle-ni-de", "particle-to-mo", "nara"]
     },
     {
       "id": "particle-wo",
