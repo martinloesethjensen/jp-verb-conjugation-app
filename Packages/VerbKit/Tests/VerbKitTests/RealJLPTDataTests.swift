@@ -19,7 +19,7 @@ final class RealJLPTDataTests: XCTestCase {
         let expected: [String: JLPTLevel] = [
             "n-desu": .n4, "potential": .n4, "certainty": .n4, "obligation": .n3,
             "appearance": .n4, "sou-looks": .n4, "ppoi": .n2, "teiru": .n5, "teshimau": .n4,
-            "temiru": .n4, "nagara": .n4, "sugiru": .n4, "node": .n4, "hou-ga-ii": .n4,
+            "temiru": .n4, "nagara": .n4, "sugiru": .n4, "node": .n4, "shi": .n4, "hou-ga-ii": .n4,
             "tai": .n5, "volitional": .n5, "nai-te": .n5,
             "te-mo-ii": .n4, "nakereba": .n4, "imperative": .n4, "verb-pairs": .n4, "te-kudasai": .n5, "te-kara": .n5, "ta-koto": .n5,
             "mae-ni": .n5, "toki": .n5, "comparison": .n5, "tsumori": .n5, "masen-ka": .n5,

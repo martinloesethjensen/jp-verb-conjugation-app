@@ -1621,7 +1621,115 @@
           ]
         }
       ],
-      "related": ["particle-kara-made"]
+      "related": ["particle-kara-made", "shi"]
+    },
+    {
+      "id": "shi",
+      "title": "〜し",
+      "summary": "し lists reasons: \"…, and what's more, …\". It follows short forms, and a single し clause hints that there are other reasons too.",
+      "keywords": ["and what's more", "reasons", "for one thing", "besides", "not only"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "pg38g5",
+          "heading": "Two or more reasons",
+          "explanation": "Put し after each reason, then say the result. Where から gives one reason, し lines several up side by side. し usually follows the short form.",
+          "examples": [
+            { "id": "mckgs6", "jp": "この部屋は広いし、駅から近いし、とても便利です。", "en": "This room is big and close to the station, so it's very convenient." },
+            { "id": "xr4efh", "jp": "今日は雨だし、寒いし、うちにいます。", "en": "It's raining and it's cold, so I'm staying home today." },
+            { "id": "ackjnd", "jp": "あの店は安いし、おいしいし、よく行きます。", "en": "That place is cheap and good, so I go there a lot." }
+          ]
+        },
+        {
+          "id": "hirgc7",
+          "heading": "One し: there is more",
+          "explanation": "With just one し clause, you hint that this is one reason among others. も often joins in: お金もないし.",
+          "examples": [
+            { "id": "6rqyrc", "jp": "明日はテストがあるし、今日は早く寝ます。", "en": "I have a test tomorrow, for one thing, so I'll go to bed early today." },
+            { "id": "nqccfy", "jp": "時間もないし、タクシーで行きましょう。", "en": "We don't have much time either, so let's take a taxi." }
+          ]
+        },
+        {
+          "id": "3mmxk8",
+          "heading": "Reasons after the fact",
+          "explanation": "The し clauses can also come in the next sentence, giving reasons for what you have just said. The sentence then ends in し.",
+          "examples": [
+            { "id": "9tanzr", "jp": "田中さんはいい人です。やさしいし、おもしろいし。", "en": "Mr. Tanaka is a good person. He's kind, and he's fun." },
+            { "id": "y4bvu4", "jp": "このアパートにします。広いし、安いし。", "en": "I'll take this apartment. It's big, and it's cheap." }
+          ]
+        },
+        {
+          "id": "4g3yv2",
+          "heading": "In very polite speech",
+          "explanation": "In very polite speech, し can follow the long forms too: ですし, ますし.",
+          "examples": [
+            { "id": "ikx8bh", "jp": "駅も近いですし、このホテルはとても便利ですよ。", "en": "The station is close too, so this hotel is very convenient." },
+            { "id": "4whx2j", "jp": "雨も降っていますし、今日は早めに帰ります。", "en": "It's raining as well, so I'll head home early today." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し",
+          "example": "行く → 行くし / 行かなかった → 行かなかったし"
+        },
+        {
+          "word_class": "i-adjective",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し",
+          "example": "高い → 高いし / 高くない → 高くないし",
+          "note": "No だ after an い-adjective: 高いし, never 高いだし."
+        },
+        {
+          "word_class": "na-adjective",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し (だ stays in the present)",
+          "example": "好きだ → 好きだし / 好きじゃなかった → 好きじゃなかったし",
+          "note": "The present keeps だ: 好きだし, never 好きし."
+        },
+        {
+          "word_class": "noun",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し (だ stays in the present)",
+          "example": "学生だ → 学生だし / 学生だった → 学生だったし",
+          "note": "The present keeps だ: 学生だし, never 学生し."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜し", "register": "casual", "note": "After short forms: 行くし, 高いし, 好きだし, 学生だし." },
+        { "form": "〜ですし / 〜ますし", "register": "polite", "note": "Very polite speech: 好きですし, 行きますし." }
+      ],
+      "pitfalls": [
+        {
+          "id": "vwwx6h",
+          "heading": "No だ after い-adjectives",
+          "explanation": "い-adjectives join し directly: おもしろいし. だ is only for な-adjectives and nouns.",
+          "wrong": "おもしろいだし",
+          "examples": [
+            { "id": "bvunr8", "jp": "この映画はおもしろいし、短いし、おすすめです。", "en": "This movie is interesting and short, so I recommend it." }
+          ]
+        },
+        {
+          "id": "jbz2xp",
+          "heading": "な-adjectives and nouns need だ",
+          "explanation": "In the present, な-adjectives and nouns keep だ before し: 好きだし, 学生だし. Leaving it out is wrong.",
+          "wrong": "好きし",
+          "examples": [
+            { "id": "dv3v84", "jp": "料理が好きだし、毎日自分で作ります。", "en": "I like cooking, so I make my own meals every day." },
+            { "id": "596b5v", "jp": "兄はまだ学生だし、お金がありません。", "en": "My older brother is still a student, and he doesn't have money." }
+          ]
+        }
+      ],
+      "related": ["node"]
     },
     {
       "id": "hou-ga-ii",
