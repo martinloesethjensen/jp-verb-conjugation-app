@@ -1429,6 +1429,7 @@ impl ReviewStore for D1Store {
 // --- CourseStore ----------------------------------------------------------------------------------
 
 use crate::course_store::*;
+use serde_json::Value;
 use std::collections::BTreeSet;
 
 impl D1Store {
@@ -1511,6 +1512,25 @@ impl D1Store {
             .ok_or(CourseError::NotFound)
     }
 
+    fn after_write_log(
+        &self,
+        (now, by): (&str, &str),
+        action: &str,
+        id: &str,
+        detail: &str,
+    ) -> Result<D1PreparedStatement, StoreError> {
+        self.statement(
+            AUDIT_AFTER_WRITE,
+            &[
+                text(now),
+                text(by),
+                text(action),
+                text(&audit_target(id)),
+                text(detail),
+            ],
+        )
+    }
+
     fn course_log(
         &self,
         (now, by): (&str, &str),
@@ -1576,7 +1596,12 @@ impl CourseStore for D1Store {
         };
         let lessons = self.rows(SELECT_LESSONS, &[text(id)]).await?;
         let items = self.rows(SELECT_COURSE_ITEMS, &[text(id)]).await?;
-        Ok(Some(assemble_course(row, lessons, items)))
+        let comments: Vec<CourseCommentRow> = self
+            .rows(SELECT_COURSE_COMMENTS, &[text(viewer), text(id)])
+            .await?;
+        let mut course = assemble_course(row, lessons, items);
+        course.comments = comments.into_iter().map(CourseComment::from).collect();
+        Ok(Some(course))
     }
 
     async fn courses(&self, viewer: &str) -> Result<Vec<CourseSummary>, CourseError> {
@@ -1653,6 +1678,7 @@ impl CourseStore for D1Store {
             DELETE_DRAFT_ITEMS,
             DELETE_DRAFT_LESSONS,
             DELETE_DRAFT_COMMENTS,
+            DELETE_DRAFT_READS,
             DELETE_DRAFT,
         ] {
             batch.push(self.statement(sql, &[text(id)])?);
@@ -1669,7 +1695,7 @@ impl CourseStore for D1Store {
             ],
         )?);
         let results = self.db.batch(batch).await.map_err(backend)?;
-        require_written(changes(results.get(3)), CourseError::NotDraft)
+        require_written(changes(results.get(4)), CourseError::NotDraft)
     }
 
     async fn set_status(
@@ -1696,6 +1722,65 @@ impl CourseStore for D1Store {
         )?;
         let log = self.course_log((now, by), "course.status", id, &format!("{from} -> {to}"))?;
         let results = self.db.batch(vec![update, log]).await.map_err(backend)?;
+        require_written(changes(results.first()), CourseError::Conflict)
+    }
+
+    async fn approve_course(
+        &self,
+        id: &str,
+        snapshot: &Value,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let batch = vec![
+            self.statement(
+                APPROVE_COURSE,
+                &[text(id), text(&snapshot.to_string()), text(by), text(now)],
+            )?,
+            self.statement(READ_COURSE_AFTER_WRITE, &[text(by), text(id), text(now)])?,
+            self.after_write_log((now, by), "course.approve", id, "")?,
+        ];
+        let results = self.db.batch(batch).await.map_err(backend)?;
+        require_written(changes(results.first()), CourseError::Conflict)
+    }
+
+    async fn ask_changes(
+        &self,
+        id: &str,
+        comment: &str,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let batch = vec![
+            self.statement(ASK_CHANGES, &[text(id), text(now), text(by)])?,
+            self.statement(
+                INSERT_COMMENT_AFTER_WRITE,
+                &[text(id), JsValue::NULL, text(by), text(comment), text(now)],
+            )?,
+            self.statement(READ_COURSE_AFTER_WRITE, &[text(by), text(id), text(now)])?,
+            self.after_write_log((now, by), "course.changes", id, "")?,
+        ];
+        let results = self.db.batch(batch).await.map_err(backend)?;
+        require_written(changes(results.first()), CourseError::Conflict)
+    }
+
+    async fn add_course_comment(
+        &self,
+        id: &str,
+        lesson_id: Option<&str>,
+        body: &str,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let batch = vec![
+            self.statement(
+                INSERT_COURSE_COMMENT,
+                &[text(id), maybe(lesson_id), text(by), text(body), text(now)],
+            )?,
+            self.statement(READ_COURSE_AFTER_WRITE, &[text(by), text(id), text(now)])?,
+            self.after_write_log((now, by), "course.comment", id, lesson_id.unwrap_or(""))?,
+        ];
+        let results = self.db.batch(batch).await.map_err(backend)?;
         require_written(changes(results.first()), CourseError::Conflict)
     }
 

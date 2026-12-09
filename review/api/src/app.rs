@@ -103,6 +103,13 @@ enum Handler {
     CourseSave,
     CourseDelete,
     CourseSearch,
+    CourseChecks,
+    CourseSubmit,
+    CourseUnsubmit,
+    CourseEdit,
+    CourseApprove,
+    CourseChanges,
+    CourseComment,
     Books,
 }
 
@@ -447,6 +454,48 @@ const ROUTES: &[Route] = &[
     },
     Route {
         method: "GET",
+        path: "/api/course/checks",
+        need: Need::Reviewer,
+        handler: Handler::CourseChecks,
+    },
+    Route {
+        method: "POST",
+        path: "/api/course/submit",
+        need: Need::Reviewer,
+        handler: Handler::CourseSubmit,
+    },
+    Route {
+        method: "POST",
+        path: "/api/course/unsubmit",
+        need: Need::Reviewer,
+        handler: Handler::CourseUnsubmit,
+    },
+    Route {
+        method: "POST",
+        path: "/api/course/edit",
+        need: Need::Reviewer,
+        handler: Handler::CourseEdit,
+    },
+    Route {
+        method: "POST",
+        path: "/api/course/approve",
+        need: Need::Reviewer,
+        handler: Handler::CourseApprove,
+    },
+    Route {
+        method: "POST",
+        path: "/api/course/changes",
+        need: Need::Reviewer,
+        handler: Handler::CourseChanges,
+    },
+    Route {
+        method: "POST",
+        path: "/api/course/comment",
+        need: Need::Reviewer,
+        handler: Handler::CourseComment,
+    },
+    Route {
+        method: "GET",
         path: "/api/books",
         need: Need::Reviewer,
         handler: Handler::Books,
@@ -615,6 +664,19 @@ pub async fn handle<S: Store + ReviewStore + CourseStore, R: Source>(
         Handler::CourseSearch => {
             course_routes::search(param(&req.query, "q"), param(&req.query, "kind"), store).await
         }
+        Handler::CourseChecks => {
+            course_routes::checks(param(&req.query, "id"), &principal, store).await
+        }
+        Handler::CourseSubmit => course_routes::submit(&req.body, &principal, store, today).await,
+        Handler::CourseUnsubmit => {
+            course_routes::unsubmit(&req.body, &principal, store, today).await
+        }
+        Handler::CourseEdit => course_routes::edit(&req.body, &principal, store, today).await,
+        Handler::CourseApprove => course_routes::approve(&req.body, &principal, store, today).await,
+        Handler::CourseChanges => {
+            course_routes::changes_asked(&req.body, &principal, store, today).await
+        }
+        Handler::CourseComment => course_routes::comment(&req.body, &principal, store, today).await,
         Handler::Books => course_routes::list_books(store).await,
     }
 }

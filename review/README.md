@@ -60,6 +60,10 @@ Both halves deploy themselves when main changes; CI never holds Cloudflare crede
   after merging: until it runs, the course routes (`/api/courses`, `/api/course*`) fail with "the database is
   unavailable" and every other page works. `GET /api/books` reads the textbooks from the grammar's stored
   `books`, which a load now keeps: until grammar is loaded again, it answers 409 "grammar isn't loaded".
+- **Course review (2026-12-09)** needs migration `0014_course_reads.sql` (`npm run migrate`), which adds the
+  `course_reads` table. Run it **before merging**: it only adds a table, the Worker running now ignores it, and
+  until it runs, approving, asking for changes and commenting on a course (`/api/course/approve`, `/changes`,
+  `/comment`) and deleting a draft answer "the database is unavailable". Submit, take back, edit, checks and every older route are unaffected.
 - **Natives (2026-11-11)** need migration `0010_native_role.sql` (`npm run migrate`), which rebuilds `users`
   with every row kept so the role can be `native`. Either order is safe; until it runs, making someone a
   native fails with "the database is unavailable". (`0009` belongs to the settings step; wrangler applies
@@ -267,7 +271,7 @@ opens a page of its own where the button toggles (press Added to take it out aga
 in the lesson and Done at the bottom. Something missing? "Suggest adding it" opens the suggest page for the
 kind you picked (words when none).
 
-Sending a course for review and approving it come with the next PR; until then a course stays a draft.
+Sending a course for review, the approval checks, approving it, asking for changes and commenting are in the Worker (`/api/course/submit`, `/unsubmit`, `/edit`, `/checks`, `/approve`, `/changes`, `/comment`); the pages for them come next.
 
 ## Queues
 
