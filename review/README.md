@@ -61,7 +61,7 @@ Both halves deploy themselves when main changes; CI never holds Cloudflare crede
   unavailable" and every other page works. `GET /api/books` reads the textbooks from the grammar's stored
   `books`, which a load now keeps: until grammar is loaded again, it answers 409 "grammar isn't loaded".
 - **Course review (2026-12-09)** needs migration `0014_course_reads.sql` (`npm run migrate`), which adds the
-  `course_reads` table. Run it **before merging**: it only adds a table, the Worker running now ignores it, and
+  `course_reads` table and `course_comments.kind` (`comment` or `changes`, the message that sent a course back). Run it **before merging**: it only adds a table, the Worker running now ignores it, and
   until it runs, approving, asking for changes and commenting on a course (`/api/course/approve`, `/changes`,
   `/comment`) and deleting a draft answer "the database is unavailable". Submit, take back, edit, checks and every older route are unaffected.
 - **Natives (2026-11-11)** need migration `0010_native_role.sql` (`npm run migrate`), which rebuilds `users`

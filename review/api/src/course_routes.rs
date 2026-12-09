@@ -666,7 +666,7 @@ pub async fn approve<S: Store + CourseStore>(
     }
     let snapshot = course_checks::approved_snapshot(&course);
     tri!(store
-        .approve_course(&body.id, &snapshot, &by.email, now)
+        .approve_course(&body.id, &snapshot, &course.updated_at, &by.email, now)
         .await
         .map_err(course_error));
     let saved = tri!(visible_course(store, &body.id, by).await);
@@ -696,7 +696,7 @@ pub async fn changes_asked<S: CourseStore>(
         return error(400, "say what needs to change");
     }
     tri!(store
-        .ask_changes(&body.id, &comment, &by.email, now)
+        .ask_changes(&body.id, &comment, &course.updated_at, &by.email, now)
         .await
         .map_err(course_error));
     // The course is the author's draft now, which the asker can't read: answer with its id and status.

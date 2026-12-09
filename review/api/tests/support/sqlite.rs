@@ -1688,13 +1688,17 @@ impl CourseStore for SqliteStore {
         &self,
         id: &str,
         snapshot: &Value,
+        version: &str,
         by: &str,
         now: &str,
     ) -> Result<(), CourseError> {
         let mut conn = self.conn.borrow_mut();
         let tx = conn.transaction().map_err(backend)?;
         let n = tx
-            .execute(APPROVE_COURSE, params![id, snapshot.to_string(), by, now])
+            .execute(
+                APPROVE_COURSE,
+                params![id, snapshot.to_string(), by, now, version],
+            )
             .map_err(backend)?;
         require_written(n, CourseError::Conflict)?;
         tx.execute(READ_COURSE_AFTER_WRITE, params![by, id, now])
@@ -1712,20 +1716,18 @@ impl CourseStore for SqliteStore {
         &self,
         id: &str,
         comment: &str,
+        version: &str,
         by: &str,
         now: &str,
     ) -> Result<(), CourseError> {
         let mut conn = self.conn.borrow_mut();
         let tx = conn.transaction().map_err(backend)?;
         let n = tx
-            .execute(ASK_CHANGES, params![id, now, by])
+            .execute(ASK_CHANGES, params![id, now, by, version])
             .map_err(backend)?;
         require_written(n, CourseError::Conflict)?;
-        tx.execute(
-            INSERT_COMMENT_AFTER_WRITE,
-            params![id, None::<String>, by, comment, now],
-        )
-        .map_err(backend)?;
+        tx.execute(INSERT_COMMENT_AFTER_WRITE, params![id, by, comment, now])
+            .map_err(backend)?;
         tx.execute(READ_COURSE_AFTER_WRITE, params![by, id, now])
             .map_err(backend)?;
         tx.execute(

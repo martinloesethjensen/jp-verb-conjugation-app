@@ -1729,13 +1729,20 @@ impl CourseStore for D1Store {
         &self,
         id: &str,
         snapshot: &Value,
+        version: &str,
         by: &str,
         now: &str,
     ) -> Result<(), CourseError> {
         let batch = vec![
             self.statement(
                 APPROVE_COURSE,
-                &[text(id), text(&snapshot.to_string()), text(by), text(now)],
+                &[
+                    text(id),
+                    text(&snapshot.to_string()),
+                    text(by),
+                    text(now),
+                    text(version),
+                ],
             )?,
             self.statement(READ_COURSE_AFTER_WRITE, &[text(by), text(id), text(now)])?,
             self.after_write_log((now, by), "course.approve", id, "")?,
@@ -1748,14 +1755,15 @@ impl CourseStore for D1Store {
         &self,
         id: &str,
         comment: &str,
+        version: &str,
         by: &str,
         now: &str,
     ) -> Result<(), CourseError> {
         let batch = vec![
-            self.statement(ASK_CHANGES, &[text(id), text(now), text(by)])?,
+            self.statement(ASK_CHANGES, &[text(id), text(now), text(by), text(version)])?,
             self.statement(
                 INSERT_COMMENT_AFTER_WRITE,
-                &[text(id), JsValue::NULL, text(by), text(comment), text(now)],
+                &[text(id), text(by), text(comment), text(now)],
             )?,
             self.statement(READ_COURSE_AFTER_WRITE, &[text(by), text(id), text(now)])?,
             self.after_write_log((now, by), "course.changes", id, "")?,

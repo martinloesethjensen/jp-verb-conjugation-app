@@ -702,10 +702,10 @@ async fn a_lost_race_writes_nothing() {
     s.execute(&format!(
         "UPDATE courses SET status = 'draft' WHERE id = '{id}'"
     ));
-    let e = s.ask_changes(&id, "late", KEIKO, T1).await.unwrap_err();
+    let e = s.ask_changes(&id, "late", T0, KEIKO, T1).await.unwrap_err();
     assert_eq!(e, review_api::course_store::CourseError::Conflict);
     let e = s
-        .approve_course(&id, &json!({}), KEIKO, T1)
+        .approve_course(&id, &json!({}), T0, KEIKO, T1)
         .await
         .unwrap_err();
     assert_eq!(e, review_api::course_store::CourseError::Conflict);
@@ -768,4 +768,61 @@ async fn a_draft_taken_back_from_review_can_be_deleted_with_its_comments_and_rea
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(count(&s, "SELECT COUNT(*) FROM course_comments"), 0);
     assert_eq!(count(&s, "SELECT COUNT(*) FROM course_reads"), 0);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn comments_carry_their_kind() {
+    let s = seeded().await;
+    let id = in_review(&s, AIKO).await;
+    post(
+        &s,
+        "/api/course/comment",
+        json!({"id": id, "body": "Hi"}),
+        BEN,
+    )
+    .await;
+    let r = post(
+        &s,
+        "/api/course/changes",
+        json!({"id": id, "comment": "Fix it"}),
+        KEIKO,
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let c = course(&s, &id, AIKO).await;
+    assert_eq!(c["comments"][0]["kind"], "comment");
+    assert_eq!(c["comments"][1]["kind"], "changes");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_decision_on_a_stale_version_writes_nothing() {
+    use review_api::course_store::{CourseError, CourseStore};
+    let s = seeded().await;
+    let id = in_review(&s, AIKO).await;
+    let version = course(&s, &id, KEIKO).await["updated_at"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // The author takes it back, edits and resubmits after the reviewer's read.
+    s.execute(&format!(
+        "UPDATE courses SET updated_at = '2026-11-07T00:00:00Z' WHERE id = '{id}'"
+    ));
+    let e = s
+        .approve_course(&id, &json!({}), &version, KEIKO, T1)
+        .await
+        .unwrap_err();
+    assert_eq!(e, CourseError::Conflict);
+    let e = s
+        .ask_changes(&id, "old", &version, KEIKO, T1)
+        .await
+        .unwrap_err();
+    assert_eq!(e, CourseError::Conflict);
+    assert_eq!(status_of(&s, &id), "in_review");
+    assert_eq!(count(&s, "SELECT COUNT(*) FROM course_comments"), 0);
+    assert_eq!(count(&s, "SELECT COUNT(*) FROM course_reads"), 0);
+    // The current version goes through.
+    s.approve_course(&id, &json!({}), "2026-11-07T00:00:00Z", KEIKO, T1)
+        .await
+        .unwrap();
+    assert_eq!(status_of(&s, &id), "approved");
 }
