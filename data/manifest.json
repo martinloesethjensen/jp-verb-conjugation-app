@@ -2,12 +2,12 @@
   "version": "1.20.0",
   "sha256": "c67fe25469e381c7a96a3962647d6fc5882978bb25cdd7e7df59e5fc5a9ba80b",
   "grammar": {
-    "version": "1.27.0",
-    "sha256": "1450e004eb71ad440d2be20886ff35d14bd4476a8594b78d359a4c634661a50f"
+    "version": "1.31.0",
+    "sha256": "97e38782a9791326c628fba75612914c1d9eeed4207fa6399181b306559b6b39"
   },
   "furigana": {
-    "version": "1.34.0",
-    "sha256": "c8de2374d9e207471d17543ed3d057040cfbcf127f5e307d4a8ae94ea7011632"
+    "version": "1.35.0",
+    "sha256": "c7416772c0b03758d84b5e6ed5b7e48ece83c0fa1f57b0a364b3abec98e8d00e"
   },
   "words": {
     "version": "1.0.0",
@@ -18,8 +18,8 @@
     "sha256": "5ddfcf6023eaf68d35604d57658bf6be1d91351e8ce5723dc7499c70797e66e0"
   },
   "forms": {
-    "version": "1.0.0",
-    "sha256": "83c2f324b779b24c96ac68b064807f8cca8685ac56e4f03b6f1acc4efe40134e"
+    "version": "1.1.0",
+    "sha256": "3914a4f4b3a01bb8152126d34b68ea49f624bcafb8f6fb2162412d26e531338b"
   },
   "kanji": {
     "version": "1.0.0",
