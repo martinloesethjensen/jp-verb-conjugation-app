@@ -1636,7 +1636,7 @@
         {
           "id": "pg38g5",
           "heading": "Two or more reasons",
-          "explanation": "Put し after each reason, then say the result. Where から gives one reason, し lines several up side by side. し usually follows the short form.",
+          "explanation": "Put し after each reason, then say the result. し lines reasons up side by side, and often hints there are more. し usually follows the short form.",
           "examples": [
             { "id": "mckgs6", "jp": "この部屋は広いし、駅から近いし、とても便利です。", "en": "This room is big and close to the station, so it's very convenient." },
             { "id": "xr4efh", "jp": "今日は雨だし、寒いし、うちにいます。", "en": "It's raining and it's cold, so I'm staying home today." },
@@ -1649,7 +1649,7 @@
           "explanation": "With just one し clause, you hint that this is one reason among others. も often joins in: お金もないし.",
           "examples": [
             { "id": "6rqyrc", "jp": "明日はテストがあるし、今日は早く寝ます。", "en": "I have a test tomorrow, for one thing, so I'll go to bed early today." },
-            { "id": "nqccfy", "jp": "時間もないし、タクシーで行きましょう。", "en": "We don't have much time either, so let's take a taxi." }
+            { "id": "nqccfy", "jp": "時間もないし、タクシーで行きましょう。", "en": "Besides, we're short on time, so let's take a taxi." }
           ]
         },
         {
@@ -1725,7 +1725,7 @@
           "wrong": "好きし",
           "examples": [
             { "id": "dv3v84", "jp": "料理が好きだし、毎日自分で作ります。", "en": "I like cooking, so I make my own meals every day." },
-            { "id": "596b5v", "jp": "兄はまだ学生だし、お金がありません。", "en": "My older brother is still a student, and he doesn't have money." }
+            { "id": "596b5v", "jp": "兄はまだ学生だし、お金がありません。", "en": "My older brother is still a student, so he doesn't have much money." }
           ]
         }
       ],
@@ -1735,7 +1735,7 @@
       "id": "nara",
       "title": "〜なら",
       "summary": "Noun + なら says that something holds for that one thing, as against the others: 魚なら食べます, \"Fish, I do eat\".",
-      "keywords": ["if it's", "as for", "if you mean", "contrast", "only"],
+      "keywords": ["if it's", "as for", "if you mean", "contrast"],
       "jlpt": "N4",
       "taught_in": [
         { "book": "genki-2", "lesson": 13, "reviewed": false }
@@ -1756,7 +1756,7 @@
           "explanation": "X なら narrows a bigger question down to the part that is true. The answer is \"yes, but only for X\".",
           "examples": [
             { "id": "kzh4t8", "jp": "長い文は無理ですが、簡単な文なら読めます。", "en": "Long sentences are too much for me, but simple ones I can read." },
-            { "id": "96z72e", "jp": "週末なら時間があります。", "en": "On the weekend, I have time." }
+            { "id": "96z72e", "jp": "週末なら時間があります。", "en": "If it's the weekend, I have time." }
           ]
         },
         {
@@ -1774,7 +1774,7 @@
           "word_class": "noun",
           "pattern": "noun + なら",
           "example": "魚 → 魚なら / 週末 → 週末なら",
-          "note": "に, で and から may stay before なら (大阪になら, 電車でなら). は, が and を never do: なら takes their place."
+          "note": "Particles such as に, で, と and から may stay before なら (友だちとなら, 電車でなら). は, が and を never do: なら takes their place."
         }
       ],
       "conjugations": [
@@ -1785,11 +1785,11 @@
         {
           "id": "piedbc",
           "heading": "No は, が or を before なら",
-          "explanation": "なら takes the place of は, が and を, so drop them: 魚なら食べます, not 魚をなら. に, で and から can stay. なら after a verb (\"if\") comes in a later lesson.",
+          "explanation": "なら takes the place of は, が and を, so drop them: 魚なら食べます, not 魚をなら. Particles such as に, で, と and から can stay. なら after a verb (\"if\") comes in a later lesson.",
           "wrong": "魚をなら",
           "examples": [
             { "id": "3pxqkb", "jp": "魚なら食べます。", "en": "Fish, I do eat." },
-            { "id": "ttk74n", "jp": "大阪になら行ったことがあります。", "en": "Osaka I have been to." }
+            { "id": "ttk74n", "jp": "友だちとなら行きます。", "en": "With friends, I'll go." }
           ]
         }
       ],
