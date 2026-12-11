@@ -1621,7 +1621,179 @@
           ]
         }
       ],
-      "related": ["particle-kara-made"]
+      "related": ["particle-kara-made", "shi"]
+    },
+    {
+      "id": "shi",
+      "title": "〜し",
+      "summary": "し lists reasons: \"…, and what's more, …\". It follows short forms, and a single し clause hints that there are other reasons too.",
+      "keywords": ["and what's more", "reasons", "for one thing", "besides", "not only"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "pg38g5",
+          "heading": "Two or more reasons",
+          "explanation": "Put し after each reason, then say the result. し lines reasons up side by side, and often hints there are more. し usually follows the short form.",
+          "examples": [
+            { "id": "mckgs6", "jp": "この部屋は広いし、駅から近いし、とても便利です。", "en": "This room is big and close to the station, so it's very convenient." },
+            { "id": "xr4efh", "jp": "今日は雨だし、寒いし、うちにいます。", "en": "It's raining and it's cold, so I'm staying home today." },
+            { "id": "ackjnd", "jp": "あの店は安いし、おいしいし、よく行きます。", "en": "That place is cheap and good, so I go there a lot." }
+          ]
+        },
+        {
+          "id": "hirgc7",
+          "heading": "One し: there is more",
+          "explanation": "With just one し clause, you hint that this is one reason among others. も often joins in: お金もないし.",
+          "examples": [
+            { "id": "6rqyrc", "jp": "明日はテストがあるし、今日は早く寝ます。", "en": "I have a test tomorrow, for one thing, so I'll go to bed early today." },
+            { "id": "nqccfy", "jp": "時間もないし、タクシーで行きましょう。", "en": "Besides, we're short on time, so let's take a taxi." }
+          ]
+        },
+        {
+          "id": "3mmxk8",
+          "heading": "Reasons after the fact",
+          "explanation": "The し clauses can also come in the next sentence, giving reasons for what you have just said. The sentence then ends in し.",
+          "examples": [
+            { "id": "9tanzr", "jp": "田中さんはいい人です。やさしいし、おもしろいし。", "en": "Mr. Tanaka is a good person. He's kind, and he's fun." },
+            { "id": "y4bvu4", "jp": "このアパートにします。広いし、安いし。", "en": "I'll take this apartment. It's big, and it's cheap." }
+          ]
+        },
+        {
+          "id": "4g3yv2",
+          "heading": "In very polite speech",
+          "explanation": "In very polite speech, し can follow the long forms too: ですし, ますし.",
+          "examples": [
+            { "id": "ikx8bh", "jp": "駅も近いですし、このホテルはとても便利ですよ。", "en": "The station is close too, so this hotel is very convenient." },
+            { "id": "4whx2j", "jp": "雨も降っていますし、今日は早めに帰ります。", "en": "It's raining as well, so I'll head home early today." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し",
+          "example": "行く → 行くし / 行かなかった → 行かなかったし"
+        },
+        {
+          "word_class": "i-adjective",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し",
+          "example": "高い → 高いし / 高くない → 高くないし",
+          "note": "No だ after an い-adjective: 高いし, never 高いだし."
+        },
+        {
+          "word_class": "na-adjective",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し (だ stays in the present)",
+          "example": "好きだ → 好きだし / 好きじゃなかった → 好きじゃなかったし",
+          "note": "The present keeps だ: 好きだし, never 好きし."
+        },
+        {
+          "word_class": "noun",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し (だ stays in the present)",
+          "example": "学生だ → 学生だし / 学生だった → 学生だったし",
+          "note": "The present keeps だ: 学生だし, never 学生し."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜し", "register": "casual", "note": "After short forms: 行くし, 高いし, 好きだし, 学生だし." },
+        { "form": "〜ですし / 〜ますし", "register": "polite", "note": "Very polite speech: 好きですし, 行きますし." }
+      ],
+      "pitfalls": [
+        {
+          "id": "vwwx6h",
+          "heading": "No だ after い-adjectives",
+          "explanation": "い-adjectives join し directly: おもしろいし. だ is only for な-adjectives and nouns.",
+          "wrong": "おもしろいだし",
+          "examples": [
+            { "id": "bvunr8", "jp": "この映画はおもしろいし、短いし、おすすめです。", "en": "This movie is interesting and short, so I recommend it." }
+          ]
+        },
+        {
+          "id": "jbz2xp",
+          "heading": "な-adjectives and nouns need だ",
+          "explanation": "In the present, な-adjectives and nouns keep だ before し: 好きだし, 学生だし. Leaving it out is wrong.",
+          "wrong": "好きし",
+          "examples": [
+            { "id": "dv3v84", "jp": "料理が好きだし、毎日自分で作ります。", "en": "I like cooking, so I make my own meals every day." },
+            { "id": "596b5v", "jp": "兄はまだ学生だし、お金がありません。", "en": "My older brother is still a student, so he doesn't have much money." }
+          ]
+        }
+      ],
+      "related": ["node"]
+    },
+    {
+      "id": "nara",
+      "title": "〜なら",
+      "summary": "Noun + なら says that something holds for that one thing, as against the others: 魚なら食べます, \"Fish, I do eat\".",
+      "keywords": ["if it's", "as for", "if you mean", "contrast"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "npahc7",
+          "heading": "Contrast: not that, but this",
+          "explanation": "Someone asks about one thing, and you answer about another: X なら says something positive about X, in contrast with what they asked about.",
+          "examples": [
+            { "id": "dm2nye", "jp": "肉は食べませんが、魚なら食べます。", "en": "I don't eat meat, but fish I do eat." },
+            { "id": "s74agu", "jp": "テニスはできませんが、水泳ならできます。", "en": "I can't play tennis, but swimming I can do." }
+          ]
+        },
+        {
+          "id": "3spfyx",
+          "heading": "Limitation: a smaller part",
+          "explanation": "X なら narrows a bigger question down to the part that is true. The answer is \"yes, but only for X\".",
+          "examples": [
+            { "id": "kzh4t8", "jp": "長い文は無理ですが、簡単な文なら読めます。", "en": "Long sentences are too much for me, but simple ones I can read." },
+            { "id": "96z72e", "jp": "週末なら時間があります。", "en": "If it's the weekend, I have time." }
+          ]
+        },
+        {
+          "id": "44p9df",
+          "heading": "Recommending",
+          "explanation": "X なら Y がいい means \"if it's X you're after, Y is good\". The X usually comes from what the other person just said.",
+          "examples": [
+            { "id": "v8g4be", "jp": "日本料理なら、駅の前の店がいいですよ。", "en": "If it's Japanese food you want, the place in front of the station is good." },
+            { "id": "ywr656", "jp": "安いホテルなら、この辺にたくさんありますよ。", "en": "If you want a cheap hotel, there are lots around here." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + なら",
+          "example": "魚 → 魚なら / 週末 → 週末なら",
+          "note": "Particles such as に, で, と and から may stay before なら (友だちとなら, 電車でなら). は, が and を never do: なら takes their place."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜なら", "register": "casual", "note": "Does not change." },
+        { "form": "〜なら", "register": "polite", "note": "The same in polite speech; the politeness comes at the end of the sentence." }
+      ],
+      "pitfalls": [
+        {
+          "id": "piedbc",
+          "heading": "No は, が or を before なら",
+          "explanation": "なら takes the place of は, が and を, so drop them: 魚なら食べます, not 魚をなら. Particles such as に, で, と and から can stay. なら after a verb (\"if\") comes in a later lesson.",
+          "wrong": "魚をなら",
+          "examples": [
+            { "id": "3pxqkb", "jp": "魚なら食べます。", "en": "Fish, I do eat." },
+            { "id": "ttk74n", "jp": "友だちとなら行きます。", "en": "With friends, I'll go." }
+          ]
+        }
+      ],
+      "related": ["particle-wa-ga"]
     },
     {
       "id": "hou-ga-ii",
@@ -3669,7 +3841,7 @@
           "explanation": "As a particle, は is pronounced わ but always written は: こんにちは, 私は. In other words it is read は: はな (flower)."
         }
       ],
-      "related": ["particle-wo", "particle-ni-de", "particle-to-mo"]
+      "related": ["particle-wo", "particle-ni-de", "particle-to-mo", "nara"]
     },
     {
       "id": "particle-wo",
