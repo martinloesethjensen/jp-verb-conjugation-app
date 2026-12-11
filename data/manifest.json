@@ -2,8 +2,8 @@
   "version": "1.20.0",
   "sha256": "c67fe25469e381c7a96a3962647d6fc5882978bb25cdd7e7df59e5fc5a9ba80b",
   "grammar": {
-    "version": "1.34.0",
-    "sha256": "359f9a45228043a78219444ec36cad5248549113498d8eb84fc824ef88746d02"
+    "version": "1.35.0",
+    "sha256": "cd6cfa5d973c5260ce891df7298f6f8402ea9626329e61192705bf82cc4d85dc"
   },
   "furigana": {
     "version": "1.37.0",

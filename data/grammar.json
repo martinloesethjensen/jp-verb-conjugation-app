@@ -3503,7 +3503,90 @@
           ]
         }
       ],
-      "related": ["potential"]
+      "related": ["potential", "adverb-ku-ni"]
+    },
+    {
+      "id": "adverb-ku-ni",
+      "title": "〜く・〜に (adjectives as adverbs)",
+      "summary": "An adjective can say how something is done: drop い and add く (楽しく), or add に to a な-adjective (静かに).",
+      "keywords": ["adverb", "-ly", "how", "in a way", "well"],
+      "jlpt": "N5",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "n9ffqm",
+          "heading": "い-adjectives: drop い, add く",
+          "explanation": "Drop the final い and add く, and the adjective tells how an action is done.",
+          "examples": [
+            { "id": "zpvrbx", "jp": "明日は早く起きます。", "en": "I'm getting up early tomorrow." },
+            { "id": "dzjiyx", "jp": "子供たちは公園で楽しく遊んでいます。", "en": "The children are having fun playing in the park." },
+            { "id": "z7c73b", "jp": "もう少し大きく書いてください。", "en": "Please write a little bigger." }
+          ]
+        },
+        {
+          "id": "a9bsc2",
+          "heading": "な-adjectives: add に",
+          "explanation": "Add に to a な-adjective.",
+          "examples": [
+            { "id": "bvc2m4", "jp": "姉はピアノを上手に弾きます。", "en": "My older sister plays the piano well." },
+            { "id": "u9nysx", "jp": "図書館では静かに話してください。", "en": "Please talk quietly in the library." }
+          ]
+        },
+        {
+          "id": "5jbzh6",
+          "heading": "The shape you know from なる",
+          "explanation": "These are the same forms as in くなる and になる: 上手になる (become good) and 上手に話す (speak well). With なる, the adjective says what something becomes; with another verb, it says how that action is done.",
+          "examples": [
+            { "id": "gdbuu3", "jp": "日本語が上手になりました。今は上手に話せます。", "en": "My Japanese has improved. Now I can speak it well." },
+            { "id": "xaz8sc", "jp": "教室が静かになりました。みんな静かに本を読んでいます。", "en": "The classroom has gone quiet. Everyone is reading quietly." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "i-adjective",
+          "slots": ["stem"],
+          "then": "く",
+          "pattern": "drop い + く",
+          "example": "楽しい → 楽しく / 早い → 早く / いい → よく",
+          "note": "いい becomes よく."
+        },
+        {
+          "word_class": "na-adjective",
+          "slots": ["stem"],
+          "then": "に",
+          "pattern": "+ に",
+          "example": "上手 → 上手に / 静か → 静かに"
+        }
+      ],
+      "conjugations": [
+        { "form": "〜く", "register": "casual", "note": "い-adjectives. The same in polite speech." },
+        { "form": "〜に", "register": "casual", "note": "な-adjectives. The same in polite speech." }
+      ],
+      "pitfalls": [
+        {
+          "id": "26zj53",
+          "heading": "いい becomes よく",
+          "explanation": "いい takes its other forms from よい, so the adverb is よく. よく means \"well\", and also \"often\".",
+          "wrong": "いく",
+          "examples": [
+            { "id": "4zasnr", "jp": "先生の話をよく聞いてください。", "en": "Please listen carefully to what the teacher says." },
+            { "id": "zkni4h", "jp": "兄はよくテニスをします。", "en": "My older brother often plays tennis." }
+          ]
+        },
+        {
+          "id": "7ycvpc",
+          "heading": "きれい is a な-adjective",
+          "explanation": "きれい ends in い, but it is a な-adjective (きれいな花), so it takes に: きれいに. If a word takes な before a noun, its adverb ends in に.",
+          "wrong": "きれく",
+          "examples": [
+            { "id": "9c2ezy", "jp": "名前をきれいに書いてください。", "en": "Please write your name neatly." }
+          ]
+        }
+      ],
+      "related": ["naru"]
     },
     {
       "id": "to-omou",

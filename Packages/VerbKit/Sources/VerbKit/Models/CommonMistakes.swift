@@ -84,6 +84,7 @@ public enum CommonMistakes {
         "masen-ka#0": .joining, "masen-ka#1": .meaningAndRegister,
         "ni-iku#0": .joining, "ni-iku#1": .meaningAndRegister,
         "naru#0": .joining, "naru#1": .lookAlike, "naru#2": .joining,
+        "adverb-ku-ni#0": .joining, "adverb-ku-ni#1": .joining,
         "to-omou#0": .joining, "to-omou#1": .joining, "to-omou#2": .meaningAndRegister,
         "relative-clauses#0": .joining, "relative-clauses#1": .joining, "relative-clauses#2": .joining,
         "particle-wa-ga#0": .lookAlike, "particle-wa-ga#1": .joining, "particle-wa-ga#2": .lookAlike,
