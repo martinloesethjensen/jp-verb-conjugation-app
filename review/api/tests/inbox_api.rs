@@ -887,3 +887,64 @@ async fn an_accept_that_cannot_read_the_target_changes_nothing() {
         .unwrap();
     assert_eq!(status, "open");
 }
+
+// --- Courses waiting (step 7, PR 7C) -----------------------------------------------------------------
+
+async fn waiting(s: &SqliteStore, who: &str) -> Vec<Value> {
+    let r = get(s, "/api/inbox", who).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    r.body["courses_waiting"].as_array().unwrap().clone()
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn courses_waiting_listed_for_teachers_and_owner() {
+    let s = seeded().await;
+    let id = course_in_review(&s, AIKO).await;
+    let draft = post(
+        &s,
+        "/api/course/create",
+        json!({"start": "scratch", "title": "Draft"}),
+        AIKO,
+    )
+    .await;
+    assert_eq!(draft.status, 201);
+    for who in [KEIKO, MARTIN] {
+        let list = waiting(&s, who).await;
+        assert_eq!(list.len(), 1, "{who}: {list:?}");
+        assert_eq!(list[0]["id"], json!(id));
+        assert_eq!(list[0]["title"], "Food");
+        assert_eq!(list[0]["author_name"], "Aiko");
+        assert_eq!(list[0]["status"], "in_review");
+        assert!(!list[0].to_string().contains("@example.com"));
+    }
+    // Once approved it leaves the list.
+    let r = post(&s, "/api/course/approve", json!({"id": id}), KEIKO).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert!(waiting(&s, KEIKO).await.is_empty());
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn not_for_natives_or_reviewers() {
+    let s = seeded().await;
+    s.execute(&format!(
+        "INSERT INTO users (email, display_name, role, active, created_at) \
+         VALUES ('nao@example.com', 'Nao', 'native', 1, '{T0}')"
+    ));
+    course_in_review(&s, AIKO).await;
+    assert!(waiting(&s, "nao@example.com").await.is_empty());
+    // Reviewers have no inbox at all.
+    assert_eq!(get(&s, "/api/inbox", BEN).await.status, 403);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn own_course_not_in_my_waiting_list() {
+    let s = seeded().await;
+    let mine = course_in_review(&s, KEIKO).await;
+    let theirs = course_in_review(&s, AIKO).await;
+    let list = waiting(&s, KEIKO).await;
+    assert_eq!(list.len(), 1, "{list:?}");
+    assert_eq!(list[0]["id"], json!(theirs));
+    let list = waiting(&s, MARTIN).await;
+    assert_eq!(list.len(), 2, "the owner did not write either: {list:?}");
+    assert!(list.iter().any(|c| c["id"] == json!(mine)));
+}

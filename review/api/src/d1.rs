@@ -942,6 +942,27 @@ impl ReviewStore for D1Store {
         Ok(())
     }
 
+    async fn mark_courses_read(
+        &self,
+        user: &str,
+        ids: &[String],
+        now: &str,
+    ) -> Result<(), StoreError> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        let ids = serde_json::to_string(ids).map_err(|e| StoreError::Backend(e.to_string()))?;
+        let statement =
+            self.statement(UPSERT_COURSE_READS, &[text(user), text(&ids), text(now)])?;
+        self.db.batch(vec![statement]).await.map_err(backend)?;
+        Ok(())
+    }
+
+    async fn unread_courses(&self, viewer: &str) -> Result<Vec<String>, StoreError> {
+        let rows: Vec<TextIdRow> = self.rows(SELECT_UNREAD_COURSES, &[text(viewer)]).await?;
+        Ok(rows.into_iter().map(|r| r.id).collect())
+    }
+
     async fn replies(&self, viewer: &str, limit: u32) -> Result<(Vec<Reply>, u32), StoreError> {
         let rows: Vec<ReplyRow> = self
             .rows(SELECT_REPLIES, &[text(viewer), number(i64::from(limit))])

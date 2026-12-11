@@ -3,6 +3,7 @@
 
 use crate::app::{error, parse, ApiResponse};
 use crate::auth::Principal;
+use crate::course_store::CourseStore;
 use crate::data::DataFile;
 use crate::items::Kind;
 use crate::proposal::{build_change, check_furigana, MAX_TEXT};
@@ -690,7 +691,9 @@ async fn target_json<S: Store>(
     })
 }
 
-pub async fn inbox<S: Store + ReviewStore>(
+/// The inbox: open (or waiting, accepted, declined) suggestions, and `courses_waiting`: other people's courses
+/// in review, for teachers and the owner who may approve them; natives get an empty list (never absent).
+pub async fn inbox<S: Store + ReviewStore + CourseStore>(
     status: Option<String>,
     by: &Principal,
     store: &S,
@@ -739,7 +742,21 @@ pub async fn inbox<S: Store + ReviewStore>(
         value["opinion"] = json!(opinion_of(&s));
         out.push(value);
     }
-    ok(200, json!({ "suggestions": out }))
+    let courses_waiting = if by.role.decides_all() {
+        let all = tri!(store
+            .courses(&by.email)
+            .await
+            .map_err(|_| error(500, "the database is unavailable")));
+        all.into_iter()
+            .filter(|c| c.status == "in_review" && !c.mine)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    ok(
+        200,
+        json!({ "suggestions": out, "courses_waiting": courses_waiting }),
+    )
 }
 
 /// The warning for accepting the removal of a whole verb or word, which app data points at.

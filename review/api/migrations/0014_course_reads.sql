@@ -11,3 +11,4 @@ CREATE TABLE course_reads (
 
 -- A comment is either an ordinary comment or the "changes asked" message that sent a course back to a draft.
 ALTER TABLE course_comments ADD COLUMN kind TEXT NOT NULL DEFAULT 'comment' CHECK (kind IN ('comment', 'changes'));
+CREATE INDEX course_comments_by_author ON course_comments (author);

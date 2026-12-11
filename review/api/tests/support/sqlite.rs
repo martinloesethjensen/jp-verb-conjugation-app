@@ -876,6 +876,26 @@ impl ReviewStore for SqliteStore {
         Ok(())
     }
 
+    async fn mark_courses_read(
+        &self,
+        user: &str,
+        ids: &[String],
+        now: &str,
+    ) -> Result<(), StoreError> {
+        let ids = serde_json::to_string(ids).map_err(|e| StoreError::Backend(e.to_string()))?;
+        self.conn
+            .borrow()
+            .execute(UPSERT_COURSE_READS, params![user, ids, now])
+            .map_err(backend)?;
+        Ok(())
+    }
+
+    async fn unread_courses(&self, viewer: &str) -> Result<Vec<String>, StoreError> {
+        let conn = self.conn.borrow();
+        let rows: Vec<TextIdRow> = query(&conn, SELECT_UNREAD_COURSES, params![viewer])?;
+        Ok(rows.into_iter().map(|r| r.id).collect())
+    }
+
     async fn replies(&self, viewer: &str, limit: u32) -> Result<(Vec<Reply>, u32), StoreError> {
         let conn = self.conn.borrow();
         let rows: Vec<ReplyRow> = query(&conn, SELECT_REPLIES, params![viewer, limit])?;

@@ -98,3 +98,14 @@ async fn settings_are_per_person() {
     assert_eq!(ben["shortcuts_on"], true);
     assert_eq!(ben["tips_dismissed"], json!([]));
 }
+
+#[tokio::test(flavor = "current_thread")]
+async fn courses_tip_dismisses() {
+    let s = seeded().await;
+    let r = change(&s, AIKO, json!({"dismiss_tip": "courses"})).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        settings(&s, AIKO).await["tips_dismissed"],
+        json!(["courses"])
+    );
+}

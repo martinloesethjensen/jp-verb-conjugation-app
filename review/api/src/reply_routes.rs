@@ -26,6 +26,8 @@ struct ReadBody {
     #[serde(default)]
     ids: Option<Vec<i64>>,
     #[serde(default)]
+    courses: Option<Vec<String>>,
+    #[serde(default)]
     all: bool,
 }
 
@@ -36,15 +38,31 @@ pub async fn read<S: ReviewStore>(
     now: &str,
 ) -> ApiResponse {
     let body: ReadBody = tri!(parse(body));
-    let ids = match (body.ids, body.all) {
-        (None, true) => tri!(store.unread_threads(&by.email).await.map_err(unavailable)),
-        (Some(ids), false) if (1..=MAX_READ_IDS).contains(&ids.len()) => ids,
-        _ => return error(400, "send ids (1 to 200 suggestions) or all"),
+    let (ids, courses) = match (body.ids, body.courses, body.all) {
+        (None, None, true) => (
+            tri!(store.unread_threads(&by.email).await.map_err(unavailable)),
+            tri!(store.unread_courses(&by.email).await.map_err(unavailable)),
+        ),
+        (ids, courses, false) => {
+            let (ids, courses) = (ids.unwrap_or_default(), courses.unwrap_or_default());
+            let fine = |n: usize| n <= MAX_READ_IDS;
+            if ids.len() + courses.len() == 0 || !fine(ids.len()) || !fine(courses.len()) {
+                return error(400, READ_NEEDS);
+            }
+            (ids, courses)
+        }
+        _ => return error(400, READ_NEEDS),
     };
     tri!(store
         .mark_read(&by.email, &ids, now)
         .await
         .map_err(unavailable));
+    tri!(store
+        .mark_courses_read(&by.email, &courses, now)
+        .await
+        .map_err(unavailable));
     let unread = tri!(store.unread_count(&by.email).await.map_err(unavailable));
     ok(200, json!({ "unread": unread }))
 }
+
+const READ_NEEDS: &str = "send ids (suggestions) or courses (up to 200 each), or all";
