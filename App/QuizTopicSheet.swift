@@ -164,7 +164,10 @@ struct QuizTopicSheet: View {
                         enabled: verbPairQuestions > 0
                     )
                 } footer: {
-                    Text("Connections: join verbs, adjectives and nouns to grammar patterns, しずか + ので. Spot the mistake: find the wrong form among correct ones. Particles: fill in the particle, 電車＿乗る. Verb pairs: pick the half that fits, ドアが＿ → 開く.")
+                    // JapaneseText: the examples' kanji (電車, 乗る, 開く) get furigana like everywhere else.
+                    JapaneseText("Connections: join verbs, adjectives and nouns to grammar patterns, しずか + ので. Spot the mistake: find the wrong form among correct ones. Particles: fill in the particle, 電車＿乗る. Verb pairs: pick the half that fits, ドアが＿ → 開く.")
+                        .font(.footnote)
+                        .foregroundStyle(palette.muted)
                 }
                 .paperRow()
                 Section {

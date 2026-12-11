@@ -15,6 +15,7 @@ struct GrammarDetailView: View {
     @Environment(QuizHistoryStore.self) private var quizHistory
     @AppStorage("quizQuestionCount", store: .appGroup) private var quizQuestionCount = 10
     @State private var connectionQuestions: [ConnectionQuestion]?
+    @State private var particleQuestions: [ParticleQuestion]?
 
     @Environment(CourseStore.self) private var courseStore
     @Environment(CountersStore.self) private var countersStore
@@ -70,8 +71,8 @@ struct GrammarDetailView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                LessonHeader(point: point, lesson: lessonTag, onPractise: point.hasConnections ? practise : nil)
-                if !point.attachment.isEmpty {
+                LessonHeader(point: point, lesson: lessonTag, onPractise: practiseAction)
+                if !point.attachment.isEmpty && !point.formulaRepeatsAttachment {
                     AttachmentSection(rules: point.attachment, patterns: GrammarHighlight.patterns(of: point))
                 }
                 LessonUsages(point: point)
@@ -91,11 +92,24 @@ struct GrammarDetailView: View {
                                    onDone: { self.connectionQuestions = nil })
             }
         }
+        .fullScreenCover(isPresented: particleBinding) {
+            if let particleQuestions {
+                ParticleQuizView(questions: particleQuestions, recorder: { quizHistory.record($0) },
+                                 onDone: { self.particleQuestions = nil })
+            }
+        }
         #else
         .sheet(isPresented: connectionBinding) {
             if let connectionQuestions {
                 ConnectionQuizView(questions: connectionQuestions, recorder: { quizHistory.record($0) },
                                    onDone: { self.connectionQuestions = nil })
+                    .frame(minWidth: 560, minHeight: 640)
+            }
+        }
+        .sheet(isPresented: particleBinding) {
+            if let particleQuestions {
+                ParticleQuizView(questions: particleQuestions, recorder: { quizHistory.record($0) },
+                                 onDone: { self.particleQuestions = nil })
                     .frame(minWidth: 560, minHeight: 640)
             }
         }
@@ -137,6 +151,33 @@ struct GrammarDetailView: View {
 
     // MARK: Practise
 
+    /// Practise this pattern: the connection quiz for a lesson with verb or adjective rules, the
+    /// particle quiz on its own sentences for a particle lesson, else nothing.
+    private var practiseAction: (() -> Void)? {
+        if point.hasConnections { return practise }
+        if point.topic == .particles && !lessonParticleQuestions(count: 1).isEmpty { return practiseParticles }
+        return nil
+    }
+
+    /// The particle quiz over this lesson's marked blanks. Links still go to the particle lesson
+    /// that teaches each particle.
+    private func lessonParticleQuestions(count: Int) -> [ParticleQuestion] {
+        buildParticleQuestions(grammar: [point], verbs: [], levels: LevelSettings(), count: count,
+                               linkingTo: verbStore.grammarPoints)
+    }
+
+    private func practiseParticles() {
+        let questions = lessonParticleQuestions(count: quizQuestionCount)
+        if !questions.isEmpty { particleQuestions = questions }
+    }
+
+    private var particleBinding: Binding<Bool> {
+        Binding(
+            get: { particleQuestions != nil },
+            set: { if !$0 { particleQuestions = nil } }
+        )
+    }
+
     private func practise() {
         let levels = LevelSettings.load()
         let verbs = verbStore.verbs.visible(in: levels)
@@ -161,12 +202,15 @@ struct GrammarDetailView: View {
                     JapaneseText(pitfall.heading).font(.headline)
                     if let wrong = pitfall.wrong {
                         WrongForm(text: wrong, candidates: point.mistakeCandidates(for: pitfall))
-                        if let right = pitfall.examples.first?.jp { RightForm(text: right) }
+                        if let right = pitfall.examples.first {
+                            RightForm(text: right.jp, highlight: GrammarHighlight.range(
+                                of: right, patterns: GrammarHighlight.patterns(of: point), particles: point.particles))
+                        }
                     }
                     JapaneseText(pitfall.explanation).font(.subheadline)
                     let rest = pitfall.wrong == nil ? pitfall.examples : Array(pitfall.examples.dropFirst())
                     if !rest.isEmpty {
-                        ExampleList(examples: rest, patterns: GrammarHighlight.patterns(of: point))
+                        ExampleList(examples: rest, patterns: GrammarHighlight.patterns(of: point), particles: point.particles)
                     }
                 }
                 .overlay {
@@ -196,6 +240,7 @@ struct GrammarDetailView: View {
                             Spacer(minLength: 0)
                             RowChevron()
                         }
+                        .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

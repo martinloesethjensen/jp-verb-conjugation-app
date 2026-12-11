@@ -27,6 +27,7 @@ struct ParticleQuizView: View {
                 questionScreen(question)
             }
         }
+        .paperBackground()
         // The widgets read quiz history, which these answers add to.
         .onDisappear { WidgetCenter.shared.reloadAllTimelines() }
         .quizQuitDialog(isPresented: $confirmingQuit, onQuit: onDone)
@@ -85,7 +86,7 @@ struct ParticleQuizView: View {
                     .font(.headline)
                 Text(Self.answerLine(question, selected: model.selected, right: right))
                     .font(.subheadline.weight(.semibold))
-                JapaneseText(question.sentence)
+                JapaneseText(question.sentence, emphasizing: Self.particleRange(question))
                     .font(.body)
                 if !question.acceptAlso.isEmpty {
                     Text("\(question.acceptAlso.joined(separator: " or ")) also works here.")
@@ -94,6 +95,12 @@ struct ParticleQuizView: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// Where the right particle sits in the whole sentence, to underline it.
+    static func particleRange(_ question: ParticleQuestion) -> Range<Int> {
+        let start = question.before.count
+        return start..<(start + question.particle.count)
     }
 
     /// "The particle is に." after a right answer; after a wrong one, also what was picked.
@@ -129,7 +136,7 @@ struct ParticleQuizView: View {
             ForEach(Array(missed.enumerated()), id: \.offset) { _, question in
                 QuizMissedCard {
                     VStack(alignment: .leading, spacing: 4) {
-                        JapaneseText(question.sentence).font(.headline)
+                        JapaneseText(question.sentence, emphasizing: Self.particleRange(question)).font(.headline)
                         Text("\(question.particle) · \(question.translation)")
                             .font(.subheadline)
                             .foregroundStyle(palette.muted)
