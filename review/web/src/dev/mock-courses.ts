@@ -9,6 +9,7 @@ type Entry = { item_id: string; title: string; subtitle?: string; jlpt: string |
 type User = { email: string; display_name: string; role: string; public_role: string; public_name: string | null };
 type Ref = { dataset: string; kind: string; item_id: string };
 type Lesson = { id: string; title: string; goal: string; note: string; textbook_lesson: number | null; items: Ref[] };
+type Comment = { id: number; course_id: string; lesson_id: string | null; kind: 'comment' | 'changes'; author: string; body: string; created_at: string };
 type Course = {
 	id: string;
 	title: string;
@@ -94,7 +95,6 @@ export function courseMock(ctx: CourseContext) {
 		approved_by: 'owner@example.com',
 		approved_at: seedAt,
 		submitted_at: seedAt,
-		approved: { id: 'appr01', title: 'Daily life', summary: 'Everyday verbs.', levels: ['N5'], copied_from: null, follows: null, lessons: approvedLessons },
 		lessons: approvedLessons
 	});
 	courses.push({
@@ -109,6 +109,10 @@ export function courseMock(ctx: CourseContext) {
 		lessons: [lesson('At the station', 'Get a ticket', [verb('いく')])]
 	});
 
+	const comments: Comment[] = [
+		{ id: 1, course_id: 'revw01', lesson_id: courses.find((c) => c.id === 'revw01')!.lessons[0].id, kind: 'comment', author: 'keiko@example.com', body: 'Maybe add 皿 for the ticket machine.', created_at: seedAt }
+	];
+	let nextComment = 2;
 	const isOwner = () => ctx.me.role === 'admin';
 	const nameOf = (email: string | null) => (email ? (ctx.users.find((u) => u.email === email)?.display_name ?? '') : null);
 	const visible = (c: Course) => c.status !== 'draft' || c.author === ctx.me.email || isOwner();
@@ -127,6 +131,37 @@ export function courseMock(ctx: CourseContext) {
 		}
 		return undefined;
 	}
+	/** The inverse of `courseKind`: a snapshot item `{kind, id, in?}` back to where it lives. */
+	const refOf = (i: { kind: string; id: string; in?: string }): Ref =>
+		i.kind === 'example'
+			? { dataset: i.in ?? '', kind: 'example', item_id: i.id }
+			: { dataset: { verb: 'verbs', word: 'words', grammar: 'grammar', counter: 'counters' }[i.kind] ?? '', kind: 'entry', item_id: i.id };
+	/** The approved snapshot as the Worker builds it (`approved_snapshot`): items are `{kind, id, in?}`, levels
+	 * the items' JLPT levels, N5 first. */
+	function snapshot(c: Course): Json {
+		const levels = [...new Set(c.lessons.flatMap((l) => l.items.map((r) => entryOf(r)?.jlpt)).filter((x): x is string => Boolean(x)))].sort().reverse();
+		return {
+			id: c.id,
+			title: c.title,
+			summary: c.summary,
+			levels,
+			copied_from: c.copied_from,
+			follows: c.follows_book ? { book: c.follows_book } : null,
+			lessons: c.lessons.map((l) => ({
+				id: l.id,
+				title: l.title,
+				goal: l.goal,
+				note: l.note || null,
+				textbook_lesson: l.textbook_lesson,
+				items: l.items.map((r) => {
+					const kind = courseKind(r.dataset, r.kind) ?? 'verb';
+					return kind === 'example' ? { kind, id: r.item_id, in: r.dataset } : { kind, id: r.item_id };
+				})
+			}))
+		};
+	}
+	for (const c of courses) if (c.id === 'appr01') c.approved = snapshot(c);
+
 	const itemJson = (r: Ref) => {
 		const found = entryOf(r);
 		return {
@@ -160,7 +195,10 @@ export function courseMock(ctx: CourseContext) {
 		withdrawn_at: c.withdrawn_at,
 		created_at: c.created_at,
 		updated_at: c.updated_at,
-		lessons: c.lessons.map((l) => ({ ...l, items: l.items.map(itemJson) }))
+		lessons: c.lessons.map((l) => ({ ...l, items: l.items.map(itemJson) })),
+		comments: comments
+			.filter((m) => m.course_id === c.id)
+			.map((m) => ({ id: m.id, lesson_id: m.lesson_id, kind: m.kind, author_name: nameOf(m.author) ?? '', mine: m.author === ctx.me.email, body: m.body, created_at: m.created_at }))
 	});
 	const summaryJson = (c: Course) => ({
 		id: c.id,
@@ -216,13 +254,13 @@ export function courseMock(ctx: CourseContext) {
 			if (!from.approved) return bad('only an approved course can be copied');
 			const source = from.approved as Json;
 			let dropped = 0;
-			const lessons = (source.lessons as Lesson[]).map((l) => {
-				const items = l.items.filter((r) => {
+			const lessons = (source.lessons as Json[]).map((l) => {
+				const items = (l.items as Json[]).map((i) => refOf(i as { kind: string; id: string; in?: string })).filter((r) => {
 					const kept = Boolean(entryOf(r));
 					if (!kept) dropped++;
 					return kept;
 				});
-				return { ...l, id: fresh([]), items: items.map(({ dataset, kind, item_id }) => ({ dataset, kind, item_id })) };
+				return { id: fresh([]), title: l.title, goal: l.goal ?? '', note: l.note ?? '', textbook_lesson: l.textbook_lesson ?? null, items } as Lesson;
 			});
 			const author = ctx.users.find((u) => u.email === from.author);
 			const c = draft({
@@ -301,6 +339,92 @@ export function courseMock(ctx: CourseContext) {
 		return [200, { items: hits.slice(0, SEARCH_LIMIT) }];
 	}
 
+	const COUNTER_INFO = 'Counter readings above 10 are unreviewed; the app labels them.';
+	function checksOf(c: Course) {
+		const failing = (keep: (l: Lesson) => boolean) => c.lessons.filter(keep).map((l) => l.id);
+		const make = (id: string, text: string, lessons: string[]) => ({ id, ok: lessons.length === 0, text, lessons });
+		const books = ctx.books();
+		const book = c.follows_book ? books?.find((b) => b.id === c.follows_book) : undefined;
+		const first = book?.first_lesson ?? 1;
+		const checks = [
+			{ id: 'has_lessons', ok: c.lessons.length > 0, text: 'The course has at least one lesson', lessons: [] as string[] },
+			make('lesson_titles', 'Every lesson has a title', failing((l) => !l.title.trim())),
+			make('lesson_goals', 'Every lesson says what learners can do after it', failing((l) => !l.goal.trim())),
+			make('lesson_items', 'Every lesson has at least one item', failing((l) => l.items.length === 0)),
+			make('no_repeats', 'No item is in a lesson twice', failing((l) => new Set(l.items.map((r) => `${r.dataset}/${r.kind}/${r.item_id}`)).size < l.items.length)),
+			make('items_loaded', 'Every item is in the data, or is a grammar point that was accepted', failing((l) => l.items.some((r) => !entryOf(r)))),
+			make('proposals_accepted', 'No grammar proposal is still open, declined or withdrawn', []),
+			c.follows_book && !book
+				? { id: 'textbook_range', ok: false, text: 'Textbook lesson numbers are within the book', lessons: [] as string[] }
+				: make('textbook_range', 'Textbook lesson numbers are within the book', book ? failing((l) => l.textbook_lesson !== null && (l.textbook_lesson < first || l.textbook_lesson > book.lessons)) : []),
+			{ id: 'own_words', ok: c.own_words_at !== null, text: 'The author ticked that nothing is copied from a textbook', lessons: [] as string[] }
+		];
+		const info = c.lessons.some((l) => l.items.some((r) => courseKind(r.dataset, r.kind) === 'counter')) ? [COUNTER_INFO] : [];
+		return { ok: checks.every((k) => k.ok), checks, info };
+	}
+
+	const decides = () => ctx.me.role === 'admin' || ctx.me.role === 'teacher';
+	const forbidden: Reply = [403, { error: "this account can't do that" }];
+	const addComment = (c: Course, lesson: string | null, kind: 'comment' | 'changes', body: string) =>
+		comments.push({ id: nextComment++, course_id: c.id, lesson_id: lesson, kind, author: ctx.me.email, body, created_at: now() });
+
+	/** The review routes (review/api's course_routes.rs): the same permissions and states, in memory. The
+	 * Worker's version guard (409 when the course changed since it was read) shows up here as 409 for a
+	 * course that is no longer in review. */
+	function review(path: string, body: Json): Reply | undefined {
+		const c = find(typeof body.id === 'string' ? body.id : null);
+		if (!c || !visible(c)) return [404, { error: 'no such course' }];
+		const author = c.author === ctx.me.email;
+		if (path === '/course/submit') {
+			if (!author) return forbidden;
+			if (body.own_words !== true) return bad('tick that nothing is copied from a textbook');
+			if (c.status !== 'draft') return [409, { error: 'only a draft can be sent for review' }];
+			Object.assign(c, { status: 'in_review', own_words_at: now(), submitted_at: now(), updated_at: now() });
+			return [200, courseJson(c)];
+		}
+		if (path === '/course/unsubmit') {
+			if (!author) return forbidden;
+			if (c.status !== 'in_review') return [409, { error: 'only a course in review can be taken back' }];
+			Object.assign(c, { status: 'draft', updated_at: now() });
+			return [200, courseJson(c)];
+		}
+		if (path === '/course/edit') {
+			if (!author) return forbidden;
+			if (c.status !== 'approved') return [409, { error: 'only an approved course can be edited again' }];
+			Object.assign(c, { status: 'draft', updated_at: now() });
+			return [200, courseJson(c)];
+		}
+		if (path === '/course/approve' || path === '/course/changes') {
+			if (!decides() || author) return forbidden;
+			if (c.status !== 'in_review') return [409, { error: 'this course is not in review' }];
+			if (path === '/course/changes') {
+				const text = text_(body.comment);
+				if (!text) return bad('say what should change');
+				addComment(c, null, 'changes', text);
+				Object.assign(c, { status: 'draft', updated_at: now() });
+				return [200, { id: c.id, status: 'draft' }];
+			}
+			const checks = checksOf(c);
+			if (!checks.ok) return [409, { error: 'the checks fail', ...checks }];
+			Object.assign(c, { status: 'approved', approved: snapshot(c), approved_by: ctx.me.email, approved_at: now(), updated_at: now() });
+			return [200, courseJson(c)];
+		}
+		if (path === '/course/comment') {
+			if (c.status !== 'in_review' && c.status !== 'approved') return [409, { error: 'only a course in review or approved can be commented on' }];
+			const text = text_(body.body);
+			if (!text) return bad("a comment can't be empty");
+			const lesson = typeof body.lesson === 'string' ? body.lesson : null;
+			if (lesson && !c.lessons.some((l) => l.id === lesson)) return bad('no such lesson');
+			addComment(c, lesson, 'comment', text);
+			return [201, courseJson(c)];
+		}
+		return undefined;
+	}
+	const text_ = (v: unknown) => (typeof v === 'string' && v.trim() && v.length <= MAX_TEXT ? v.trim() : undefined);
+
+	/** The courses in review that someone else wrote: the inbox's "Courses waiting for a teacher". */
+	const waiting = () => (decides() ? courses.filter((c) => c.status === 'in_review' && c.author !== ctx.me.email).map(summaryJson) : []);
+
 	function handle(path: string, method: string, params: URLSearchParams, body: Json): Reply | undefined {
 		if (method === 'GET' && path === '/courses') return [200, { courses: courses.filter(visible).map(summaryJson) }];
 		if (method === 'GET' && path === '/course') {
@@ -310,6 +434,10 @@ export function courseMock(ctx: CourseContext) {
 			return c && visible(c) ? [200, courseJson(c)] : [404, { error: 'no such course' }];
 		}
 		if (method === 'GET' && path === '/course/search') return search(params);
+		if (method === 'GET' && path === '/course/checks') {
+			const c = find(params.get('id'));
+			return c && visible(c) ? [200, checksOf(c)] : [404, { error: 'no such course' }];
+		}
 		if (method === 'GET' && path === '/books') {
 			const books = ctx.books();
 			if (!books) return [409, { error: "grammar isn't loaded yet" }];
@@ -318,6 +446,9 @@ export function courseMock(ctx: CourseContext) {
 		if (method !== 'POST') return undefined;
 		if (path === '/course/create') return create(body);
 		if (path === '/course/save') return save(body);
+		if (['/course/submit', '/course/unsubmit', '/course/edit', '/course/approve', '/course/changes', '/course/comment'].includes(path)) {
+			return review(path, body);
+		}
 		if (path === '/course/delete') {
 			const c = find(typeof body.id === 'string' ? body.id : null);
 			if (!c || !visible(c)) return [404, { error: 'no such course' }];
@@ -329,5 +460,5 @@ export function courseMock(ctx: CourseContext) {
 		return undefined;
 	}
 
-	return { handle };
+	return { handle, waiting };
 }

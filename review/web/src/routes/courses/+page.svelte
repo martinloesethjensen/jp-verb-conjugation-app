@@ -14,6 +14,7 @@
 	import CourseCard from '#lib/CourseCard.svelte';
 	import { copyCreditLine, copyEmptyNote, MAX_TEXT, waitingForTeacher } from '#lib/courses.ts';
 	import ErrorLine from '#lib/ErrorLine.svelte';
+	import Tip from '#lib/Tip.svelte';
 	import { loadReference } from '#lib/reference.ts';
 	import { decidesAll } from '#lib/roles.ts';
 	import { getSession } from '#lib/session.ts';
@@ -119,6 +120,8 @@
 	</div>
 	<a class="new" href="#start">New course</a>
 </header>
+
+<Tip id="courses" />
 
 <ErrorLine message={failure} />
 

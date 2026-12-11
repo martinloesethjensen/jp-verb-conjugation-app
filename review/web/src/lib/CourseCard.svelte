@@ -2,7 +2,7 @@
 	// One course on the list: status tag, title, summary, a bar with a segment per lesson, and who made it.
 	import type { CourseSummary } from './api.ts';
 	import Japanese from './Japanese.svelte';
-	import { courseMetaLine, courseStatusLabel, lessonsBarLabel } from './courses.ts';
+	import { courseHref, courseMetaLine, courseStatusLabel, lessonsBarLabel } from './courses.ts';
 
 	let { course, readings = {} }: { course: CourseSummary; readings?: Record<string, string> } = $props();
 
@@ -16,7 +16,7 @@
 </script>
 
 <li class="course">
-	<a class="link" href="/courses/edit?id={course.id}">
+	<a class="link" href={courseHref(course)}>
 		<span class="tag {tone}">{label}</span>
 		<span class="title"><Japanese text={course.title} {readings} prose /></span>
 		{#if course.summary}<span class="summary"><Japanese text={course.summary} {readings} prose /></span>{/if}

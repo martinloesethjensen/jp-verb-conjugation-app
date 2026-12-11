@@ -28,6 +28,7 @@
 	import LessonEditor from '#lib/LessonEditor.svelte';
 	import LessonOutline from '#lib/LessonOutline.svelte';
 	import { loadReference } from '#lib/reference.ts';
+	import { replies } from '#lib/replies.svelte.ts';
 
 	let course = $state<Course | null>(null);
 	let failure = $state<string | null>(null);
@@ -91,6 +92,8 @@
 		getCourse(id)
 			.then((loaded) => {
 				course = loaded;
+				// The author seeing their course reads its events (comments, approval, changes asked).
+				if (loaded.mine) replies.readCourse(loaded.id);
 				// Only the book's title: if the books can't be read, the id stands in for it.
 				if (loaded.follows_book) getBooks().then((list) => (books = list)).catch(() => {});
 				title = loaded.title;

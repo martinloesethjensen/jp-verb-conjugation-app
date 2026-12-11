@@ -191,7 +191,11 @@ function handler() {
 		const coursed = courses.handle(path ?? '', req.method ?? 'GET', params, body);
 		if (coursed) return send(coursed[0], coursed[1]);
 		const reviewed = review.handle(path ?? '', req.method ?? 'GET', params, body);
-		if (reviewed) return send(reviewed[0], reviewed[1]);
+		if (reviewed) {
+			// The inbox also lists the courses waiting for a teacher (the Worker's `courses_waiting`).
+			if (path === '/inbox' && reviewed[0] === 200) return send(200, { ...(reviewed[1] as object), courses_waiting: courses.waiting() });
+			return send(reviewed[0], reviewed[1]);
+		}
 		if (path?.startsWith('/admin/snapshot/') && req.method === 'POST') {
 			if (me.role !== 'admin') return send(403, { error: "this account can't do that" });
 			if (path === '/admin/snapshot/begin') {
@@ -218,7 +222,7 @@ function handler() {
 			const keys = Object.keys(body);
 			const known = ['tips_on', 'shortcuts_on', 'tour', 'dismiss_tip'];
 			if (!keys.length || keys.some((k) => !known.includes(k))) return send(400, { error: 'the request body is not valid' });
-			if (body.dismiss_tip !== undefined && !['inbox', 'thread'].includes(String(body.dismiss_tip))) {
+			if (body.dismiss_tip !== undefined && !['inbox', 'thread', 'courses'].includes(String(body.dismiss_tip))) {
 				return send(400, { error: 'no tip has that id' });
 			}
 			const at = new Date().toISOString();

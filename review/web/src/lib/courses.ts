@@ -1,5 +1,5 @@
 // Pure helpers for the course builder: no Svelte, no fetch, so they are unit-tested on their own.
-import type { Course, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
+import type { Course, CourseCheck, CourseComment, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
 
 /** The same item: dataset, kind and id. */
 export const sameItem = (a: CourseItemRef, b: CourseItemRef) =>
@@ -429,4 +429,68 @@ export function createSearch(options: {
 			}, options.delay ?? 250);
 		}
 	};
+}
+
+// --- Review -----------------------------------------------------------------------------------
+
+/** Where a course card leads: your own to the builder, others' in review or approved to the review page. */
+export const courseHref = (c: { id: string; mine: boolean; status: CourseStatus }) =>
+	!c.mine && (c.status === 'in_review' || c.status === 'approved')
+		? `/courses/review?id=${c.id}`
+		: `/courses/edit?id=${c.id}`;
+
+/** Whether the viewer may approve this course: a teacher or the owner, never its author, and only while it is
+ * in review. The Worker checks all of it again. */
+export const mayApprove = (decides: boolean, c: { mine: boolean; status: CourseStatus }) =>
+	decides && !c.mine && c.status === 'in_review';
+
+export type StepState = 'done' | 'current' | 'todo';
+
+/** The four steps a course goes through, and where this one is. A draft is still being written; an approved
+ * course waits for the next data release, so "In the app" is current until an export has carried it. */
+export function reviewSteps(c: { status: CourseStatus; exported_at: string | null }): { label: string; state: StepState }[] {
+	const labels = ['Written', 'In review', 'A teacher approves', 'In the app'];
+	const at = c.status === 'draft' ? 0 : c.status === 'in_review' ? 1 : c.exported_at ? 4 : 3;
+	return labels.map((label, i) => ({ label, state: i < at ? 'done' : i === at ? 'current' : 'todo' }));
+}
+
+/** What the steps strip says under "A teacher approves" and "In the app". */
+export const STEP_NOTES: Record<string, string> = {
+	'A teacher approves': 'Not the author',
+	'In the app': 'With the next data release'
+};
+
+/** The lessons a failing check names, by title ("Lesson 2" for one without a title). */
+export function failingLessons(check: CourseCheck, lessons: { id: string; title: string }[]): string[] {
+	return check.lessons.map((id, i) => {
+		const lesson = lessons.find((l) => l.id === id);
+		return lesson?.title.trim() || `Lesson ${lesson ? lessons.indexOf(lesson) + 1 : i + 1}`;
+	});
+}
+
+/** The comments on the course itself, or on one lesson (`lessonId`). */
+export const commentsFor = (comments: CourseComment[], lessonId: string | null) =>
+	comments.filter((c) => (c.lesson_id ?? null) === lessonId);
+
+/** The line the review page shows for the author's confirmation, or null if there isn't one. */
+export const ownWordsLine = (authorName: string, at: string | null) =>
+	at ? `${authorName} confirmed nothing is copied from a textbook.` : null;
+
+export const STALE_COURSE = 'This course changed while you were looking. Reload to see the latest.';
+
+/** "By Hana, Teacher · N5, N4 · 3 lessons · sent 1 Dec": the review page's line under the title. */
+export function reviewMetaLine(
+	c: { author_name: string; author_role: string; lessons: unknown[]; approved: { levels?: unknown } | null; submitted_at: string | null },
+	format: (date: Date) => string
+): string {
+	const levels = Array.isArray(c.approved?.levels) ? (c.approved.levels as string[]) : [];
+	const role = ROLE_NAMES[c.author_role] ?? c.author_role;
+	return [
+		c.author_name ? `By ${c.author_name}, ${role}` : `By ${role}`,
+		levels.length ? levels.join(', ') : null,
+		`${c.lessons.length} ${c.lessons.length === 1 ? 'lesson' : 'lessons'}`,
+		c.submitted_at ? `sent ${format(new Date(c.submitted_at))}` : null
+	]
+		.filter(Boolean)
+		.join(' · ');
 }

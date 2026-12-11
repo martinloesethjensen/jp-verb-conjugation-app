@@ -1,8 +1,10 @@
 <script module lang="ts">
 	/** The one-time tips, by the id the Worker knows (`TIPS` in review/api/src/store.rs). */
-	export const TIP_TEXT: Record<'inbox' | 'thread', string> = {
+	export const TIP_TEXT: Record<'inbox' | 'thread' | 'courses', string> = {
 		inbox:
 			'Each suggestion is decided on its own. Edit then accept fixes one before accepting it, and your reply goes to everyone in the thread.',
+		courses:
+			'Put the app’s verbs, words, grammar and counters into lessons, then send the course for review. A teacher or Martin approves it, and approved courses go out with the next data release.',
 		thread: 'Reply under a suggestion to talk it through. Its author and everyone who replied are told.'
 	};
 </script>

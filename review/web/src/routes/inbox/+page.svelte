@@ -2,8 +2,9 @@
 	// The inbox, for teachers, natives and the owner (natives decide only Japanese-only changes): every suggestion as a red-pen correction, grouped by item so counter-suggestions
 	// sit side by side. Accepting only marks a suggestion accepted; nothing reaches data/ until export.
 	import { onMount } from 'svelte';
-	import { cancelOpinion, comment, decide, decline, getInbox, problem, type Field, type InboxSuggestion } from '#lib/api.ts';
+	import { cancelOpinion, comment, decide, decline, getInboxAll, problem, type CourseSummary, type Field, type InboxSuggestion } from '#lib/api.ts';
 	import AskOpinion from '#lib/AskOpinion.svelte';
+	import CoursesWaiting from '#lib/CoursesWaiting.svelte';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import SuggestForm from '#lib/SuggestForm.svelte';
 	import InboxGroupHeader from '#lib/InboxGroupHeader.svelte';
@@ -33,6 +34,7 @@
 
 	let status = $state<Status>('open');
 	let suggestions = $state<InboxSuggestion[] | null>(null);
+	let coursesWaiting = $state<CourseSummary[]>([]);
 	let failure = $state<string | null>(null);
 	let readings = $state<Record<string, string>>({});
 	let forms = $state<Record<string, string>>({});
@@ -60,7 +62,9 @@
 		suggestions = null;
 		failure = null;
 		try {
-			suggestions = await getInbox(next);
+			const answer = await getInboxAll(next);
+			suggestions = answer.suggestions;
+			coursesWaiting = answer.coursesWaiting;
 		} catch (error) {
 			failure = problem(error);
 		}
@@ -146,6 +150,8 @@
 	<p class="notice">Only teachers, native speakers who accept Japanese fixes, and Martin can open the inbox.</p>
 {:else}
 <Tip id="inbox" />
+
+<CoursesWaiting courses={coursesWaiting} {readings} />
 
 <div class="tabs-scroll">
 <div class="segmented" role="group" aria-label="Which suggestions">

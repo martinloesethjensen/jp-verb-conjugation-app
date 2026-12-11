@@ -4,7 +4,7 @@ import type { Reply } from './api.ts';
 import { firstNew, groupReplies, replies, replyText } from './replies.svelte.ts';
 import RepliesBell from './RepliesBell.svelte';
 import ReplyList from './ReplyList.svelte';
-import { suggestionHref } from './targets.ts';
+import { replyHref, suggestionHref } from './targets.ts';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -31,6 +31,7 @@ function reply(over: Partial<Reply> = {}): Reply {
 		unread: true,
 		asked_of_name: '',
 		to_you: true,
+		course_id: null,
 		...over
 	};
 }
@@ -163,4 +164,43 @@ test('the bell panel shows furigana on item titles', () => {
 	const { body } = render(RepliesBell);
 	expect(body).toContain('<rt>ねこ</rt>');
 	replies.readings = {};
+});
+
+describe('course events', () => {
+	const course = (what: Reply['what'], over: Partial<Reply> = {}) =>
+		reply({ suggestion_id: 0, what, course_id: 'abc234', item_title: 'Daily life', dataset: '', kind: '', item_id: '', entry_id: '', action: '', ...over });
+
+	test('replyText words each course event', () => {
+		expect(replyText(course('course_comment', { by_name: 'Yumi' }))).toBe('Yumi commented');
+		expect(replyText(course('course_approved', { by_name: 'Keiko' }))).toBe('Keiko approved your course');
+		expect(replyText(course('course_changes', { by_name: 'Keiko' }))).toBe('Keiko asked for changes');
+	});
+
+	test('a comment or approval opens the review page, changes asked the builder', () => {
+		expect(replyHref(course('course_comment'))).toBe('/courses/review?id=abc234');
+		expect(replyHref(course('course_approved'))).toBe('/courses/review?id=abc234');
+		expect(replyHref(course('course_changes'))).toBe('/courses/edit?id=abc234');
+		const r = reply();
+		expect(replyHref(r)).toBe(suggestionHref(r));
+	});
+
+	test('the list links a course reply to its course and shows the title', () => {
+		const { body } = render(ReplyList, { props: { replies: [course('course_comment', { by_name: 'Yumi', body: 'Add 皿?' })], readings: {} } });
+		expect(body).toContain('href="/courses/review?id=abc234"');
+		expect(body).toContain('Yumi commented');
+		expect(body).toContain('Daily life');
+	});
+
+	test('reading a course marks its events read in one request and updates the count', async () => {
+		const fetch = vi.fn(async () => new Response(JSON.stringify({ unread: 1 }), { status: 200, headers: { 'content-type': 'application/json' } }));
+		vi.stubGlobal('fetch', fetch);
+		replies.unread = 3;
+		replies.list = [course('course_comment'), course('course_approved', { course_id: 'zzz999' }), reply({ suggestion_id: 4 })];
+		await replies.readCourse('abc234');
+		const [path, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		expect(path).toBe('/api/replies/read');
+		expect(JSON.parse(String(init.body))).toEqual({ courses: ['abc234'] });
+		expect(replies.unread).toBe(1);
+		expect(replies.list.map((r) => r.unread)).toEqual([false, true, true]);
+	});
 });

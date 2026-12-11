@@ -315,7 +315,7 @@ export function reviewMock(ctx: ReviewContext) {
 	function repliesFor(email: string) {
 		const about = (s: Suggestion) => ({
 			suggestion_id: s.id, item_title: s.item_title, dataset: s.dataset, kind: s.kind, item_id: s.item_id,
-			entry_id: s.entry_id, action: s.action, parent_kind: s.parent_kind ?? null, parent_id: s.parent_id ?? null
+			entry_id: s.entry_id, action: s.action, parent_kind: s.parent_kind ?? null, parent_id: s.parent_id ?? null, course_id: null
 		});
 		const since = (s: Suggestion) => reads.get(`${email}/${s.id}`) ?? '';
 		const out = [];
@@ -653,7 +653,9 @@ export function reviewMock(ctx: ReviewContext) {
 		}
 		if (path === '/replies/read' && method === 'POST') {
 			const ids: number[] = body.all === true ? repliesFor(by).filter((r) => r.unread).map((r) => r.suggestion_id) : Array.isArray(body.ids) ? body.ids : [];
-			if (!ids.length && body.all !== true) return [400, { error: 'send ids (1 to 200 suggestions) or all' }];
+			const courses = Array.isArray(body.courses) ? body.courses : [];
+			// Course events aren't in this mock's replies, so reading a course changes nothing here.
+			if (!ids.length && !courses.length && body.all !== true) return [400, { error: 'send ids (1 to 200 suggestions) or all' }];
 			for (const id of ids) markRead(by, id);
 			return [200, { unread: repliesFor(by).filter((r) => r.unread).length }];
 		}

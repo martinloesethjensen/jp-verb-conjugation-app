@@ -107,3 +107,42 @@ test('delete: author or owner, drafts only', () => {
 	expect(m.as(KEIKO, '/course/delete', 'POST', { id: 'appr01' })[0]).toBe(409);
 	expect(m.as(AIKO, '/course/delete', 'POST', { id: 'mine01' })).toEqual([200, { deleted: 'mine01' }]);
 });
+
+test('review: submit, comment, and only a non-author decider approves into the real snapshot shape', () => {
+	const m = mock();
+	const item = { dataset: 'verbs', kind: 'entry', item_id: 'たべる' };
+	const id = m.as(AIKO, '/course/create', 'POST', { start: 'scratch', title: 'T' })[1].id;
+	m.as(AIKO, '/course/save', 'POST', { id, title: 'T', summary: '', lessons: [{ title: 'L', goal: 'Eat', note: '', items: [item] }] });
+	expect(m.as(AIKO, '/course/submit', 'POST', { id })[0]).toBe(400);
+	expect(m.as(AIKO, '/course/submit', 'POST', { id, own_words: true })[1].status).toBe('in_review');
+	expect(m.as(KEIKO, '/course/checks', 'GET', {}, `id=${id}`)[1]).toMatchObject({ ok: true, info: [] });
+	expect(m.as(KEIKO, '/course/comment', 'POST', { id, body: 'Nice' })[0]).toBe(201);
+	expect(m.as(AIKO, '/course/approve', 'POST', { id })[0]).toBe(403);
+	expect(m.as(KEIKO, '/course/approve', 'POST', { id })[0]).toBe(200);
+	const approved = m.as(KEIKO, '/course', 'GET', {}, `id=${id}`)[1];
+	expect(approved.approved.lessons[0].items).toEqual([{ kind: 'verb', id: 'たべる' }]);
+	expect(approved.approved.levels).toEqual(['N5']);
+	// The guard: a second decision on a course no longer in review is a 409.
+	expect(m.as(KEIKO, '/course/approve', 'POST', { id })[0]).toBe(409);
+	expect(m.as(KEIKO, '/course/changes', 'POST', { id, comment: 'x' })[0]).toBe(409);
+});
+
+test('review: changes need a comment, return the draft, and a failing check blocks approval', () => {
+	const m = mock();
+	expect(m.as(KEIKO, '/course/changes', 'POST', { id: 'revw01', comment: ' ' })[0]).toBe(400);
+	expect(m.as(KEIKO, '/course/approve', 'POST', { id: 'revw01' })[0]).toBe(200);
+	const [, again] = m.as('owner@example.com', '/course/create', 'POST', { start: 'scratch', title: 'Empty' });
+	m.as('owner@example.com', '/course/submit', 'POST', { id: again.id, own_words: true });
+	expect(m.as(KEIKO, '/course/checks', 'GET', {}, `id=${again.id}`)[1].ok).toBe(false);
+	expect(m.as(KEIKO, '/course/approve', 'POST', { id: again.id })[0]).toBe(409);
+	expect(m.as(KEIKO, '/course/changes', 'POST', { id: again.id, comment: 'Add a lesson' })[1]).toEqual({ id: again.id, status: 'draft' });
+	const back = m.as('owner@example.com', '/course', 'GET', {}, `id=${again.id}`)[1];
+	expect(back.comments[0]).toMatchObject({ kind: 'changes', body: 'Add a lesson', author_name: 'Keiko' });
+});
+
+test('review: take back and edit an approved course keep the approved snapshot', () => {
+	const m = mock();
+	expect(m.as(AIKO, '/course/unsubmit', 'POST', { id: 'revw01' })[0]).toBe(403);
+	expect(m.as('keiko@example.com', '/course/edit', 'POST', { id: 'appr01' })[1].status).toBe('draft');
+	expect(m.as('keiko@example.com', '/course', 'GET', {}, 'id=appr01')[1].approved).not.toBeNull();
+});
