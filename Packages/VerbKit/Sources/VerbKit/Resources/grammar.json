@@ -4012,7 +4012,8 @@
       "topic": "particles",
       "taught_in": [
         { "book": "genki-1", "lesson": 3, "reviewed": false },
-        { "book": "genki-1", "lesson": 4, "reviewed": false }
+        { "book": "genki-1", "lesson": 4, "reviewed": false },
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
       ],
       "usages": [
         {
@@ -4050,6 +4051,17 @@
             { "id": "qd53nh", "jp": "バスで学校に行きます。", "en": "I go to school by bus.", "particle_blanks": [{ "particle": "で", "at": 2 }, { "particle": "に", "at": 5 }] },
             { "id": "psvni8", "jp": "はしで食べます。", "en": "I eat with chopsticks.", "particle_blanks": [{ "particle": "で", "at": 2 }] },
             { "id": "utq6nw", "jp": "日本語で話しましょう。", "en": "Let's talk in Japanese.", "particle_blanks": [{ "particle": "で", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "kjrufq",
+          "heading": "に: how often per period",
+          "explanation": "To say how often something happens in a period of time, put に after the period, then the number and counter: 一週間に三回 (three times a week), 一日に二時間 (two hours a day). Ask with 何回 (how many times). Add ぐらい for \"about\", and put か between two numbers for \"or\": 二回か三回.",
+          "examples": [
+            { "id": "tgprz6", "jp": "一週間に何回ジムに行きますか。", "en": "How many times a week do you go to the gym?", "particle_blanks": [{ "particle": "に", "at": 3 }] },
+            { "id": "spihq8", "jp": "この薬は一日に三回飲んでください。", "en": "Please take this medicine three times a day.", "particle_blanks": [{ "particle": "に", "at": 6 }] },
+            { "id": "3e6y98", "jp": "平日は一日に二時間ぐらい日本語を勉強します。", "en": "On weekdays, I study Japanese for about two hours a day.", "particle_blanks": [{ "particle": "に", "at": 5 }] },
+            { "id": "3xrzbp", "jp": "一年に二回か三回、国に帰ります。", "en": "I go back to my home country two or three times a year.", "particle_blanks": [{ "particle": "に", "at": 2 }] }
           ]
         }
       ],
