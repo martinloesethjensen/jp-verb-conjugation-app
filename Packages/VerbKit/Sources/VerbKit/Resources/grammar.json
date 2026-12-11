@@ -3530,7 +3530,7 @@
           "heading": "な-adjectives: add に",
           "explanation": "Add に to a な-adjective.",
           "examples": [
-            { "id": "bvc2m4", "jp": "姉はピアノを上手に弾きます。", "en": "My older sister plays the piano well." },
+            { "id": "bvc2m4", "jp": "姉はギターを上手に弾きます。", "en": "My older sister plays the guitar well." },
             { "id": "u9nysx", "jp": "図書館では静かに話してください。", "en": "Please talk quietly in the library." }
           ]
         },
@@ -3570,7 +3570,7 @@
           "id": "26zj53",
           "heading": "いい becomes よく",
           "explanation": "いい takes its other forms from よい, so the adverb is よく. よく means \"well\", and also \"often\".",
-          "wrong": "いく",
+          "wrong": "いく聞いてください",
           "examples": [
             { "id": "4zasnr", "jp": "先生の話をよく聞いてください。", "en": "Please listen carefully to what the teacher says." },
             { "id": "zkni4h", "jp": "兄はよくテニスをします。", "en": "My older brother often plays tennis." }
@@ -4055,13 +4055,13 @@
         },
         {
           "id": "kjrufq",
-          "heading": "に: how often per period",
-          "explanation": "To say how often something happens in a period of time, put に after the period, then the number and counter: 一週間に三回 (three times a week), 一日に二時間 (two hours a day). Ask with 何回 (how many times). Add ぐらい for \"about\", and put か between two numbers for \"or\": 二回か三回.",
+          "heading": "に: how often or how much per period",
+          "explanation": "To say how often or how much something happens in a period of time, put に after the period, then the number and counter: 一週間に三回 (three times a week), 一日に二時間 (two hours a day). Ask with 何回 (how many times). Add ぐらい for \"about\", and put か between two numbers for \"or\": 二回か三回.",
           "examples": [
-            { "id": "tgprz6", "jp": "一週間に何回ジムに行きますか。", "en": "How many times a week do you go to the gym?", "particle_blanks": [{ "particle": "に", "at": 3 }] },
+            { "id": "tgprz6", "jp": "一週間に何回スーパーに行きますか。", "en": "How many times a week do you go to the supermarket?", "particle_blanks": [{ "particle": "に", "at": 3, "accept_also": ["で"] }] },
             { "id": "spihq8", "jp": "この薬は一日に三回飲んでください。", "en": "Please take this medicine three times a day.", "particle_blanks": [{ "particle": "に", "at": 6 }] },
-            { "id": "3e6y98", "jp": "平日は一日に二時間ぐらい日本語を勉強します。", "en": "On weekdays, I study Japanese for about two hours a day.", "particle_blanks": [{ "particle": "に", "at": 5 }] },
-            { "id": "3xrzbp", "jp": "一年に二回か三回、国に帰ります。", "en": "I go back to my home country two or three times a year.", "particle_blanks": [{ "particle": "に", "at": 2 }] }
+            { "id": "3e6y98", "jp": "週末は一日に二時間ぐらい日本語を勉強します。", "en": "On weekends, I study Japanese for about two hours a day.", "particle_blanks": [{ "particle": "に", "at": 5 }] },
+            { "id": "3xrzbp", "jp": "一年に二回か三回、国に帰ります。", "en": "I go back to my home country two or three times a year.", "particle_blanks": [{ "particle": "に", "at": 2, "accept_also": ["で"] }] }
           ]
         }
       ],

@@ -2,12 +2,12 @@
   "version": "1.20.0",
   "sha256": "c67fe25469e381c7a96a3962647d6fc5882978bb25cdd7e7df59e5fc5a9ba80b",
   "grammar": {
-    "version": "1.36.0",
-    "sha256": "8ad249a7e149af2783a41e563a9ef2e432406e0d5ff0e1e250c87cae0edfdecb"
+    "version": "1.37.0",
+    "sha256": "edb6b5ea95c94231b4c5df01db1c8e8d813e3cb8fee76a0359f70c64c764df2a"
   },
   "furigana": {
-    "version": "1.38.0",
-    "sha256": "ddb07d9fced72d6f43ad379e63b41f46f24c081f092607f419e4a070a4cd399c"
+    "version": "1.39.0",
+    "sha256": "a0efc0302f51bfbf635e0335bb0aee9ca27f6be3250809aa8e67700b6ddeabf5"
   },
   "words": {
     "version": "1.0.0",
