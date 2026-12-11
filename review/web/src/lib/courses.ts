@@ -206,9 +206,9 @@ export function autosave<V, R = unknown>(options: {
 			if (latest) await run();
 		},
 		/** Drops a change that has not been sent. */
-		cancel() {
+		cancel(force = false) {
 			stop();
-			if (!flight) latest = undefined;
+			if (force || !flight) latest = undefined;
 		}
 	};
 }
@@ -320,6 +320,7 @@ export function createBuilder(options: {
 		const { title, lessons } = options.read();
 		return title.trim() !== '' && lessons.every((l) => l.title.trim() !== '');
 	};
+	let blank = false;
 	const BLANK = 'Give the course and every lesson a title and it will save.';
 
 	// The body is built here, when it is sent, from what is on screen then: a new lesson's id adopted by an earlier
@@ -335,12 +336,20 @@ export function createBuilder(options: {
 		},
 		onState: (state) => {
 			// A request that was in flight when a title was blanked must not report "Saved" over the blank-title error.
-			if (state.kind === 'saved' && !sendable()) options.onState({ kind: 'error', message: BLANK, retryable: false });
-			else options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state);
+			if (state.kind === 'saved' && !sendable()) {
+				blank = true;
+				options.onState({ kind: 'error', message: BLANK, retryable: false });
+			} else options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state);
 		}
 	});
 
 	return {
+		/** Drops everything waiting or queued (the page is going read-only or being replaced from the server). */
+		cancel() {
+			saver.cancel(true);
+			queued = confirmed;
+			blank = false;
+		},
 		/** The screen now matches the server (call after loading). */
 		reset() {
 			confirmed = queued = signature();
@@ -348,11 +357,16 @@ export function createBuilder(options: {
 		/** Called after every edit. */
 		changed() {
 			const now = signature();
-			if (now === queued && now === confirmed) return;
 			if (!sendable()) {
+				blank = true;
 				options.onState({ kind: 'error', message: BLANK, retryable: false });
 				return;
 			}
+			if (blank) {
+				blank = false;
+				options.onState({ kind: now === confirmed ? 'saved' : 'idle' });
+			}
+			if (now === queued && now === confirmed) return;
 			queued = now;
 			saver.change(undefined);
 		},

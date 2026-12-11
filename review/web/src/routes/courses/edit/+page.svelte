@@ -70,6 +70,8 @@
 	let confirmingEdit = $state(false);
 
 	const editable = $derived(course !== null && course.mine && course.status === 'draft');
+	/** Inputs are inert while a send, take-back or edit request runs, so nothing typed then is lost. */
+	const inert = $derived(!editable || busy);
 	const lesson = $derived(lessons[current]);
 
 	const builder = createBuilder({
@@ -129,6 +131,7 @@
 
 	/** Shows a course as the server has it (after loading, taking it back, or editing an approved one). */
 	function adopt(loaded: Course) {
+		builder.cancel();
 		course = loaded;
 		title = loaded.title;
 		summary = loaded.summary;
@@ -283,7 +286,7 @@
 					{#if saveState.kind === 'saved'}Saved{:else if saveState.kind === 'saving'}Saving…{/if}
 				</p>
 				<button type="button" aria-expanded={details} onclick={() => (details = !details)}>Course details</button>
-				<button type="button" class="primary" disabled={busy} onclick={openSend}>Send for review</button>
+				{#if !sending}<button type="button" class="primary" disabled={busy} onclick={openSend}>Send for review</button>{/if}
 			</div>
 		{:else if course.mine && course.status === 'in_review'}
 			<div class="actions">
@@ -336,17 +339,17 @@
 		{#if summary}<p class="summary"><Japanese text={summary} {readings} prose /></p>{/if}
 	{:else if details}
 		<section class="details" aria-label="Course details">
-			<label class="field"><span class="label">Course title</span><input type="text" bind:value={title} oninput={changed} maxlength={MAX_TEXT} /></label>
+			<label class="field"><span class="label">Course title</span><input type="text" bind:value={title} oninput={changed} maxlength={MAX_TEXT} readonly={busy} /></label>
 			<label class="field">
 				<span class="label">Summary</span>
-				<textarea rows="3" bind:value={summary} oninput={changed} maxlength={MAX_TEXT}></textarea>
+				<textarea rows="3" bind:value={summary} oninput={changed} maxlength={MAX_TEXT} readonly={busy}></textarea>
 			</label>
 		</section>
 	{/if}
 
 	<div class="layout">
 		<div class={['outline-col', { hidden: view === 'lesson' }]}>
-			<LessonOutline {lessons} {current} readonly={!editable} {readings} textbook={bookTitle} onselect={select} onadd={addLesson} />
+			<LessonOutline {lessons} {current} readonly={inert} {readings} textbook={bookTitle} onselect={select} onadd={addLesson} />
 		</div>
 		<div class={['lesson-col', { hidden: view === 'outline' }]}>
 			{#if lesson}
@@ -356,7 +359,7 @@
 					index={current}
 					total={lessons.length}
 					{readings}
-					readonly={!editable}
+					readonly={inert}
 					{addHref}
 					textbook={bookTitle}
 					onchange={changed}
@@ -372,7 +375,7 @@
 		</div>
 		<!-- The "Add from the data" panel: wide screens only (the phone uses /courses/add); empty, it takes no space. -->
 		<aside class="data-panel" id="add-from-data-slot">
-			{#if editable && lesson}
+			{#if !inert && lesson}
 				<AddFromData inLesson={lesson.items} {readings} onadd={addFromPanel} />
 			{/if}
 		</aside>

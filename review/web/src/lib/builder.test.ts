@@ -148,6 +148,42 @@ describe('a title blanked while a save is in flight', () => {
 	});
 });
 
+describe('cancel and the blank banner', () => {
+	test('an edit queued just before cancel() never sends', async () => {
+		const { screen, save, builder } = setup();
+		screen.title = 'B';
+		builder.changed();
+		builder.cancel();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(save).not.toHaveBeenCalled();
+	});
+
+	test('cancel() also drops an edit made while a save is in flight', async () => {
+		let release!: () => void;
+		const gate = new Promise<void>((r) => (release = r));
+		const { screen, save, builder } = setup({ save: async () => (await gate, { lessons: [{ id: 'aaa111' }] }) });
+		screen.title = 'B';
+		builder.changed();
+		await vi.advanceTimersByTimeAsync(800);
+		screen.title = 'C';
+		builder.changed();
+		builder.cancel();
+		release();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(save).toHaveBeenCalledTimes(1);
+	});
+
+	test('restoring a blanked title to the saved value clears the blank banner', async () => {
+		const { screen, builder, states } = setup();
+		screen.title = ' ';
+		builder.changed();
+		expect(states.at(-1)?.kind).toBe('error');
+		screen.title = 'Course';
+		builder.changed();
+		expect(states.at(-1)?.kind).not.toBe('error');
+	});
+});
+
 describe('sending for review', () => {
 	const checks = (over: Record<string, boolean> = {}) => ({
 		ok: false,
