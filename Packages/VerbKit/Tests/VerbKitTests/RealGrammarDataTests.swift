@@ -278,3 +278,14 @@ final class RealGrammarDataTests: XCTestCase {
         }
     }
 }
+
+extension RealGrammarDataTests {
+    func testEveryShortSummaryIsAWholePhrase() throws {
+        for point in try loadGrammar() {
+            let short = point.shortSummary
+            XCTAssertFalse(short.isEmpty, point.id)
+            XCTAssertFalse(short.hasSuffix(":") || short.hasSuffix(",") || short.hasSuffix(" and") || short.hasSuffix(" or"), "\(point.id): \(short)")
+            XCTAssertLessThanOrEqual(short.count, 120, "\(point.id): \(short)")
+        }
+    }
+}

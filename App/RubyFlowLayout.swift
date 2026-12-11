@@ -49,7 +49,8 @@ struct RubyPairLayout: Layout {
 /// Flows units left to right and wraps them into lines.
 ///
 /// - Units flagged as glued to the previous one (closing punctuation) are
-///   never separated from it, so a line never starts with 。 or 、.
+///   never separated from it, so a line never starts with 。 or 、. Only a glued
+///   run wider than the whole line wraps inside.
 /// - Every line is as tall as the tallest unit in the whole string, and units
 ///   sit on the line's bottom edge, so lines don't jitter and every base
 ///   shares a baseline.
@@ -70,7 +71,7 @@ struct RubyFlowLayout: Layout {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
         let lineHeight = sizes.map(\.height).max() ?? 0
 
-        // Group each unit with the glued units after it; a group never splits.
+        // Group each unit with the glued units after it; a group splits only when wider than a line.
         var groups: [[Int]] = []
         for index in subviews.indices {
             if index > 0, index < glue.count, glue[index], !groups.isEmpty {
@@ -84,7 +85,12 @@ struct RubyFlowLayout: Layout {
         var widths: [CGFloat] = []
         var current: [Int] = []
         var currentWidth: CGFloat = 0
-        for group in groups {
+        // A glued group wider than a line (a long title part) falls back to wrapping per unit.
+        let fitted = groups.flatMap { group -> [[Int]] in
+            let width = group.reduce(0) { $0 + sizes[$1].width }
+            return width > maxWidth && group.count > 1 ? group.map { [$0] } : [group]
+        }
+        for group in fitted {
             let groupWidth = group.reduce(0) { $0 + sizes[$1].width }
             if !current.isEmpty, currentWidth + groupWidth > maxWidth {
                 lines.append(current)

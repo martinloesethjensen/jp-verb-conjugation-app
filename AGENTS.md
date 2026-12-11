@@ -102,6 +102,7 @@ Run `make` for the full list. Common ones:
 | `AppIconMatching`, `IconChange` | "App icon matches theme": alternate icon names (`AppIcon-<theme>`) and when a tap changes the icon (never the seasonal override) |
 | `FormHighlight.range(of:for:in:)` | Where a kana form sits in an example sentence, spelled with the verb's kanji or in kana |
 | `TextUnit.emphasizing(_:characters:)` | Marks a character range of furigana units emphasised, splitting plain units and keeping ruby whole |
+| `TextUnit.breakingOnlyAfter(_:separator:)`, `TextUnit.plainBreakingOnlyAfter(_:separator:)` | Units (or plain text) that wrap only after a separator; `JapaneseText.breaksOnlyAfter("・")` uses them for lesson titles |
 | `Verb.units(for:)` / `Verb.dictionaryUnits` | A kana form (or the dictionary form) as ruby units spelled with the verb's kanji stem |
 | `PotentialPattern(verb:)` | How the potential form is built (ru, u, する, くる); nil without one |
 | `Verb.displayTitle` / `Word.displayTitle` | `"dict (kanji)"` title for widgets, Spotlight, intents and pickers |
@@ -120,6 +121,8 @@ Run `make` for the full list. Common ones:
 | `WordBankDates.day/timestamp` (public) | Fixed, locale-independent date stamps in Word Bank file names and notes |
 | `matchesSearch`, `matchesGrammarSearch`, `searchCounters`, `WordBankSearchIndex` | Search implementations |
 | `GlobalSearch.results`, `SearchScope`, `GlobalSearchResults` | The Search tab's one search over all four, with the level setting, hidden-match count and the romaji reading line |
+| `GrammarPoint.shortSummary` | A lesson's summary cut to one phrase for list rows (first sentence, examples after a colon dropped) |
+| `GrammarPoint.formulaRepeatsAttachment` | True when the formula header says all "How it attaches" would, so the section is left out |
 | `GrammarHighlight`, `MistakeMark`, `GrammarPoint.formula`, `AttachmentRule.example`, `ConjugationTable` | Grammar page helpers: where a lesson's pattern sits in an example, which part of a wrong form is wrong, the formula header, a rule's live example, polite/casual rows |
 | `ParticleBlank`, `ParticleQuiz`, `buildParticleQuestions` | Marked `particle_blanks` on examples and the particle quiz built from them; a question links to the particle lesson that teaches its particle (`linkingTo:`) (spec: `docs/superpowers/specs/2026-10-29-particle-blanks-design.md`) |
 | `GrammarTopic`, `GrammarPoint.particles` / `particles(forUsage:)`, `particleLessons(in:)`, `GrammarHighlight.range(of:patterns:particles:)` | Particle lessons (`"topic": "particles"`): the Particles chip's list, a lesson's particles from its title, and underlining a lesson's own marked particle (spec: `docs/superpowers/specs/2026-11-29-particle-lessons-design.md`) |

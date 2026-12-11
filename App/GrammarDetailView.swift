@@ -72,7 +72,7 @@ struct GrammarDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 LessonHeader(point: point, lesson: lessonTag, onPractise: practiseAction)
-                if !point.attachment.isEmpty {
+                if !point.attachment.isEmpty && !point.formulaRepeatsAttachment {
                     AttachmentSection(rules: point.attachment, patterns: GrammarHighlight.patterns(of: point))
                 }
                 LessonUsages(point: point)
@@ -240,6 +240,7 @@ struct GrammarDetailView: View {
                             Spacer(minLength: 0)
                             RowChevron()
                         }
+                        .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

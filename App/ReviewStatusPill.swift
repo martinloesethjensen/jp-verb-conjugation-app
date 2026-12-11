@@ -147,11 +147,12 @@ struct ContentReviewSection: View {
 
     var body: some View {
         Section {
-            row("Counters", ReviewSummary(counters.counters))
-            row("Grammar", ReviewSummary(verbs.grammarPoints))
+            // The Data section's order, with example sentences beside the verbs they belong to.
             row("Verbs", ReviewSummary(verbs.verbs))
             row("Example sentences", ReviewSummary(verbs.verbs.flatMap(\.examples)))
+            row("Grammar", ReviewSummary(verbs.grammarPoints))
             row("Words", ReviewSummary(words.words))
+            row("Counters", ReviewSummary(counters.counters))
             Toggle("Show review status", isOn: $showReviewStatus)
                 .paperSwitch()
         } header: {

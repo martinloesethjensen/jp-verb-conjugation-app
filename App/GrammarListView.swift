@@ -7,18 +7,31 @@ struct GrammarRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                JapaneseText(point.title)
-                    .font(.headword(.title3))
-                    .foregroundStyle(palette.ink)
-                LevelBadge(range: point.levelRange)
+            // The badge follows a one-line title; under a title that wraps it gets its own line
+            // instead of landing between the title's lines.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    title.fixedSize(horizontal: true, vertical: false)
+                    LevelBadge(range: point.levelRange)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    LevelBadge(range: point.levelRange)
+                }
             }
-            JapaneseText(point.summary)
+            // One phrase, never clipped: a cut-off line with furigana has no ellipsis.
+            JapaneseText(point.shortSummary)
                 .font(.subheadline)
                 .foregroundStyle(palette.muted)
-                .lineLimit(1)
         }
         .padding(.vertical, 4)
+    }
+
+    private var title: some View {
+        JapaneseText(point.title)
+            .breaksOnlyAfter("・")
+            .font(.headword(.title3))
+            .foregroundStyle(palette.ink)
     }
 }
 
