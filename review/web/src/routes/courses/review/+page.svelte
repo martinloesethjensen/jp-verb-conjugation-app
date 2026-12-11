@@ -17,7 +17,7 @@
 	import CourseChecks from '#lib/CourseChecks.svelte';
 	import CourseDecision from '#lib/CourseDecision.svelte';
 	import CourseThread from '#lib/CourseThread.svelte';
-	import { ownWordsLine, reviewMetaLine, reviewSteps, STEP_NOTES } from '#lib/courses.ts';
+	import { decisionProblem, ownWordsLine, reviewMetaLine, reviewSteps, STEP_NOTES } from '#lib/courses.ts';
 	import { shortDate } from '#lib/dates.ts';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import Japanese from '#lib/Japanese.svelte';
@@ -71,8 +71,12 @@
 		try {
 			await run();
 		} catch (error) {
-			if (error instanceof ApiError && error.status === 409) stale = true;
-			else decisionFailure = message(error);
+			if (error instanceof ApiError) {
+				const problem = decisionProblem(error);
+				stale = problem.stale;
+				decisionFailure = problem.failure;
+				if (problem.checks) checks = problem.checks;
+			} else decisionFailure = message(error);
 		} finally {
 			busy = false;
 		}
@@ -89,7 +93,8 @@
 		decide(async () => {
 			if (!course) return;
 			await askForChanges(course.id, text);
-			course = { ...course, status: 'draft' };
+			const sent = { id: -1, lesson_id: null, kind: 'changes' as const, author_name: me().display_name, mine: true, body: text, created_at: new Date().toISOString() };
+			course = { ...course, status: 'draft', comments: [...course.comments, sent] };
 			outcome = `Sent back to ${course.author_name} with your comment. It is a draft again.`;
 		});
 

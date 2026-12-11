@@ -405,7 +405,7 @@ export function courseMock(ctx: CourseContext) {
 				return [200, { id: c.id, status: 'draft' }];
 			}
 			const checks = checksOf(c);
-			if (!checks.ok) return [409, { error: 'the checks fail', ...checks }];
+			if (!checks.ok) return [409, { error: "this course doesn't pass its checks yet", ...checks }];
 			Object.assign(c, { status: 'approved', approved: snapshot(c), approved_by: ctx.me.email, approved_at: now(), updated_at: now() });
 			return [200, courseJson(c)];
 		}

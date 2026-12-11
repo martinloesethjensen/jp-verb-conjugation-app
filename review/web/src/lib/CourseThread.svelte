@@ -130,7 +130,8 @@
 		white-space: pre-wrap;
 	}
 
-	.add {
+	.add,
+	.row button {
 		min-height: 44px;
 	}
 

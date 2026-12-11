@@ -1,5 +1,5 @@
 // Pure helpers for the course builder: no Svelte, no fetch, so they are unit-tested on their own.
-import type { Course, CourseCheck, CourseComment, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
+import type { CourseChecks as CourseChecksResult, Course, CourseCheck, CourseComment, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
 
 /** The same item: dataset, kind and id. */
 export const sameItem = (a: CourseItemRef, b: CourseItemRef) =>
@@ -493,4 +493,19 @@ export function reviewMetaLine(
 	]
 		.filter(Boolean)
 		.join(' · ');
+}
+
+export const CHECKS_FAIL = "This course doesn't pass its checks yet.";
+
+/** What a failed Approve or Ask for changes means: the checks failed (the answer carries them), the course
+ * changed since it was read (any other 409), or something else (its message). */
+export function decisionProblem(error: { status?: number; message: string; body?: Record<string, unknown> }): {
+	stale: boolean;
+	failure: string | null;
+	checks: CourseChecksResult | null;
+} {
+	const checks = error.body && Array.isArray(error.body.checks) ? (error.body as unknown as CourseChecksResult) : null;
+	if (error.status === 409 && checks) return { stale: false, failure: CHECKS_FAIL, checks };
+	if (error.status === 409) return { stale: true, failure: null, checks: null };
+	return { stale: false, failure: error.message, checks: null };
 }

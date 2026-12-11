@@ -18,11 +18,14 @@ export type User = Me & { active: boolean };
 
 export class ApiError extends Error {
 	status: number;
+	/** The error answer's JSON, when it had one (a failing-checks 409 carries `checks`). */
+	body: Record<string, unknown> | undefined;
 
-	constructor(status: number, message: string) {
+	constructor(status: number, message: string, body?: Record<string, unknown>) {
 		super(message);
 		this.name = 'ApiError';
 		this.status = status;
+		this.body = body;
 	}
 }
 
@@ -54,7 +57,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 	// An expired Access session answers with a redirect to the sign-in page; don't follow it.
 	if (response.type === 'opaqueredirect') throw new ApiError(401, message(401, undefined));
 	const data = await response.json().catch(() => undefined);
-	if (!response.ok) throw new ApiError(response.status, message(response.status, data?.error));
+	if (!response.ok) throw new ApiError(response.status, message(response.status, data?.error), data && typeof data === 'object' ? data : undefined);
 	return data as T;
 }
 
