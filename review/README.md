@@ -271,7 +271,18 @@ opens a page of its own where the button toggles (press Added to take it out aga
 in the lesson and Done at the bottom. Something missing? "Suggest adding it" opens the suggest page for the
 kind you picked (words when none).
 
-Sending a course for review, the approval checks, approving it, asking for changes and commenting are in the Worker (`/api/course/submit`, `/unsubmit`, `/edit`, `/checks`, `/approve`, `/changes`, `/comment`); the pages for them come next.
+**Sending for review.** **Send for review** in the builder's header saves what is on screen, then shows the
+approval checks (a failing one blocks sending; the info lines don't) and a required tick: "Nothing here is copied
+from a textbook: titles, goals and notes are my own words." Send puts the course in review, where it is read-only
+and a teacher or Martin approves it, or asks you for changes with a comment. If saving fails, nothing is sent.
+**Take back to edit** returns an in-review course to a draft.
+
+**Editing an approved course.** **Edit** on an approved course of yours asks first: your changes won't reach the
+app until a teacher or Martin approves them again, and the approved version stays in the app meanwhile. The
+course becomes a draft that says "Changes since approval aren't in the app yet."; send it for review again when
+it is ready.
+
+The checks, approving, asking for changes and commenting are in the Worker (`/api/course/submit`, `/unsubmit`, `/edit`, `/checks`, `/approve`, `/changes`, `/comment`); the review page for them is `/courses/review`.
 
 ## Queues
 

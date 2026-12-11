@@ -146,3 +146,12 @@ test('review: take back and edit an approved course keep the approved snapshot',
 	expect(m.as('keiko@example.com', '/course/edit', 'POST', { id: 'appr01' })[1].status).toBe('draft');
 	expect(m.as('keiko@example.com', '/course', 'GET', {}, 'id=appr01')[1].approved).not.toBeNull();
 });
+
+test('review: the author takes an in-review course back and it is an editable draft again', () => {
+	const m = mock();
+	const id = m.as(AIKO, '/course/create', 'POST', { start: 'scratch', title: 'T' })[1].id;
+	m.as(AIKO, '/course/submit', 'POST', { id, own_words: true });
+	expect(m.as(AIKO, '/course/save', 'POST', { id, title: 'U', summary: '', lessons: [] })[0]).not.toBe(200);
+	expect(m.as(AIKO, '/course/unsubmit', 'POST', { id })[1].status).toBe('draft');
+	expect(m.as(AIKO, '/course/save', 'POST', { id, title: 'U', summary: '', lessons: [] })[0]).toBe(200);
+});

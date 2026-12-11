@@ -255,6 +255,24 @@ export const toSave = (id: string, title: string, summary: string, lessons: Edit
 	}))
 });
 
+/** The own-words check is the panel's checkbox, so the list leaves it out. */
+export const reviewChecks = (result: CourseChecksResult): CourseChecksResult => ({
+	...result,
+	checks: result.checks.filter((c) => c.id !== 'own_words')
+});
+
+/** Send for review is allowed when every other check passes and the own-words box is ticked. */
+export const canSend = (result: CourseChecksResult, ownWords: boolean): boolean =>
+	ownWords && reviewChecks(result).checks.every((c) => c.ok);
+
+export const OWN_WORDS_LABEL =
+	'Nothing here is copied from a textbook: titles, goals and notes are my own words.';
+
+export const EDIT_APPROVED_CONFIRM =
+	"Your changes won't reach the app until a teacher or Martin approves them again. The approved version stays in the app meanwhile.";
+
+export const SINCE_APPROVAL_NOTE = "Changes since approval aren't in the app yet.";
+
 /** The outline row's second line. */
 export const itemCountLabel = (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`);
 
@@ -315,8 +333,11 @@ export function createBuilder(options: {
 			confirmed = sent;
 			options.apply(adoptIds(options.read().lessons, lessons.map((l) => l.key), answer.lessons));
 		},
-		onState: (state) =>
-			options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state)
+		onState: (state) => {
+			// A request that was in flight when a title was blanked must not report "Saved" over the blank-title error.
+			if (state.kind === 'saved' && !sendable()) options.onState({ kind: 'error', message: BLANK, retryable: false });
+			else options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state);
+		}
 	});
 
 	return {

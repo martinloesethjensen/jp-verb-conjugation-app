@@ -4,13 +4,28 @@
 	import { beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
-	import { ApiError, getBooks, getCourse, saveCourse, type Book, type Course, type CourseItem } from '#lib/api.ts';
+	import {
+		ApiError,
+		editApprovedCourse,
+		getBooks,
+		getCourse,
+		getCourseChecks,
+		saveCourse,
+		submitCourse,
+		unsubmitCourse,
+		type Book,
+		type Course,
+		type CourseChecks,
+		type CourseItem
+	} from '#lib/api.ts';
 	import {
 		addBlocker,
 		addToLesson,
 		byLine,
 		copyCreditLine,
 		droppedNotice,
+		EDIT_APPROVED_CONFIRM,
+		SINCE_APPROVAL_NOTE,
 		MAX_TEXT,
 		textbookLabel,
 		lessonIndexById,
@@ -27,6 +42,7 @@
 	import Japanese from '#lib/Japanese.svelte';
 	import LessonEditor from '#lib/LessonEditor.svelte';
 	import LessonOutline from '#lib/LessonOutline.svelte';
+	import SendForReview from '#lib/SendForReview.svelte';
 	import { loadReference } from '#lib/reference.ts';
 	import { replies } from '#lib/replies.svelte.ts';
 
@@ -46,6 +62,12 @@
 	let details = $state(false);
 	let saveState = $state<SaveState>({ kind: 'idle' });
 	let leaving = false;
+	/** The "Send for review" panel: closed, or open with the checks as saved. */
+	let sending = $state<{ result: CourseChecks } | null>(null);
+	let ownWords = $state(false);
+	let busy = $state(false);
+	let reviewError = $state<string | null>(null);
+	let confirmingEdit = $state(false);
 
 	const editable = $derived(course !== null && course.mine && course.status === 'draft');
 	const lesson = $derived(lessons[current]);
@@ -58,6 +80,8 @@
 	});
 	const changed = () => {
 		notice = null;
+		// The checks were for the outline as it was; ask again.
+		sending = null;
 		builder.changed();
 	};
 
@@ -91,21 +115,100 @@
 		}
 		getCourse(id)
 			.then((loaded) => {
-				course = loaded;
 				// The author seeing their course reads its events (comments, approval, changes asked).
 				if (loaded.mine) replies.readCourse(loaded.id);
 				// Only the book's title: if the books can't be read, the id stands in for it.
 				if (loaded.follows_book) getBooks().then((list) => (books = list)).catch(() => {});
-				title = loaded.title;
-				summary = loaded.summary;
-				lessons = toEditorLessons(loaded);
-				builder.reset();
+				adopt(loaded);
 				const back = lessonIndexById(lessons, page.url.searchParams.get('lesson'));
 				if (back !== null) current = back;
 				view = back !== null || lessons.length === 1 ? 'lesson' : 'outline';
 			})
 			.catch((error) => (failure = error instanceof ApiError ? error.message : 'Something went wrong. Try again in a minute.'));
 	});
+
+	/** Shows a course as the server has it (after loading, taking it back, or editing an approved one). */
+	function adopt(loaded: Course) {
+		course = loaded;
+		title = loaded.title;
+		summary = loaded.summary;
+		lessons = toEditorLessons(loaded);
+		builder.reset();
+		saveState = { kind: 'idle' };
+	}
+
+	const problem = (error: unknown) =>
+		error instanceof ApiError ? error.message : 'Something went wrong. Try again in a minute.';
+
+	/** Opens the panel: what is on screen is saved first, then the checks run on the saved outline. */
+	async function openSend() {
+		if (!course || busy) return;
+		busy = true;
+		reviewError = null;
+		try {
+			if (!(await builder.flush())) {
+				reviewError = "Your latest changes couldn't be saved yet, so nothing was sent. Fix that first.";
+				return;
+			}
+			sending = { result: await getCourseChecks(course.id) };
+			ownWords = false;
+		} catch (error) {
+			reviewError = problem(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function send() {
+		if (!course || busy) return;
+		busy = true;
+		reviewError = null;
+		try {
+			// The outline that is submitted is the one on screen: save it, and don't submit if that fails.
+			if (!(await builder.flush())) {
+				reviewError = "Your latest changes couldn't be saved yet, so nothing was sent.";
+				return;
+			}
+			adopt(await submitCourse(course.id, true));
+			sending = null;
+			notice = null;
+		} catch (error) {
+			// The Worker refuses with the checks it ran: show those.
+			if (error instanceof ApiError && error.status === 409 && Array.isArray(error.body?.checks)) {
+				sending = { result: error.body as unknown as CourseChecks };
+				reviewError = "This course doesn't pass its checks yet.";
+			} else reviewError = problem(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function takeBack() {
+		if (!course || busy) return;
+		busy = true;
+		reviewError = null;
+		try {
+			adopt(await unsubmitCourse(course.id));
+		} catch (error) {
+			reviewError = problem(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function editApproved() {
+		if (!course || busy) return;
+		busy = true;
+		reviewError = null;
+		try {
+			adopt(await editApprovedCourse(course.id));
+			confirmingEdit = false;
+		} catch (error) {
+			reviewError = problem(error);
+		} finally {
+			busy = false;
+		}
+	}
 
 	function select(index: number) {
 		current = index;
@@ -180,6 +283,15 @@
 					{#if saveState.kind === 'saved'}Saved{:else if saveState.kind === 'saving'}Saving…{/if}
 				</p>
 				<button type="button" aria-expanded={details} onclick={() => (details = !details)}>Course details</button>
+				<button type="button" class="primary" disabled={busy} onclick={openSend}>Send for review</button>
+			</div>
+		{:else if course.mine && course.status === 'in_review'}
+			<div class="actions">
+				<button type="button" disabled={busy} onclick={takeBack}>Take back to edit</button>
+			</div>
+		{:else if course.mine && course.status === 'approved'}
+			<div class="actions">
+				<button type="button" aria-expanded={confirmingEdit} disabled={busy} onclick={() => (confirmingEdit = true)}>Edit</button>
 			</div>
 		{/if}
 	</header>
@@ -189,11 +301,37 @@
 		{#if saveState.retryable !== false}<button type="button" class="small retry" onclick={() => builder.retry()}>Try again</button>{/if}
 	{/if}
 	<ErrorLine message={notice} />
+	<ErrorLine message={sending ? null : reviewError} />
+	{#if editable && course.approved}<p class="since" role="status">{SINCE_APPROVAL_NOTE}</p>{/if}
+	{#if sending}
+		<SendForReview
+			result={sending.result}
+			lessons={lessons.flatMap((l) => (l.id ? [{ id: l.id, title: l.title }] : []))}
+			bind:ownWords
+			{busy}
+			error={reviewError}
+			onsend={send}
+			oncancel={() => ((sending = null), (reviewError = null))}
+		/>
+	{/if}
+	{#if confirmingEdit}
+		<section class="confirm" aria-label="Edit this approved course">
+			<p>{EDIT_APPROVED_CONFIRM}</p>
+			<div class="buttons">
+				<button type="button" class="primary" disabled={busy} onclick={editApproved}>Edit this course</button>
+				<button type="button" onclick={() => ((confirmingEdit = false), (reviewError = null))}>Cancel</button>
+			</div>
+		</section>
+	{/if}
 	{#if droppedLine}<p class="dropped" role="status">{droppedLine}</p>{/if}
 
 	{#if !editable}
 		<p class="readonly">
-			This course is {courseStatusLabel(course).toLowerCase()}. Only a draft of your own can be edited.
+			{#if course.mine && course.status === 'in_review'}
+				This course is in review. A teacher or Martin approves it, and can ask you for changes. Take it back to edit it yourself.
+			{:else}
+				This course is {courseStatusLabel(course).toLowerCase()}. Only a draft of your own can be edited.
+			{/if}
 		</p>
 		{#if summary}<p class="summary"><Japanese text={summary} {readings} prose /></p>{/if}
 	{:else if details}
@@ -282,6 +420,36 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
+	}
+
+	.since {
+		margin: 0 0 1rem;
+		color: var(--muted);
+	}
+
+	.confirm {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin-bottom: 1rem;
+		padding: 1rem;
+		border-radius: var(--radius);
+		background: var(--well);
+	}
+
+	.confirm p {
+		margin: 0;
+	}
+
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	.buttons button,
+	.actions button {
+		min-height: 44px;
 	}
 
 	.dropped {

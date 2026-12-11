@@ -5,6 +5,10 @@ import {
 	afterMoveFocus,
 	afterRemoveFocus,
 	byLine,
+	canSend,
+	EDIT_APPROVED_CONFIRM,
+	reviewChecks,
+	SINCE_APPROVAL_NOTE,
 	copyCreditLine,
 	createBuilder,
 	droppedNotice,
@@ -121,6 +125,50 @@ describe('the builder controller', () => {
 		expect(states.at(-1)?.kind).toBe('error');
 		expect(builder.unsaved()).toBe(true);
 		expect(await builder.flush()).toBe(false);
+	});
+});
+
+describe('a title blanked while a save is in flight', () => {
+	test('reports the blank-title error (not retryable), not saved, when the request returns', async () => {
+		let release!: () => void;
+		const gate = new Promise<void>((r) => (release = r));
+		const { screen, builder, states } = setup({
+			save: async () => (await gate, { lessons: [{ id: 'aaa111' }] })
+		});
+		screen.title = 'B';
+		builder.changed();
+		await vi.advanceTimersByTimeAsync(800);
+		screen.title = '  ';
+		builder.changed();
+		release();
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(states.at(-1)).toMatchObject({ kind: 'error', retryable: false });
+		expect(states.at(-1)?.kind).not.toBe('saved');
+		expect(builder.unsaved()).toBe(true);
+	});
+});
+
+describe('sending for review', () => {
+	const checks = (over: Record<string, boolean> = {}) => ({
+		ok: false,
+		checks: [
+			{ id: 'has_lessons', ok: over.has_lessons ?? true, text: 'a', lessons: [] },
+			{ id: 'own_words', ok: false, text: 'b', lessons: [] }
+		],
+		info: []
+	});
+	test('the own-words check is the checkbox, so it is not listed and does not block', () => {
+		expect(reviewChecks(checks()).checks.map((c) => c.id)).toEqual(['has_lessons']);
+		expect(canSend(checks(), true)).toBe(true);
+	});
+	test('a failing check blocks, and so does an unticked box', () => {
+		expect(canSend(checks({ has_lessons: false }), true)).toBe(false);
+		expect(canSend(checks(), false)).toBe(false);
+	});
+	test('the approved-edit confirm says the app keeps the approved version', () => {
+		expect(EDIT_APPROVED_CONFIRM).toContain('a teacher or Martin approves them again');
+		expect(EDIT_APPROVED_CONFIRM).toContain('stays in the app meanwhile');
+		expect(SINCE_APPROVAL_NOTE).toBe("Changes since approval aren't in the app yet.");
 	});
 });
 
