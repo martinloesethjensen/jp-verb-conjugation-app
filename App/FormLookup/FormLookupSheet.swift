@@ -8,7 +8,7 @@ struct FormLookupRequest: Identifiable {
 }
 
 /// "What form is this?" (#110): type or paste a conjugated verb, see which verb it is,
-/// which form, and how it is built. Opened from the Verbs search, the "Look up form" text
+/// which form, and how it is built. Opened from the Verbs search, the "What form is this?" text
 /// action and the Verbs menu. A link out dismisses the sheet before it navigates.
 struct FormLookupSheet: View {
     @Environment(\.palette) private var palette
@@ -22,14 +22,14 @@ struct FormLookupSheet: View {
         _text = State(initialValue: request.text)
     }
 
-    private var items: [FormLookup.Item] { store?.items(in: text) ?? [] }
+    private var items: [FormLookup.Item] { store?.items(in: text, readingRomaji: true) ?? [] }
     private var isBlank: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    TextField("Type or paste a verb (食べさせられなかった)", text: $text, axis: .vertical)
+                    TextField("Kana, kanji or romaji", text: $text, axis: .vertical)
                         .font(.title3)
                         .autocorrectionDisabled()
                         #if os(iOS)
@@ -42,6 +42,7 @@ struct FormLookupSheet: View {
                 }
                 .padding()
             }
+            .paperBackground()
             .navigationTitle("What form is this?")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -62,7 +63,7 @@ struct FormLookupSheet: View {
     @ViewBuilder
     private var results: some View {
         if isBlank {
-            Text("Paste a word from your reading, in kanji or kana, to see its dictionary form and how the ending is built.")
+            Text("Paste a word from your reading, or type it in kana, kanji or romaji (tabesaserareta), to see its dictionary form and how the ending is built.")
                 .font(.subheadline)
                 .foregroundStyle(palette.muted)
         } else if items.isEmpty {
@@ -110,10 +111,7 @@ struct FormLookupRow: View {
                     .foregroundStyle(palette.muted)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.forward")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
+            RowChevron()
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

@@ -46,9 +46,12 @@ public final class FormLookupStore {
         isReady = true
     }
 
-    /// The verbs in `text`, labelled for display; empty until the store is ready.
-    public func items(in text: String) -> [FormLookup.Item] {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The verbs in `text`, labelled for display; empty until the store is ready. With
+    /// `readingRomaji`, typed romaji is read as hiragana first ("tabeta" → たべた); leave it off where
+    /// the text may be English ("site" would read as して).
+    public func items(in text: String, readingRomaji: Bool = false) -> [FormLookup.Item] {
+        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if readingRomaji, let kana = Romaji.toHiragana(trimmed) { trimmed = kana }
         guard !trimmed.isEmpty, let matcher, let lookup else { return [] }
         return lookup.items(for: matcher.spans(in: trimmed))
     }

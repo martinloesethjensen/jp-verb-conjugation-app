@@ -192,7 +192,7 @@ private struct CounterTile: View {
             JapaneseText(units: counter.headwordUnits)
                 .font(.headword(.title))
                 .foregroundStyle(palette.ink)
-            Text(counter.meaning)
+            Text(counter.shortMeaning)
                 .font(.caption2)
                 .foregroundStyle(palette.muted)
                 .multilineTextAlignment(.center)

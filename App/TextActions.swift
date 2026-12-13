@@ -3,7 +3,7 @@ import Translation
 import VerbKit
 
 /// A long-press (right-click) menu that acts on one piece of Japanese text:
-/// Copy, Open in Jisho, Look up form (when the text has a verb the matcher finds), stroke order for
+/// Copy, Open in Jisho, What form is this? (when the text has a verb the matcher finds), stroke order for
 /// its kanji,
 /// and, for sentences, a Translate submenu with Apple Translate, DeepL and Google
 /// Translate. The actions always use `text` exactly
@@ -29,7 +29,7 @@ private struct TextActions: ViewModifier {
                     }
                 }
                 if formLookup?.items(in: text).isEmpty == false {
-                    Button("Look up form", systemImage: "text.magnifyingglass") {
+                    Button("What form is this?", systemImage: "text.magnifyingglass") {
                         lookup = FormLookupRequest(text: text)
                     }
                 }
@@ -67,7 +67,7 @@ private struct TranslatableTextActions: ViewModifier {
                     }
                 }
                 if formLookup?.items(in: text).isEmpty == false {
-                    Button("Look up form", systemImage: "text.magnifyingglass") {
+                    Button("What form is this?", systemImage: "text.magnifyingglass") {
                         lookup = FormLookupRequest(text: text)
                     }
                 }

@@ -40,7 +40,7 @@ struct VerbSpanCard: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(item.surface)
-                .font(.title2.weight(.bold))
+                .font(.headword(.title2))
                 .textSelection(.enabled)
             Spacer(minLength: 0)
             switch item.status {

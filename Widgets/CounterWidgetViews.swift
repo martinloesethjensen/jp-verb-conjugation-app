@@ -7,9 +7,11 @@ struct CounterWidgetView: View {
     let entry: CounterEntry
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var scheme
 
-    /// The board's counter widget is ink with paper text; Clear and Tinted keep only the type.
-    private var inverted: Bool { renderingMode == .fullColor }
+    /// The board's counter widget is ink with paper text in a light half. A dark half's ink is
+    /// light, so there it stays paper like the other widgets; Clear and Tinted keep only the type.
+    private var inverted: Bool { renderingMode == .fullColor && scheme == .light }
     private var face: Color { inverted ? palette.paper : palette.ink }
     private var faint: Color { inverted ? palette.paper.opacity(0.7) : palette.muted }
 
@@ -29,7 +31,7 @@ struct CounterWidgetView: View {
     @ViewBuilder private func content(_ counter: Counter) -> some View {
         if family == .systemMedium {
             HStack(alignment: .top, spacing: 12) {
-                header(counter).frame(width: 96, alignment: .leading)
+                header(counter).frame(width: 88, alignment: .leading)
                 grid(counter)
             }
         } else {
@@ -71,6 +73,7 @@ struct CounterWidgetView: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(counter.written(number)), \(counter.readings(for: number).first ?? "")\(changed ? ", sound changes" : "")")
+                .padding(.horizontal, 3)
                 .frame(maxWidth: .infinity, minHeight: 30)
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(faint.opacity(0.4), lineWidth: 1))
             }

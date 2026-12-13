@@ -83,6 +83,7 @@ struct GroupTableView: View {
             }
             .padding(16)
         }
+        .paperBackground()
         .navigationTitle(title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -113,7 +114,7 @@ struct GroupTableView: View {
         return VStack(spacing: Self.rowSpacing) {
             Color.clear.frame(width: width, height: headerHeight)
             ForEach(numbers) { number in
-                Text(Self.label(number))
+                JapaneseText(units: [Self.labelUnit(number)])
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.muted)
                     .frame(width: width, height: rowHeight)
@@ -146,7 +147,7 @@ struct GroupTableView: View {
     @ViewBuilder private func cell(_ counter: Counter, _ number: CounterNumber) -> some View {
         if counter.readings(for: number).isEmpty {
             Text("—")
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(palette.muted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityLabel("\(counter.counter) has no reading for \(number.key)")
         } else {
@@ -159,7 +160,8 @@ struct GroupTableView: View {
         NavigationLink(value: CounterDestination.counter(counter, focus: nil)) {
             VStack(spacing: 2) {
                 Text(counter.counter)
-                    .font(.title2.weight(.bold))
+                    .font(.headword(.title2))
+                    .foregroundStyle(palette.ink)
                 HStack(spacing: 4) {
                     Text(counter.reading)
                     if counter.sound == "irregular" {
@@ -191,17 +193,28 @@ struct GroupTableView: View {
     private func changes(_ members: [(counter: Counter, note: String?)]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(members, id: \.counter.id) { member in
-                Text("\(member.counter.counter): \(changeSummary(member.counter))")
+                JapaneseText(units: changeUnits(member.counter))
                     .font(.footnote)
                     .foregroundStyle(palette.muted)
             }
         }
     }
 
-    private func changeSummary(_ counter: Counter) -> String {
-        if counter.sound == "irregular" { return "irregular, learn each reading" }
-        let changed = CounterNumber.allCases.filter(counter.isChanged).map(Self.label)
-        return changed.isEmpty ? "no sound changes" : changed.joined(separator: ", ")
+    /// "杯: 1, 3, 6, 8, 10, 何" with readings above the kanji.
+    private func changeUnits(_ counter: Counter) -> [TextUnit] {
+        var units = counter.headwordUnits + [TextUnit(text: ": ", glueToPrevious: true)]
+        if counter.sound == "irregular" { return units + [TextUnit(text: "irregular, learn each reading")] }
+        let changed = CounterNumber.allCases.filter(counter.isChanged)
+        if changed.isEmpty { return units + [TextUnit(text: "no sound changes")] }
+        for (index, number) in changed.enumerated() {
+            if index > 0 { units.append(TextUnit(text: ", ", glueToPrevious: true)) }
+            units.append(Self.labelUnit(number))
+        }
+        return units
+    }
+
+    private static func labelUnit(_ number: CounterNumber) -> TextUnit {
+        TextUnit(text: label(number), reading: number == .what ? "なん" : nil)
     }
 
     private func speakColumn(_ counter: Counter, numbers: [CounterNumber]) {

@@ -76,9 +76,17 @@ struct KanjiTraceView: View {
             let side = min(geometry.size.width, geometry.size.height)
             let scale = side / KanjiStroke.boxSize
             ZStack(alignment: .topLeading) {
-                // Centre guides, and the faint whole kanji while the guide is on.
+                // Centre guides.
                 KanjiStrokeCanvas(strokes: strokes, shown: 0, showsNumbers: false, showsStartDot: false,
-                                  showsFutureStrokes: showsGuide, lineWidth: 5)
+                                  showsFutureStrokes: false)
+                // The faint whole kanji while the guide is on: muted ink, since `rule` all but
+                // vanishes on a dark half's paper, faded as one layer so crossings don't darken.
+                if showsGuide {
+                    KanjiStrokeCanvas(strokes: strokes, shown: 0, showsGuides: false, showsNumbers: false,
+                                      showsStartDot: false, lineWidth: 5, futureStrokeColor: palette.muted)
+                        .compositingGroup()
+                        .opacity(0.4)
+                }
                 // Accepted strokes, in ink.
                 KanjiStrokeCanvas(strokes: strokes, shown: session.step, highlightsCurrent: false, showsGuides: false,
                                   showsNumbers: false, showsStartDot: false, showsFutureStrokes: false)
@@ -189,12 +197,21 @@ struct KanjiTraceView: View {
             .buttonStyle(.paperSecondary)
     }
 
-    private var restartButton: some View {
-        Button("Start again") {
+    /// Nothing to start again before the first stroke; it becomes the main button once the
+    /// kanji is finished.
+    private var hasStarted: Bool { session.step > 0 || miss != nil || !points.isEmpty }
+
+    @ViewBuilder private var restartButton: some View {
+        let button = Button("Start again") {
             session.reset()
             miss = nil
             points = []
         }
-        .buttonStyle(.paper)
+        .disabled(!hasStarted)
+        if session.isFinished {
+            button.buttonStyle(.paper)
+        } else {
+            button.buttonStyle(.paperSecondary)
+        }
     }
 }

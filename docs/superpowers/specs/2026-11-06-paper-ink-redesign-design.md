@@ -36,7 +36,7 @@ onboarding.
 ## Themes
 
 Ten themes in four picker groups, and every theme has a light half and a dark half. Names are UI copy and
-live in App. Light/Dark and Latte/Coffee are one theme each, named after whichever half is showing.
+live in App. Paper/Ink (the Light theme) and Latte/Coffee are one theme each, named after whichever half is showing, never "Light" or "Dark", which name Appearance's options.
 
 | Group | Theme (`ThemeID`) | Name (light / dark half) | Palettes (light / dark) |
 |---|---|---|---|

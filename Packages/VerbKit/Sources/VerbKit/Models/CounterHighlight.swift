@@ -62,3 +62,29 @@ extension Counter {
         return units
     }
 }
+
+public extension Counter {
+    /// The meaning's lead, for a small tile: "bound things" from "bound things: books, magazines,
+    /// notebooks". A meaning without a colon is whole.
+    var shortMeaning: String {
+        guard let colon = meaning.range(of: ": ") else { return meaning }
+        return String(meaning[..<colon.lowerBound])
+    }
+
+    /// Several counters as one line of ruby units, "個 回 階 か月" with each reading above: a written
+    /// form once (日 is two counters), `separator` between them. A counter's units never wrap
+    /// apart, the separator stays at the end of its line, and a line breaks only after it.
+    static func listUnits(_ counters: [Counter], separator: String) -> [TextUnit] {
+        var seen = Set<String>()
+        var units: [TextUnit] = []
+        for counter in counters where seen.insert(counter.counter).inserted {
+            if !units.isEmpty { units.append(TextUnit(text: separator, glueToPrevious: true)) }
+            for (index, unit) in counter.headwordUnits.enumerated() {
+                var glued = unit
+                glued.glueToPrevious = index > 0
+                units.append(glued)
+            }
+        }
+        return units
+    }
+}
