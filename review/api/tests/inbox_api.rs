@@ -918,7 +918,13 @@ async fn courses_waiting_listed_for_teachers_and_owner() {
         assert!(!list[0].to_string().contains("@example.com"));
     }
     // Once approved it leaves the list.
-    let r = post(&s, "/api/course/approve", json!({"id": id}), KEIKO).await;
+    let r = post(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        KEIKO,
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", r.body);
     assert!(waiting(&s, KEIKO).await.is_empty());
 }

@@ -2,7 +2,7 @@
 
 use review_api::items::ItemRow;
 use review_api::store::*;
-use rusqlite::{params, Connection, ErrorCode};
+use rusqlite::{limits::Limit, params, Connection, ErrorCode};
 use std::cell::RefCell;
 use std::path::Path;
 
@@ -44,6 +44,9 @@ impl SqliteStore {
     /// A store with only the migrations whose file names sort before `name` (e.g. `"0005"`).
     pub fn with_migrations_before(name: &str) -> Self {
         let conn = Connection::open_in_memory().unwrap();
+        // D1 allows 5 terms in a compound SELECT where SQLite's default is 500: hold every test to D1's.
+        conn.set_limit(Limit::SQLITE_LIMIT_COMPOUND_SELECT, 5)
+            .unwrap();
         for file in Self::migrations(|f| f < name) {
             run_migration(&conn, &file);
         }

@@ -4,7 +4,7 @@
 
 use crate::app::{error, parse, ApiResponse};
 use crate::auth::Principal;
-use crate::course_checks::{self, Book};
+use crate::course_checks::{self, Book, Checks};
 use crate::course_store::{
     course_kind, item_key, kind_targets, Course, CourseError, CourseMeta, CourseStore, LessonInput,
     NewCourse, COURSE_KINDS,
@@ -497,6 +497,7 @@ pub async fn search<S: CourseStore>(
 
 const NOT_AUTHOR: &str = "only the author can do that";
 const NOT_IN_REVIEW: &str = "this course isn't waiting for review";
+const STALE: &str = "this course changed since you opened it; reload to see the latest";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -541,26 +542,26 @@ struct SubmitBody {
     own_words: bool,
 }
 
-/// `POST /api/course/submit {id, own_words}`: the author sends a draft for review.
-pub async fn submit<S: CourseStore>(
+/// `POST /api/course/submit {id, own_words}`: the author sends a draft for review. It has to pass the same
+/// checks as approving does; the own-words one is judged by the tick sent with it, not an earlier one.
+pub async fn submit<S: Store + CourseStore>(
     body: &[u8],
     by: &Principal,
     store: &S,
     now: &str,
 ) -> ApiResponse {
     let body: SubmitBody = tri!(parse(body));
-    let course = tri!(visible_course(store, &body.id, by).await);
+    let mut course = tri!(visible_course(store, &body.id, by).await);
     if course.author != by.email {
         return error(403, NOT_AUTHOR);
     }
-    if !body.own_words {
-        return error(
-            400,
-            "tick that nothing in the course is copied from a textbook",
-        );
-    }
     if course.status != "draft" {
         return error(409, NOT_DRAFT);
+    }
+    course.own_words_at = body.own_words.then(|| now.to_string());
+    let result = course_checks::run(&course, book_of(&course, store).await);
+    if !result.ok {
+        return checks_fail(&result);
     }
     tri!(store
         .set_status(&body.id, "draft", "in_review", true, &by.email, now)
@@ -645,30 +646,58 @@ fn decider(course: &Course, by: &Principal) -> Result<(), ApiResponse> {
     Ok(())
 }
 
-/// `POST /api/course/approve {id}`: stores the approved snapshot.
+/// A decision is on the version its maker read: `version` is that course's `updated_at`. Any edit, take-back
+/// or new submission since moves it on, and the decision is refused before anything else is judged.
+fn same_version(course: &Course, version: &str) -> Result<(), ApiResponse> {
+    if course.updated_at == version {
+        Ok(())
+    } else {
+        Err(error(409, STALE))
+    }
+}
+
+/// The store's refusal of a decision: the course moved on after `same_version` read it.
+fn decision_error(e: CourseError) -> ApiResponse {
+    match e {
+        CourseError::Conflict => error(409, STALE),
+        e => course_error(e),
+    }
+}
+
+/// A 409 carrying the checks, for a course that can't be sent or approved while one fails.
+fn checks_fail(result: &Checks) -> ApiResponse {
+    let mut body = json!(result);
+    body["error"] = json!("this course doesn't pass its checks yet");
+    ApiResponse { status: 409, body }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ApproveBody {
+    id: String,
+    version: String,
+}
+
+/// `POST /api/course/approve {id, version}`: stores the approved snapshot of the version the approver read.
 pub async fn approve<S: Store + CourseStore>(
     body: &[u8],
     by: &Principal,
     store: &S,
     now: &str,
 ) -> ApiResponse {
-    let body: IdBody = tri!(parse(body));
+    let body: ApproveBody = tri!(parse(body));
     let course = tri!(visible_course(store, &body.id, by).await);
     tri!(decider(&course, by));
+    tri!(same_version(&course, &body.version));
     let result = course_checks::run(&course, book_of(&course, store).await);
     if !result.ok {
-        let mut response = json!(result);
-        response["error"] = json!("this course doesn't pass its checks yet");
-        return ApiResponse {
-            status: 409,
-            body: response,
-        };
+        return checks_fail(&result);
     }
     let snapshot = course_checks::approved_snapshot(&course);
     tri!(store
-        .approve_course(&body.id, &snapshot, &course.updated_at, &by.email, now)
+        .approve_course(&body.id, &snapshot, &body.version, &by.email, now)
         .await
-        .map_err(course_error));
+        .map_err(decision_error));
     let saved = tri!(visible_course(store, &body.id, by).await);
     course_json(200, &saved)
 }
@@ -677,10 +706,11 @@ pub async fn approve<S: Store + CourseStore>(
 #[serde(deny_unknown_fields)]
 struct ChangesBody {
     id: String,
+    version: String,
     comment: String,
 }
 
-/// `POST /api/course/changes {id, comment}`: a teacher or the owner sends a course in review back to its
+/// `POST /api/course/changes {id, version, comment}`: a teacher or the owner sends a course in review back to its
 /// author as a draft, with a comment saying what to change.
 pub async fn changes_asked<S: CourseStore>(
     body: &[u8],
@@ -692,13 +722,14 @@ pub async fn changes_asked<S: CourseStore>(
     let comment = tri!(text_field(&body.comment, "comment"));
     let course = tri!(visible_course(store, &body.id, by).await);
     tri!(decider(&course, by));
+    tri!(same_version(&course, &body.version));
     if comment.is_empty() {
         return error(400, "say what needs to change");
     }
     tri!(store
-        .ask_changes(&body.id, &comment, &course.updated_at, &by.email, now)
+        .ask_changes(&body.id, &comment, &body.version, &by.email, now)
         .await
-        .map_err(course_error));
+        .map_err(decision_error));
     // The course is the author's draft now, which the asker can't read: answer with its id and status.
     ok(200, json!({ "id": body.id, "status": "draft" }))
 }

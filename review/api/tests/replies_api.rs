@@ -364,7 +364,14 @@ async fn author_told_of_comment_approval_and_changes() {
     let s = seeded().await;
     let id = course_in_review(&s, AIKO).await;
     course_comment(&s, &id, BEN, 1).await;
-    let r = post_at(&s, "/api/course/approve", json!({"id": id}), KEIKO, &at(2)).await;
+    let r = post_at(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        KEIKO,
+        &at(2),
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", r.body);
     let (unread, list) = replies(&s, AIKO).await;
     assert_eq!(unread, 2);
@@ -385,7 +392,7 @@ async fn author_told_of_comment_approval_and_changes() {
 
     // Changes asked is one event, not also a comment.
     let id = course_in_review(&s, AIKO).await;
-    let body = json!({"id": id, "comment": "Add a goal."});
+    let body = json!({"id": id, "version": course_version(&s, &id), "comment": "Add a goal."});
     let r = post_at(&s, "/api/course/changes", body, KEIKO, &at(3)).await;
     assert_eq!(r.status, 200, "{}", r.body);
     let (_, list) = replies(&s, AIKO).await;
@@ -425,7 +432,14 @@ async fn never_told_of_own_course_actions() {
     course_comment(&s, &id, AIKO, 1).await;
     course_comment(&s, &id, BEN, 2).await;
     course_comment(&s, &id, BEN, 3).await;
-    let r = post_at(&s, "/api/course/approve", json!({"id": id}), KEIKO, &at(4)).await;
+    let r = post_at(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        KEIKO,
+        &at(4),
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(
         replies(&s, BEN).await.0,
@@ -484,7 +498,14 @@ async fn course_events_count_in_unread() {
     comment(&s, &sid, BEN, "Reply.", 2).await;
     let id = course_in_review(&s, AIKO).await;
     course_comment(&s, &id, BEN, 3).await;
-    let r = post_at(&s, "/api/course/approve", json!({"id": id}), KEIKO, &at(4)).await;
+    let r = post_at(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        KEIKO,
+        &at(4),
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", r.body);
     let (unread, list) = replies(&s, AIKO).await;
     assert_eq!((unread, list.len()), (3, 3));

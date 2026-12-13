@@ -75,8 +75,26 @@ async fn in_review(s: &SqliteStore, who: &str) -> String {
     id
 }
 
+/// The ids of the checks that fail in a checks answer (or a 409 that carries one).
+fn failing(body: &Value) -> Vec<&str> {
+    body["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["ok"] == false)
+        .map(|c| c["id"].as_str().unwrap())
+        .collect()
+}
+
 async fn approve(s: &SqliteStore, id: &str, who: &str) -> Response {
-    post(s, "/api/course/approve", json!({"id": id}), who).await
+    let version = course_version(s, id);
+    post(
+        s,
+        "/api/course/approve",
+        json!({"id": id, "version": version}),
+        who,
+    )
+    .await
 }
 
 async fn course(s: &SqliteStore, id: &str, who: &str) -> Value {
@@ -103,7 +121,9 @@ async fn submit_needs_the_own_words_tick_and_the_author() {
     let s = seeded().await;
     let id = draft(&s, AIKO, verbs(&s, 1)).await;
     let r = post(&s, "/api/course/submit", json!({"id": id}), AIKO).await;
-    assert_eq!(r.status, 400, "{}", r.body);
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert_eq!(failing(&r.body), ["own_words"], "the missing tick fails");
+    assert_eq!(status_of(&s, &id), "draft");
     assert_eq!(submit(&s, &id, BEN).await.status, 404, "a draft is hidden");
     assert_eq!(
         submit(&s, &id, MARTIN).await.status,
@@ -149,7 +169,7 @@ async fn author_cannot_approve_own_course() {
     let r = post(
         &s,
         "/api/course/changes",
-        json!({"id": id2, "comment": "no"}),
+        json!({"id": id2, "version": course_version(&s, &id2), "comment": "no"}),
         MARTIN,
     )
     .await;
@@ -171,7 +191,7 @@ async fn native_cannot_approve() {
         let r = post(
             &s,
             "/api/course/changes",
-            json!({"id": id, "comment": "x"}),
+            json!({"id": id, "version": course_version(&s, &id), "comment": "x"}),
             who,
         )
         .await;
@@ -183,19 +203,14 @@ async fn native_cannot_approve() {
 #[tokio::test(flavor = "current_thread")]
 async fn approve_refused_while_checks_fail() {
     let s = seeded().await;
-    // No items in its one lesson, and no goal.
-    let r = post(
-        &s,
-        "/api/course/create",
-        json!({"start": "scratch", "title": "Thin"}),
-        AIKO,
-    )
-    .await;
-    let id = r.body["id"].as_str().unwrap().to_string();
-    let save =
-        json!({"id": id, "title": "Thin", "lessons": [{"title": "One", "goal": "", "items": []}]});
-    assert_eq!(post(&s, "/api/course/save", save, AIKO).await.status, 200);
-    assert_eq!(submit(&s, &id, AIKO).await.status, 200);
+    // Its one lesson loses its items and goal after it was sent (submitting runs the same checks).
+    let id = in_review(&s, AIKO).await;
+    s.execute(&format!(
+        "DELETE FROM course_items WHERE course_id = '{id}'"
+    ));
+    s.execute(&format!(
+        "UPDATE course_lessons SET goal = '' WHERE course_id = '{id}'"
+    ));
 
     let r = get(
         &s,
@@ -205,14 +220,7 @@ async fn approve_refused_while_checks_fail() {
     .await;
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(r.body["ok"], false);
-    let failing: Vec<&str> = r.body["checks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|c| c["ok"] == false)
-        .map(|c| c["id"].as_str().unwrap())
-        .collect();
-    assert_eq!(failing, ["lesson_goals", "lesson_items"]);
+    assert_eq!(failing(&r.body), ["lesson_goals", "lesson_items"]);
     let lesson = course(&s, &id, KEIKO).await["lessons"][0]["id"].clone();
     assert_eq!(r.body["checks"][2]["lessons"], json!([lesson]));
 
@@ -247,14 +255,7 @@ async fn checks_cover_the_plan_list() {
         AIKO,
     )
     .await;
-    let failing: Vec<&str> = r.body["checks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|c| c["ok"] == false)
-        .map(|c| c["id"].as_str().unwrap())
-        .collect();
-    assert_eq!(failing, ["has_lessons", "own_words"]);
+    assert_eq!(failing(&r.body), ["has_lessons", "own_words"]);
     assert_eq!(r.body["info"], json!([]));
     let r = get(
         &s,
@@ -291,15 +292,8 @@ async fn checks_cover_the_plan_list() {
         AIKO,
     )
     .await;
-    let failing: Vec<&str> = r.body["checks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|c| c["ok"] == false)
-        .map(|c| c["id"].as_str().unwrap())
-        .collect();
     assert_eq!(
-        failing,
+        failing(&r.body),
         ["proposals_accepted", "textbook_range", "own_words"]
     );
     // An accepted proposal that isn't loaded yet passes both item checks.
@@ -313,14 +307,26 @@ async fn checks_cover_the_plan_list() {
         AIKO,
     )
     .await;
-    let failing: Vec<&str> = r.body["checks"]
+    assert_eq!(failing(&r.body), ["textbook_range", "own_words"]);
+    // A lesson number needs a book: the same course following none fails too.
+    s.execute(&format!(
+        "UPDATE courses SET follows_book = NULL WHERE id = '{id}'"
+    ));
+    let r = get(
+        &s,
+        &format!("/api/course/checks?{}", q(&[("id", &id)])),
+        AIKO,
+    )
+    .await;
+    assert_eq!(failing(&r.body), ["textbook_range", "own_words"]);
+    let lesson = course(&s, &id, AIKO).await["lessons"][0]["id"].clone();
+    let range = r.body["checks"]
         .as_array()
         .unwrap()
         .iter()
-        .filter(|c| c["ok"] == false)
-        .map(|c| c["id"].as_str().unwrap())
-        .collect();
-    assert_eq!(failing, ["textbook_range", "own_words"]);
+        .find(|c| c["id"] == "textbook_range")
+        .unwrap();
+    assert_eq!(range["lessons"], json!([lesson]));
     // Without a proposal an item that left the data fails.
     s.execute(&format!(
         "UPDATE course_items SET proposal_id = NULL WHERE course_id = '{id}'"
@@ -529,7 +535,7 @@ async fn asking_for_changes_returns_a_draft_with_the_comment() {
     let r = post(
         &s,
         "/api/course/changes",
-        json!({"id": id, "comment": "  "}),
+        json!({"id": id, "version": course_version(&s, &id), "comment": "  "}),
         KEIKO,
     )
     .await;
@@ -537,7 +543,7 @@ async fn asking_for_changes_returns_a_draft_with_the_comment() {
     let r = post(
         &s,
         "/api/course/changes",
-        json!({"id": id, "comment": "Add a goal to lesson 2"}),
+        json!({"id": id, "version": course_version(&s, &id), "comment": "Add a goal to lesson 2"}),
         KEIKO,
     )
     .await;
@@ -555,7 +561,7 @@ async fn asking_for_changes_returns_a_draft_with_the_comment() {
     let r = post(
         &s,
         "/api/course/changes",
-        json!({"id": id, "comment": "again"}),
+        json!({"id": id, "version": course_version(&s, &id), "comment": "again"}),
         KEIKO,
     )
     .await;
@@ -647,14 +653,21 @@ async fn every_review_write_is_audited_and_marks_the_writer_as_read() {
     let r = post_at(
         &s,
         "/api/course/changes",
-        json!({"id": id, "comment": "More"}),
+        json!({"id": id, "version": course_version(&s, &id), "comment": "More"}),
         KEIKO,
         T1,
     )
     .await;
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(submit(&s, &id, AIKO).await.status, 200);
-    let r = post_at(&s, "/api/course/approve", json!({"id": id}), MARTIN, T1).await;
+    let r = post_at(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        MARTIN,
+        T1,
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", r.body);
 
     let actions: Vec<String> = {
@@ -784,7 +797,7 @@ async fn comments_carry_their_kind() {
     let r = post(
         &s,
         "/api/course/changes",
-        json!({"id": id, "comment": "Fix it"}),
+        json!({"id": id, "version": course_version(&s, &id), "comment": "Fix it"}),
         KEIKO,
     )
     .await;
@@ -803,7 +816,9 @@ async fn a_decision_on_a_stale_version_writes_nothing() {
         .as_str()
         .unwrap()
         .to_string();
-    // The author takes it back, edits and resubmits after the reviewer's read.
+    // Only the store's own guard: the routes compare the version the page sent first
+    // (`a_decision_on_a_course_resubmitted_since_it_was_read_is_refused`), and this covers a write between
+    // that comparison and the update.
     s.execute(&format!(
         "UPDATE courses SET updated_at = '2026-11-07T00:00:00Z' WHERE id = '{id}'"
     ));
@@ -825,4 +840,89 @@ async fn a_decision_on_a_stale_version_writes_nothing() {
         .await
         .unwrap();
     assert_eq!(status_of(&s, &id), "approved");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_decision_on_a_course_resubmitted_since_it_was_read_is_refused() {
+    let s = seeded().await;
+    let id = in_review(&s, AIKO).await;
+    // Keiko opens the course; while she reads, Aiko takes it back, edits it and sends it again.
+    let seen = course(&s, &id, KEIKO).await;
+    let version = seen["updated_at"].clone();
+    let at = |n: u32| format!("2026-11-06T12:00:0{n}Z");
+    let r = post_at(&s, "/api/course/unsubmit", json!({"id": id}), AIKO, &at(1)).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let save = json!({"id": id, "title": "Something else", "lessons": seen["lessons"]});
+    let r = post_at(&s, "/api/course/save", save, AIKO, &at(2)).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let again = json!({"id": id, "own_words": true});
+    let r = post_at(&s, "/api/course/submit", again, AIKO, &at(3)).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+
+    let audits = count(&s, "SELECT COUNT(*) FROM audit_log");
+    for (path, body) in [
+        ("/api/course/approve", json!({"id": id, "version": version})),
+        (
+            "/api/course/changes",
+            json!({"id": id, "version": version, "comment": "Add a goal"}),
+        ),
+    ] {
+        let r = post_at(&s, path, body, KEIKO, &at(4)).await;
+        assert_eq!(r.status, 409, "{path}: {}", r.body);
+        assert!(
+            r.body["error"].as_str().unwrap().contains("changed since"),
+            "{path}: {}",
+            r.body
+        );
+        assert!(r.body.get("checks").is_none(), "stale, not failing checks");
+    }
+    assert_eq!(status_of(&s, &id), "in_review");
+    assert_eq!(count(&s, "SELECT COUNT(*) FROM audit_log"), audits);
+    assert_eq!(count(&s, "SELECT COUNT(*) FROM course_comments"), 0);
+    assert_eq!(count(&s, "SELECT COUNT(*) FROM course_reads"), 0);
+
+    // A decision that names no version is refused; one on what is there now goes through.
+    let r = post(&s, "/api/course/approve", json!({"id": id}), KEIKO).await;
+    assert_eq!(r.status, 400, "{}", r.body);
+    let r = post(
+        &s,
+        "/api/course/changes",
+        json!({"id": id, "comment": "x"}),
+        KEIKO,
+    )
+    .await;
+    assert_eq!(r.status, 400, "{}", r.body);
+    let r = approve(&s, &id, KEIKO).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.body["approved"]["title"], "Something else");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn submit_refused_while_checks_fail() {
+    let s = seeded().await;
+    // No items in its one lesson, and no goal.
+    let r = post(
+        &s,
+        "/api/course/create",
+        json!({"start": "scratch", "title": "Thin"}),
+        AIKO,
+    )
+    .await;
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let save =
+        json!({"id": id, "title": "Thin", "lessons": [{"title": "One", "goal": "", "items": []}]});
+    assert_eq!(post(&s, "/api/course/save", save, AIKO).await.status, 200);
+
+    let audits = count(&s, "SELECT COUNT(*) FROM audit_log");
+    let r = submit(&s, &id, AIKO).await;
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert_eq!(r.body["ok"], false);
+    assert_eq!(
+        failing(&r.body),
+        ["lesson_goals", "lesson_items"],
+        "the tick sent with it counts"
+    );
+    assert_eq!(status_of(&s, &id), "draft");
+    assert_eq!(course(&s, &id, AIKO).await["own_words_at"], Value::Null);
+    assert_eq!(count(&s, "SELECT COUNT(*) FROM audit_log"), audits);
 }

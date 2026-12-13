@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 /// every number above 10.
 pub const COUNTER_INFO: &str = "Counter readings above 10 are unreviewed; the app labels them.";
 
+const TEXTBOOK_RANGE: &str = "Textbook lesson numbers are within the book the course follows";
+
 /// One approval check. `lessons` are the ids of the lessons that fail it (empty when it passes, or when the
 /// check is about the whole course).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -108,20 +110,21 @@ pub fn run(course: &Course, book: Book) -> Checks {
         }),
     ));
     checks.push(match book {
+        // A lesson number means nothing without the book it counts in, and courses.json forbids it.
         Book::NotFollowing => check(
             "textbook_range",
-            "Textbook lesson numbers are within the book",
-            Vec::new(),
+            TEXTBOOK_RANGE,
+            ids(&|l| l.textbook_lesson.is_some()),
         ),
         Book::Range(first, last) => check(
             "textbook_range",
-            "Textbook lesson numbers are within the book",
+            TEXTBOOK_RANGE,
             ids(&|l| l.textbook_lesson.is_some_and(|n| n < first || n > last)),
         ),
         Book::Unknown => Check {
             id: "textbook_range",
             ok: false,
-            text: "Textbook lesson numbers are within the book".into(),
+            text: TEXTBOOK_RANGE.into(),
             lessons: Vec::new(),
         },
     });

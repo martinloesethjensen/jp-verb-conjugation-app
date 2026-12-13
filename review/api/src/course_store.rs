@@ -776,7 +776,7 @@ pub const UPDATE_COURSE_STATUS: &str = "UPDATE courses SET status = ?3, updated_
 // last write's count, and an upsert that writes counts 1). So a guarded write that lost a race leaves no
 // comment, read mark or audit row behind. The caller checks the first statement's change count.
 
-/// ?1 id, ?2 snapshot JSON, ?3 approver, ?4 now, ?5 the `updated_at` the snapshot was built from: in review,
+/// ?1 id, ?2 snapshot JSON, ?3 approver, ?4 now, ?5 the `updated_at` the approver read: in review,
 /// still that version, and not the approver's own course.
 pub const APPROVE_COURSE: &str =
     "UPDATE courses SET status = 'approved', approved_json = ?2, approved_by = ?3, \
@@ -900,8 +900,10 @@ pub trait CourseStore {
         now: &str,
     ) -> Result<(), CourseError>;
 
-    /// In review to approved, storing `snapshot` (built from the course as of `version`, its `updated_at`) as
-    /// the version that ships; `Conflict` unless it is in review, still at `version`, and `by` isn't its author. Audit `course.approve`; `by` has read the course.
+    /// In review to approved, storing `snapshot` as the version that ships; `Conflict` unless it is in review,
+    /// still at `version`, and `by` isn't its author. `version` is the `updated_at` of the course `by` had on
+    /// screen, sent with the decision: the route must build `snapshot` from that same version, and must not
+    /// pass the `updated_at` it just read instead. Audit `course.approve`; `by` has read the course.
     async fn approve_course(
         &self,
         id: &str,
@@ -912,7 +914,8 @@ pub trait CourseStore {
     ) -> Result<(), CourseError>;
 
     /// In review back to a draft with the reviewer's `comment` (`Conflict` unless it is in review, still at
-    /// `version` (the `updated_at` the reviewer read), and `by` isn't its author). Audit `course.changes`; `by` has read the course.
+    /// `version` (the `updated_at` of the course `by` had on screen, as for `approve_course`), and `by` isn't
+    /// its author). Audit `course.changes`; `by` has read the course.
     async fn ask_changes(
         &self,
         id: &str,

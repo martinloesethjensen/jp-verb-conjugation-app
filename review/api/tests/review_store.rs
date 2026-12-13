@@ -877,7 +877,8 @@ fn the_replies_query_reads_comments_through_indexes() {
         .iter()
         .filter(|l| {
             l.starts_with("SCAN")
-                && (l.contains("comments") || l.contains(" c"))
+                // The table's name or its alias; "SCAN course_events" reads a CTE already gathered.
+                && l.split(' ').any(|w| matches!(w, "c" | "comments" | "course_comments"))
                 && !l.contains("INDEX")
         })
         .collect();

@@ -200,3 +200,13 @@ pub async fn course_in_review(s: &SqliteStore, who: &str) -> String {
     assert_eq!(r.status, 200, "{}", r.body);
     id
 }
+
+/// The version of a course as loaded now (its `updated_at`), which a decision has to name.
+pub fn course_version(s: &SqliteStore, id: &str) -> String {
+    s.conn
+        .borrow()
+        .query_row("SELECT updated_at FROM courses WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
+        .unwrap()
+}
