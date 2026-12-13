@@ -1,11 +1,11 @@
 import VerbKit
 
 extension ThemeID {
-    /// The theme's name in the picker and in Settings. Light/Dark and Latte/Coffee are named after
-    /// the half that is showing.
+    /// The theme's name in the picker and in Settings. Paper/Ink and Latte/Coffee are named after
+    /// the half that is showing; never "Light" or "Dark", which are Appearance's options.
     func displayName(isDark: Bool) -> String {
         switch self {
-        case .light: isDark ? "Dark" : "Light"
+        case .light: isDark ? "Ink" : "Paper"
         case .pastel: "Pastel"
         case .sand: "Sand"
         case .matcha: "Matcha"

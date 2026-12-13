@@ -118,6 +118,8 @@ struct ReviewSummaryLine: View {
                 .foregroundStyle(palette.muted)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .listRowSeparator(.hidden)
+                // A quiet line on the paper itself, not a system-coloured row.
+                .listRowBackground(Color.clear)
         }
     }
 }

@@ -65,7 +65,8 @@ struct JapaneseText: View {
         let emphasized = emphasis.map { TextUnit.emphasizing(looked, characters: $0) } ?? looked
         let units = breakSeparator.map { TextUnit.breakingOnlyAfter(emphasized, separator: $0) } ?? emphasized
         if units.contains(where: { $0.reading != nil }) {
-            let flow = RubyFlowLayout(glue: units.map(\.glueToPrevious), alignment: alignment, maxLines: lineLimit) {
+            let flow = RubyFlowLayout(glue: units.map(\.glueToPrevious), alignment: alignment, maxLines: lineLimit,
+                                      overhangs: Self.overhangs(units)) {
                 ForEach(units.indices, id: \.self) { index in
                     UnitView(unit: units[index], marksWrong: marksWrong)
                 }
@@ -86,6 +87,21 @@ struct JapaneseText: View {
                 .accessibilityLabel(text)
         } else {
             Text(text)
+        }
+    }
+
+    /// Per unit with a reading, whether the plain unit on each side ends (or starts) with kana its
+    /// reading may reach over. Never over kanji or another reading.
+    private static func overhangs(_ units: [TextUnit]) -> [(left: Bool, right: Bool)] {
+        func isKana(_ c: Character?) -> Bool {
+            guard let c else { return false }
+            return c.unicodeScalars.allSatisfy { (0x3041...0x30FF).contains($0.value) }
+        }
+        return units.indices.map { index in
+            guard units[index].reading != nil else { return (false, false) }
+            let before = index > 0 && units[index - 1].reading == nil ? units[index - 1].text.last : nil
+            let after = index + 1 < units.count && units[index + 1].reading == nil ? units[index + 1].text.first : nil
+            return (isKana(before), isKana(after))
         }
     }
 

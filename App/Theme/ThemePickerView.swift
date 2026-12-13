@@ -93,8 +93,15 @@ struct ThemePickerView: View {
                 JapaneseText("食べる")
                     .font(.headword(.largeTitle))
                     .foregroundStyle(palette.ink)
-                Button("Test this verb") {}
-                    .buttonStyle(.paper)
+                // A sample, not a button: the preview shows the colours, it does nothing.
+                Text("Test this verb")
+                    .font(.headline)
+                    .foregroundStyle(palette.onButton)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(palette.button, in: Capsule())
             }
             VStack(spacing: 6) {
                 QuizChoiceButton(choice: "たべって", index: 0, isCorrect: false, isSelected: true, isAnswered: true) {}

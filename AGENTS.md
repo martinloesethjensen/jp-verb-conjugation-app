@@ -98,6 +98,7 @@ Run `make` for the full list. Common ones:
 | `StampShape`, `StampStroke` | The twelve results/icon stamps as path data in the seal's 120-unit box |
 | `TitleMotif`, `MotifStroke`, `MotifColor` | The twelve still title motifs as path data in a 64×40 box; colours per theme half live in App |
 | `CounterHome.startHere`, `CounterHighlight.range(in:counter:)` | The Counters home's "Start here" tiles; where a counted number (三本, 3本, さんぼん) sits in an example |
+| `Counter.listUnits(_:separator:)`, `Counter.shortMeaning` | Several counters as one line of ruby units; a meaning's lead before its colon, for tiles |
 | `WordBankTagCounts.top(_:limit:)` | The Word Bank list's tag chips: the most used tags with counts |
 | `AppIconMatching`, `IconChange` | "App icon matches theme": alternate icon names (`AppIcon-<theme>`) and when a tap changes the icon (never the seasonal override) |
 | `FormHighlight.range(of:for:in:)` | Where a kana form sits in an example sentence, spelled with the verb's kanji or in kana |

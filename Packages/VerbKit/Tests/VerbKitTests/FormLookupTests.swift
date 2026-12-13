@@ -190,4 +190,16 @@ final class FormLookupTests: XCTestCase {
         XCTAssertEqual(store.items(in: "食べさせられなかった").first?.readings.first?.verb.id, "たべる")
         XCTAssertEqual(store.items(in: "   "), [])
     }
+
+    func testTypedRomajiIsLookedUpAsKana() throws {
+        let store = FormLookupStore()
+        store.update(verbs: Self.verbs, verbsVersion: "test")
+        let items = store.items(in: "tabesaserarenakatta", readingRomaji: true)
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items.first?.surface, "たべさせられなかった")
+        XCTAssertEqual(items.first?.readings.first?.verb.id, "たべる")
+        XCTAssertEqual(store.items(in: "Tabeta", readingRomaji: true).first?.surface, "たべた")
+        // Elsewhere (search, the Word Bank editor, text menus) Latin text may be English.
+        XCTAssertEqual(store.items(in: "tabeta"), [])
+    }
 }

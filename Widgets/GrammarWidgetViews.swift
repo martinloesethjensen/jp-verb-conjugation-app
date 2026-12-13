@@ -26,19 +26,6 @@ struct GrammarWidgetView: View {
         }
     }
 
-    /// The example with the lesson's pattern underlined.
-    private func example(_ text: String, point: GrammarPoint) -> Text {
-        var attributed = AttributedString(text)
-        if let range = GrammarHighlight.range(in: text, patterns: GrammarHighlight.patterns(of: point)) {
-            let chars = Array(text)
-            let start = attributed.index(attributed.startIndex, offsetByCharacters: range.lowerBound)
-            let end = attributed.index(start, offsetByCharacters: min(range.count, chars.count - range.lowerBound))
-            attributed[start..<end].underlineStyle = .single
-            attributed[start..<end].inlinePresentationIntent = .stronglyEmphasized
-        }
-        return Text(attributed)
-    }
-
     @ViewBuilder private var empty: some View {
         WidgetEmptyState(message: "Open Verb Table to load verbs", isHome: isHome, isInline: isInline)
     }
@@ -71,22 +58,25 @@ struct GrammarWidgetView: View {
 
     @ViewBuilder private func content(for point: GrammarPoint) -> some View {
         if family == .systemMedium {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 3) {
                 header(point)
                 Text(point.title).font(.widgetHeadword(24)).foregroundStyle(palette.ink).lineLimit(1).minimumScaleFactor(0.6)
                 if let first = point.usages.first?.examples.first {
-                    example(first.jp, point: point)
-                        .font(.widgetSentence(17)).foregroundStyle(palette.ink).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(first.en).font(.caption).foregroundStyle(palette.muted).lineLimit(1)
+                    // The example with furigana, the pattern underlined, as the lesson's example card.
+                    WidgetRubyLine(units: entry.exampleUnits.isEmpty ? [TextUnit(text: first.jp)] : entry.exampleUnits,
+                                   sizes: [17, 15, 13], color: palette.ink, readingColor: palette.muted)
+                    Text(first.en).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(point.shortSummary).font(.caption2).foregroundStyle(palette.muted).lineLimit(2).minimumScaleFactor(0.85)
+                        .frame(maxHeight: .infinity, alignment: .bottomLeading)
                 } else {
-                    Text(point.summary).font(.caption).foregroundStyle(palette.ink).lineLimit(2)
+                    Text(point.shortSummary).font(.caption).foregroundStyle(palette.ink).lineLimit(3)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else if isRectangular {
             VStack(alignment: .leading, spacing: 1) {
                 Text(point.title).font(.headline).bold().lineLimit(1)
-                Text(point.summary).font(.caption).lineLimit(1)
+                Text(point.shortSummary).font(.caption).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if isInline {
@@ -101,10 +91,10 @@ struct GrammarWidgetView: View {
             header(point)
             Text(point.title)
                 .font(.widgetHeadword(22))
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .foregroundStyle(palette.ink)
-            Text(point.summary).font(.caption).foregroundStyle(palette.ink).lineLimit(3)
+            Text(point.shortSummary).font(.caption).foregroundStyle(palette.ink).lineLimit(4)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -121,7 +111,7 @@ extension GrammarPoint {
 }
 
 #if DEBUG
-private let sampleEntry = GrammarEntry(date: .now, point: .sample)
+private let sampleEntry = GrammarEntry(date: .now, point: .sample, exampleUnits: [TextUnit(text: "どうしたんですか。")])
 
 #Preview("Small", as: .systemSmall) {
     GrammarRuleWidget()

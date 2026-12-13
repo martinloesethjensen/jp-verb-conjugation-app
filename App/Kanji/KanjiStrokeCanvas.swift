@@ -29,6 +29,8 @@ struct KanjiStrokeCanvas: View {
     var showsFutureStrokes = true
     /// Line width in box units.
     var lineWidth: CGFloat = 4
+    /// The strokes still to come; nil draws them in `rule`, the faintest line.
+    var futureStrokeColor: Color?
     var animatesCurrent = false
 
     static let drawDuration = 0.6
@@ -78,7 +80,7 @@ struct KanjiStrokeCanvas: View {
     private func color(for index: Int) -> Color {
         if index < current { return palette.ink }
         if index == current { return highlightsCurrent ? palette.mark : palette.ink }
-        return palette.rule
+        return futureStrokeColor ?? palette.rule
     }
 
     private func guides(side: CGFloat, scale: CGFloat) -> some View {

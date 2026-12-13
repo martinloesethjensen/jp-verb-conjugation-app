@@ -7,6 +7,7 @@ struct SectionHeader<Trailing: View>: View {
     var systemImage: String?
     let trailing: Trailing
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ title: String, systemImage: String? = nil, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
@@ -15,17 +16,19 @@ struct SectionHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        // The trailing view moves under the title when both don't fit on one line (large text),
-        // so the title never breaks mid-word.
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) {
-                label.fixedSize()
-                Spacer(minLength: 8)
-                trailing.fixedSize()
-            }
+        // A long title wraps at its words and the trailing view stays at the end of the first
+        // line; at accessibility sizes the trailing view moves under the title instead.
+        if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
                 label
                 trailing
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                label
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                trailing.fixedSize()
             }
         }
     }

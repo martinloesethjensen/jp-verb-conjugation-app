@@ -40,6 +40,7 @@ struct SoundPatternsView: View {
                 }
             }
         }
+        .paperBackground()
         .navigationTitle("Why counters change sound")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -59,7 +60,7 @@ struct SoundPatternsView: View {
 
     private func grid(_ table: SoundPatternTable) -> some View {
         Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            GridRow {
+            GridRow(alignment: .top) {
                 Color.clear.frame(width: numberWidth, height: 1)
                 ForEach(table.columns) { column in header(column) }
             }
@@ -78,10 +79,14 @@ struct SoundPatternsView: View {
             selectedColumn = on ? nil : column.id
         } label: {
             VStack(spacing: 2) {
-                Text(column.id.title).font(.subheadline.weight(.semibold))
-                Text(column.counters.map(\.counter).uniqued().joined(separator: " "))
+                JapaneseText(units: rowUnits(column.id.title))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.ink)
+                // Each counter with its reading, wrapping only between counters.
+                JapaneseText(units: Counter.listUnits(column.counters, separator: " "))
                     .font(.caption)
                     .foregroundStyle(palette.muted)
+                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .frame(minWidth: typeSize.isAccessibilitySize ? columnWidth : 0)
@@ -144,8 +149,9 @@ struct SoundPatternsView: View {
         let affected = table.affected(for: selected)
         let shown = columns?.counters ?? affected
         return VStack(alignment: .leading, spacing: 8) {
-            Text(columns.map { "\($0.id.title) counters" } ?? table.sentence(for: selected))
+            JapaneseText(units: rowUnits(columns.map { "\($0.id.title) counters" } ?? table.sentence(for: selected)))
                 .font(.headline)
+                .foregroundStyle(palette.ink)
             if !shown.isEmpty {
                 WrappingFlowLayout {
                     ForEach(shown.uniqued(by: \.id)) { counter in
@@ -167,14 +173,47 @@ struct SoundPatternsView: View {
     private func exceptions(_ table: SoundPatternTable) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if !table.exceptions.isEmpty {
-                Text("Exceptions: " + table.exceptions.map { "\($0.counter.counter) at \($0.numbers.map(label).joined(separator: ", "))" }.joined(separator: " · "))
+                JapaneseText(units: exceptionUnits(table.exceptions))
             }
             if !table.irregular.isEmpty {
-                Text(table.irregular.map(\.counter).uniqued().joined(separator: ", ") + ": learn each reading")
+                JapaneseText(units: Counter.listUnits(table.irregular, separator: ", ")
+                    + [TextUnit(text: ": learn each reading", glueToPrevious: true)])
             }
         }
         .font(.footnote)
         .foregroundStyle(palette.muted)
+    }
+
+    /// A title or sentence naming kana rows, with 行 read ぎょう ("6 → ろっ in か行 and は行").
+    /// Words stay separate units so the line can wrap between them; か行 itself never splits.
+    private func rowUnits(_ text: String) -> [TextUnit] {
+        var units: [TextUnit] = []
+        for (index, word) in text.split(separator: " ", omittingEmptySubsequences: false).enumerated() {
+            if index > 0 { units.append(TextUnit(text: " ", glueToPrevious: true)) }
+            let parts = word.split(separator: "行", maxSplits: 1, omittingEmptySubsequences: false)
+            units.append(TextUnit(text: String(parts[0])))
+            guard parts.count == 2 else { continue }
+            units.append(TextUnit(text: "行", reading: "ぎょう", glueToPrevious: true))
+            if !parts[1].isEmpty { units.append(TextUnit(text: String(parts[1]), glueToPrevious: true)) }
+        }
+        return units
+    }
+
+    /// "Exceptions: 階 at 3, 何 · 足 at 3, 何", every kanji with its reading (何 is なん here).
+    private func exceptionUnits(_ exceptions: [SoundPatternException]) -> [TextUnit] {
+        var units = [TextUnit(text: "Exceptions: ")]
+        for (index, exception) in exceptions.enumerated() {
+            if index > 0 { units.append(TextUnit(text: " · ", glueToPrevious: true)) }
+            units += Counter.listUnits([exception.counter], separator: "")
+            let numbers = exception.numbers.map(label)
+            let plain = numbers.filter { $0 != "何" }.joined(separator: ", ")
+            units.append(TextUnit(text: " at " + plain, glueToPrevious: true))
+            if numbers.contains("何") {
+                units.append(TextUnit(text: plain.isEmpty ? "" : ", ", glueToPrevious: true))
+                units.append(TextUnit(text: "何", reading: "なん", glueToPrevious: true))
+            }
+        }
+        return units.filter { !$0.text.isEmpty }
     }
 }
 

@@ -39,7 +39,8 @@ struct VerbWidgetView: View {
     @ViewBuilder private func content(for verb: Verb) -> some View {
         if family == .systemMedium {
             HStack(alignment: .top, spacing: 14) {
-                small(verb)
+                // A fixed headword column leaves the forms room to breathe.
+                small(verb).frame(width: 116)
                 formsGrid(verb)
             }
         } else if isRectangular {
@@ -90,11 +91,11 @@ struct VerbWidgetView: View {
             ("Negative", verb.forms.shortNeg),
             ("Potential", verb.forms.potential ?? ""),
         ].filter { !$0.1.isEmpty }
-        return LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: 8) {
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 12, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: 10) {
             ForEach(cells, id: \.0) { cell in
                 VStack(alignment: .leading, spacing: 0) {
                     Text(cell.0).font(.caption2).foregroundStyle(palette.muted)
-                    Text(cell.1).font(.callout).foregroundStyle(palette.ink).minimumScaleFactor(0.7).lineLimit(1)
+                    Text(cell.1).font(.callout).foregroundStyle(palette.ink).minimumScaleFactor(0.6).lineLimit(1)
                 }
             }
         }
