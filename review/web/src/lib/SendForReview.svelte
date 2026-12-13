@@ -39,7 +39,7 @@
 	<ErrorLine message={error} />
 	<div class="buttons">
 		<button type="button" class="primary" disabled={!allowed || busy} onclick={onsend}>Send for review</button>
-		<button type="button" onclick={oncancel}>Cancel</button>
+		<button type="button" disabled={busy} onclick={oncancel}>Cancel</button>
 	</div>
 </section>
 

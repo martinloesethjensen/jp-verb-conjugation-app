@@ -228,6 +228,24 @@ and II.
   It must stay free of Apple-only assumptions (see AGENTS.md, Android). The app's course picker
   and "start from this course" in My course get their own iOS design; *Course review* only sketches it.
 
+**As built (step 7, 7A–7C, 2026-12-13):** migration 0013 adds `courses`, `course_lessons`, `course_items` and
+`course_comments`; 0014 adds `course_reads` and `course_comments.kind`. Anyone signed in may write a course, and
+only its author edits it, while it is a draft; drafts are seen by their author and the owner, everything else by
+everyone. Status goes draft → in review → approved. The author can take a course in review back, and a teacher or
+the owner sends it back with a required comment. Approving needs a teacher or the owner who isn't the author, all
+checks passing, and the version they had on screen (`updated_at`, sent with the decision; another one is refused
+with a 409). The checks are a title, a goal and at least one item per lesson, no repeats, every item in the data
+or an accepted proposal, textbook numbers within the book the course follows, and the author's own-words tick;
+sending for review runs the same ones. A counter only adds an information line. Approval stores a snapshot
+(`approved_json`, the `courses.json` shape with its levels worked out from the items) that stays the one to ship
+while the author edits the course again. The board's second check (Yumi) is optional: anyone may comment on a
+course in review or approved, and one teacher's approval is enough. The bell tells the author of comments, approval
+and requests for changes, and a commenter of later comments; the events come from `course_comments` and
+`courses.approved_at` against `course_reads`. The inbox lists the courses waiting for a teacher, and the builder
+shows the author what was said. Proposing a new grammar point from a lesson waits for 7D; exporting to
+`data/courses.json`, withdrawing a published course and `exported_at` wait for 7E, so no course reaches the app yet.
+The "How it looks in the app" sketch isn't built.
+
 ### App design (step 8)
 
 Approved by the owner on 17 November 2026 from the canvas section "Courses in the app (iOS)" (boards

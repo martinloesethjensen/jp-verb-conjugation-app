@@ -6,9 +6,9 @@ import {
 	afterRemoveFocus,
 	byLine,
 	canSend,
-	EDIT_APPROVED_CONFIRM,
+	editApprovedConfirm,
 	reviewChecks,
-	SINCE_APPROVAL_NOTE,
+	sinceApprovalNote,
 	copyCreditLine,
 	createBuilder,
 	droppedNotice,
@@ -202,9 +202,17 @@ describe('sending for review', () => {
 		expect(canSend(checks(), false)).toBe(false);
 	});
 	test('the approved-edit confirm says the app keeps the approved version', () => {
-		expect(EDIT_APPROVED_CONFIRM).toContain('a teacher or Martin approves them again');
-		expect(EDIT_APPROVED_CONFIRM).toContain('stays in the app meanwhile');
-		expect(SINCE_APPROVAL_NOTE).toBe("Changes since approval aren't in the app yet.");
+		const exported = '2026-12-01T00:00:00.000Z';
+		expect(editApprovedConfirm(exported)).toContain('a teacher or Martin approves them again');
+		expect(editApprovedConfirm(exported)).toContain('stays in the app meanwhile');
+		expect(sinceApprovalNote(exported)).toBe("Changes since approval aren't in the app yet.");
+	});
+	test('a course that never went out says its approved version still goes with the next release', () => {
+		expect(editApprovedConfirm(null)).toContain('a teacher or Martin approves them again');
+		for (const line of [editApprovedConfirm(null), sinceApprovalNote(null)]) {
+			expect(line).toContain('The approved version still goes out with the next data release.');
+			expect(line).not.toContain('in the app');
+		}
 	});
 });
 

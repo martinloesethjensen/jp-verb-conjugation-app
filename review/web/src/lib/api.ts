@@ -737,7 +737,8 @@ export type CourseChecks = { ok: boolean; checks: CourseCheck[]; info: string[] 
 export const getCourseChecks = (id: string) =>
 	request<CourseChecks>(`/api/course/checks?${new URLSearchParams({ id })}`);
 
-/** Sends a draft for review. `ownWords` is the author's tick: nothing is copied from a textbook. */
+/** Sends a draft for review. `ownWords` is the author's tick: nothing is copied from a textbook. A 409 with
+ * `checks` in its body means one fails. */
 export const submitCourse = (id: string, ownWords: boolean) =>
 	request<Course>('/api/course/submit', { id, own_words: ownWords });
 
@@ -747,12 +748,13 @@ export const unsubmitCourse = (id: string) => request<Course>('/api/course/unsub
 /** Makes an approved course editable again; the approved version keeps shipping until a new approval. */
 export const editApprovedCourse = (id: string) => request<Course>('/api/course/edit', { id });
 
-/** A teacher or the owner, never the author. A 409 means the course changed since it was read. */
-export const approveCourse = (id: string) => request<Course>('/api/course/approve', { id });
+/** A teacher or the owner, never the author. `version` is the `updated_at` of the course on screen: a 409
+ * without `checks` means it changed since. */
+export const approveCourse = (id: string, version: string) => request<Course>('/api/course/approve', { id, version });
 
-/** Returns the course to its author as a draft; the comment is required. */
-export const askForChanges = (id: string, comment: string) =>
-	request<{ id: string; status: CourseStatus }>('/api/course/changes', { id, comment });
+/** Returns the course to its author as a draft; the comment is required. `version` as for `approveCourse`. */
+export const askForChanges = (id: string, version: string, comment: string) =>
+	request<{ id: string; status: CourseStatus }>('/api/course/changes', { id, version, comment });
 
 /** Anyone signed in may comment on a course in review or approved; `lesson` makes it a comment on one lesson. */
 export const commentOnCourse = (id: string, body: string, lesson?: string) =>

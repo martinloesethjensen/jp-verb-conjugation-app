@@ -6,6 +6,7 @@
 	import { onMount, tick } from 'svelte';
 	import {
 		ApiError,
+		commentOnCourse,
 		editApprovedCourse,
 		getBooks,
 		getCourse,
@@ -24,8 +25,8 @@
 		byLine,
 		copyCreditLine,
 		droppedNotice,
-		EDIT_APPROVED_CONFIRM,
-		SINCE_APPROVAL_NOTE,
+		editApprovedConfirm,
+		sinceApprovalNote,
 		MAX_TEXT,
 		textbookLabel,
 		lessonIndexById,
@@ -38,6 +39,7 @@
 		type SaveState
 	} from '#lib/courses.ts';
 	import AddFromData from '#lib/AddFromData.svelte';
+	import CourseComments from '#lib/CourseComments.svelte';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import Japanese from '#lib/Japanese.svelte';
 	import LessonEditor from '#lib/LessonEditor.svelte';
@@ -213,6 +215,17 @@
 		}
 	}
 
+	/** Only the comments come from the answer: the outline on screen may be ahead of the server. */
+	async function comment(body: string, lesson?: string) {
+		if (!course) return;
+		try {
+			const { comments } = await commentOnCourse(course.id, body, lesson);
+			course = { ...course, comments };
+		} catch (error) {
+			throw new Error(problem(error));
+		}
+	}
+
 	function select(index: number) {
 		current = index;
 		view = 'lesson';
@@ -305,7 +318,7 @@
 	{/if}
 	<ErrorLine message={notice} />
 	<ErrorLine message={sending ? null : reviewError} />
-	{#if editable && course.approved}<p class="since" role="status">{SINCE_APPROVAL_NOTE}</p>{/if}
+	{#if editable && course.approved}<p class="since" role="status">{sinceApprovalNote(course.exported_at)}</p>{/if}
 	{#if sending}
 		<SendForReview
 			result={sending.result}
@@ -319,10 +332,10 @@
 	{/if}
 	{#if confirmingEdit}
 		<section class="confirm" aria-label="Edit this approved course">
-			<p>{EDIT_APPROVED_CONFIRM}</p>
+			<p>{editApprovedConfirm(course.exported_at)}</p>
 			<div class="buttons">
 				<button type="button" class="primary" disabled={busy} onclick={editApproved}>Edit this course</button>
-				<button type="button" onclick={() => ((confirmingEdit = false), (reviewError = null))}>Cancel</button>
+				<button type="button" disabled={busy} onclick={() => ((confirmingEdit = false), (reviewError = null))}>Cancel</button>
 			</div>
 		</section>
 	{/if}
@@ -346,6 +359,8 @@
 			</label>
 		</section>
 	{/if}
+
+	<CourseComments {course} {lessons} {readings} onsend={comment} />
 
 	<div class="layout">
 		<div class={['outline-col', { hidden: view === 'lesson' }]}>

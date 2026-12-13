@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
 import { render } from 'svelte/server';
+import CourseComments from './CourseComments.svelte';
 import CourseDecision from './CourseDecision.svelte';
 import CourseThread from './CourseThread.svelte';
 import CoursesWaiting from './CoursesWaiting.svelte';
 import Tip, { TIP_TEXT } from './Tip.svelte';
 import type { CourseComment, CourseSummary } from './api.ts';
 import { ApiError } from './api.ts';
-import { CHECKS_FAIL, commentsFor, decisionProblem, courseHref, mayApprove, reviewSteps, STALE_COURSE } from './courses.ts';
+import { CHECKS_FAIL, changesToAnswer, commentsFor, decisionProblem, courseHref, mayApprove, reviewSteps, STALE_COURSE } from './courses.ts';
 
 const props = (over: Record<string, unknown> = {}) => ({
 	course: { mine: false, status: 'in_review' as const, author_name: 'Hana' },
@@ -91,9 +92,9 @@ const comment = (over: Partial<CourseComment> = {}): CourseComment => ({
 
 test('a thread shows only the comments of its lesson, with furigana', () => {
 	const comments = [comment(), comment({ id: 2, lesson_id: 'aaa111', body: 'Nice order.' })];
-	expect(commentsFor(comments, 'aaa111').map((c) => c.id)).toEqual([2]);
-	expect(commentsFor(comments, null).map((c) => c.id)).toEqual([1]);
-	const { body } = render(CourseThread, { props: { comments, lessonId: null, readings: { 皿: 'さら' }, onsend: async () => {} } });
+	expect(commentsFor(comments, 'aaa111', ['aaa111']).map((c) => c.id)).toEqual([2]);
+	expect(commentsFor(comments, null, ['aaa111']).map((c) => c.id)).toEqual([1]);
+	const { body } = render(CourseThread, { props: { comments, lessonId: null, lessonIds: ['aaa111'], readings: { 皿: 'さら' }, onsend: async () => {} } });
 	expect(body).toContain('Yumi');
 	expect(body).toContain('<rt>さら</rt>');
 	expect(body).not.toContain('Nice order.');
@@ -102,7 +103,7 @@ test('a thread shows only the comments of its lesson, with furigana', () => {
 
 test('a thread marks the comment that asked for changes and can hide its box', () => {
 	const { body } = render(CourseThread, {
-		props: { comments: [comment({ kind: 'changes' })], readings: {}, canComment: false, onsend: async () => {} }
+		props: { comments: [comment({ kind: 'changes' })], lessonIds: [], readings: {}, canComment: false, onsend: async () => {} }
 	});
 	expect(body).toContain('Asked for changes');
 	expect(body).not.toContain('>Comment<');
@@ -149,4 +150,56 @@ test('a failing-checks 409 shows the checks, not the stale text; other 409s are 
 	const { body } = render(CourseDecision, { props: props({ failure: CHECKS_FAIL }) });
 	expect(body).toContain(CHECKS_FAIL);
 	expect(body).not.toContain('>Reload<');
+});
+
+test('comments on a removed lesson stay, under the course, and say so', () => {
+	const comments = [comment(), comment({ id: 2, lesson_id: 'gone11', body: 'Too long.' }), comment({ id: 3, lesson_id: 'aaa111', body: 'Nice order.' })];
+	expect(commentsFor(comments, null, ['aaa111']).map((c) => c.id)).toEqual([1, 2]);
+	const { body } = render(CourseThread, { props: { comments, lessonIds: ['aaa111'], readings: {}, onsend: async () => {} } });
+	expect(body).toContain('Too long.');
+	expect(body.match(/On a lesson that was removed/g)).toHaveLength(1);
+	expect(body).not.toContain('Nice order.');
+});
+
+const reviewed = (over: Record<string, unknown> = {}) => ({
+	status: 'draft' as const,
+	submitted_at: '2026-12-01T08:00:00.000Z' as string | null,
+	comments: [
+		comment({ id: 1, kind: 'changes', author_name: 'Keiko', body: 'Old request.', created_at: '2026-11-01T09:00:00.000Z' }),
+		comment({ id: 2, kind: 'changes', author_name: 'Keiko', body: 'Add 皿 to lesson 2.' }),
+		comment({ id: 3, lesson_id: 'bbb222', body: 'Nice order.' }),
+		comment({ id: 4, body: 'Good idea.' })
+	],
+	...over
+});
+
+test('the request an author has to answer is the latest one since the course was last sent', () => {
+	expect(changesToAnswer(reviewed())?.id).toBe(2);
+	expect(changesToAnswer(reviewed({ submitted_at: null }))?.id).toBe(2);
+	// Sent again since, or taken back by the author: nothing new was asked.
+	expect(changesToAnswer(reviewed({ status: 'in_review' }))).toBeNull();
+	expect(changesToAnswer(reviewed({ submitted_at: '2026-12-02T08:00:00.000Z' }))).toBeNull();
+	expect(changesToAnswer(reviewed({ comments: [comment()] }))).toBeNull();
+});
+
+test('the builder shows what was asked first, then the comments with their lessons', () => {
+	const lessons = [
+		{ id: 'aaa111', title: 'At the table' },
+		{ id: 'bbb222', title: 'At the station' }
+	];
+	const show = (course: ReturnType<typeof reviewed>) =>
+		render(CourseComments, { props: { course, lessons, readings: { 皿: 'さら' }, onsend: async () => {} } }).body;
+	const body = show(reviewed());
+	expect(body).toContain('Keiko asked for changes');
+	expect(body.match(/<rt>さら<\/rt>/g), 'shown once, not again in the thread').toHaveLength(1);
+	expect(body.indexOf('asked for changes')).toBeLessThan(body.indexOf('Good idea.'));
+	expect(body).toContain('Old request.');
+	expect(body).toMatch(/<h3[^>]*><span[^>]*>2<\/span> /);
+	expect(body).toContain('At the station');
+	expect(body).not.toContain('At the table');
+	expect(body).not.toContain('role="alert"');
+	// A draft takes no comments; one in review does.
+	expect(body).not.toContain('>Comment<');
+	expect(show(reviewed({ status: 'in_review' }))).toContain('>Comment<');
+	expect(show(reviewed({ comments: [] }))).not.toContain('Comments');
 });

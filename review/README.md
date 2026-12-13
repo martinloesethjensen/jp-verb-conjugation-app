@@ -61,9 +61,13 @@ Both halves deploy themselves when main changes; CI never holds Cloudflare crede
   unavailable" and every other page works. `GET /api/books` reads the textbooks from the grammar's stored
   `books`, which a load now keeps: until grammar is loaded again, it answers 409 "grammar isn't loaded".
 - **Course review (2026-12-09)** needs migration `0014_course_reads.sql` (`npm run migrate`), which adds the
-  `course_reads` table, an index on `course_comments.author` and `course_comments.kind` (`comment` or `changes`, the message that sent a course back). Run it **before merging**: it only adds a table, the Worker running now ignores it, and
-  until it runs, approving, asking for changes and commenting on a course (`/api/course/approve`, `/changes`,
-  `/comment`) and deleting a draft answer "the database is unavailable". Submit, take back, edit, checks and every older route are unaffected. Once the new Worker serves, the bell, the Replies page and the inbox read `course_reads`, so run the migration first.
+  `course_reads` table, the column `course_comments.kind` (`comment`, or `changes` for the message that sent a
+  course back) and an index on `course_comments.author`. Run it **before merging**: it is additive, the Worker
+  running now ignores all three, and the site deploys itself when the PR merges. Until it runs, the new Worker
+  answers "the database is unavailable" on every route that opens a single course (`/api/course`, its checks,
+  and creating, saving, deleting, sending, taking back, editing, approving, asking for changes and commenting,
+  so the builder and the review page don't load), and on `/api/replies`, so the bell, the Replies page and Home's
+  replies fail too. The list on Courses and the inbox still work. Nothing in it changes existing rows.
 - **Natives (2026-11-11)** need migration `0010_native_role.sql` (`npm run migrate`), which rebuilds `users`
   with every row kept so the role can be `native`. Either order is safe; until it runs, making someone a
   native fails with "the database is unavailable". (`0009` belongs to the settings step; wrangler applies
@@ -272,15 +276,22 @@ in the lesson and Done at the bottom. Something missing? "Suggest adding it" ope
 kind you picked (words when none).
 
 **Sending for review.** **Send for review** in the builder's header saves what is on screen, then shows the
-approval checks (a failing one blocks sending; the info lines don't) and a required tick: "Nothing here is copied
+approval checks (a failing one blocks sending, in the Worker too; the info lines don't) and a required tick: "Nothing here is copied
 from a textbook: titles, goals and notes are my own words." Send puts the course in review, where it is read-only
 and a teacher or Martin approves it, or asks you for changes with a comment. If saving fails, nothing is sent.
 **Take back to edit** returns an in-review course to a draft.
 
-**Editing an approved course.** **Edit** on an approved course of yours asks first: your changes won't reach the
-app until a teacher or Martin approves them again, and the approved version stays in the app meanwhile. The
-course becomes a draft that says "Changes since approval aren't in the app yet."; send it for review again when
-it is ready.
+**What reviewers said** shows in the builder, above the lessons: what you were asked to change first, until you
+send the course again, then the comments on the course and on each lesson. A comment on a lesson you have since
+removed stays, under the course's own, marked "On a lesson that was removed".
+
+**Deciding.** Approve and Ask for changes apply to the version on the reviewer's screen: if the author took the
+course back and sent it again meanwhile, nothing is decided and the page asks for a reload.
+
+**Editing an approved course.** **Edit** on an approved course of yours asks first: your changes wait until a
+teacher or Martin approves them again, and the approved version stays in the app meanwhile (or, if it hasn't been
+exported yet, still goes out with the next data release). The course becomes a draft that says so; send it for
+review again when it is ready.
 
 The checks, approving, asking for changes and commenting are in the Worker (`/api/course/submit`, `/unsubmit`, `/edit`, `/checks`, `/approve`, `/changes`, `/comment`); the review page for them is `/courses/review`.
 

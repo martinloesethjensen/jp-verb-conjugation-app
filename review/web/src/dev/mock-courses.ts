@@ -83,6 +83,20 @@ export function courseMock(ctx: CourseContext) {
 		status: 'draft',
 		lessons: [lesson('At the table', 'Say what you eat and drink', [verb('たべる'), verb('のむ')])]
 	});
+	// Approved but never exported, so its Edit confirm says the approved version still goes out.
+	courses.push({
+		...base,
+		id: 'mine02',
+		title: 'Getting around',
+		summary: 'Going places.',
+		author: ctx.me.email,
+		status: 'approved',
+		own_words_at: seedAt,
+		approved_by: ctx.me.email === 'keiko@example.com' ? 'owner@example.com' : 'keiko@example.com',
+		approved_at: seedAt,
+		submitted_at: seedAt,
+		lessons: [lesson('On the way', 'Say where you go', [verb('いく')])]
+	});
 	const approvedLessons = [lesson('Daily routine', 'Talk about the day', [verb('おきる')])];
 	courses.push({
 		...base,
@@ -109,10 +123,14 @@ export function courseMock(ctx: CourseContext) {
 		lessons: [lesson('At the station', 'Get a ticket', [verb('いく')])]
 	});
 
+	// What was asked for on the viewer's draft, so the builder has something to show.
+	const reviewer = ctx.me.email === 'keiko@example.com' ? 'owner@example.com' : 'keiko@example.com';
 	const comments: Comment[] = [
+		{ id: 2, course_id: 'mine01', lesson_id: courses.find((c) => c.id === 'mine01')!.lessons[0].id, kind: 'comment', author: reviewer, body: 'Good order.', created_at: seedAt },
+		{ id: 3, course_id: 'mine01', lesson_id: null, kind: 'changes', author: reviewer, body: 'Please add 飲む to the first lesson.', created_at: seedAt },
 		{ id: 1, course_id: 'revw01', lesson_id: courses.find((c) => c.id === 'revw01')!.lessons[0].id, kind: 'comment', author: 'keiko@example.com', body: 'Maybe add 皿 for the ticket machine.', created_at: seedAt }
 	];
-	let nextComment = 2;
+	let nextComment = 4;
 	const isOwner = () => ctx.me.role === 'admin';
 	const nameOf = (email: string | null) => (email ? (ctx.users.find((u) => u.email === email)?.display_name ?? '') : null);
 	const visible = (c: Course) => c.status !== 'draft' || c.author === ctx.me.email || isOwner();
@@ -160,7 +178,7 @@ export function courseMock(ctx: CourseContext) {
 			}))
 		};
 	}
-	for (const c of courses) if (c.id === 'appr01') c.approved = snapshot(c);
+	for (const c of courses) if (c.status === 'approved') c.approved = snapshot(c);
 
 	const itemJson = (r: Ref) => {
 		const found = entryOf(r);
@@ -340,6 +358,7 @@ export function courseMock(ctx: CourseContext) {
 	}
 
 	const COUNTER_INFO = 'Counter readings above 10 are unreviewed; the app labels them.';
+	const TEXTBOOK_RANGE = 'Textbook lesson numbers are within the book the course follows';
 	function checksOf(c: Course) {
 		const failing = (keep: (l: Lesson) => boolean) => c.lessons.filter(keep).map((l) => l.id);
 		const make = (id: string, text: string, lessons: string[]) => ({ id, ok: lessons.length === 0, text, lessons });
@@ -355,30 +374,31 @@ export function courseMock(ctx: CourseContext) {
 			make('items_loaded', 'Every item is in the data, or is a grammar point that was accepted', failing((l) => l.items.some((r) => !entryOf(r)))),
 			make('proposals_accepted', 'No grammar proposal is still open, declined or withdrawn', []),
 			c.follows_book && !book
-				? { id: 'textbook_range', ok: false, text: 'Textbook lesson numbers are within the book', lessons: [] as string[] }
-				: make('textbook_range', 'Textbook lesson numbers are within the book', book ? failing((l) => l.textbook_lesson !== null && (l.textbook_lesson < first || l.textbook_lesson > book.lessons)) : []),
+				? { id: 'textbook_range', ok: false, text: TEXTBOOK_RANGE, lessons: [] as string[] }
+				: make('textbook_range', TEXTBOOK_RANGE, failing((l) => l.textbook_lesson !== null && (!book || l.textbook_lesson < first || l.textbook_lesson > book.lessons))),
 			{ id: 'own_words', ok: c.own_words_at !== null, text: 'The author ticked that nothing is copied from a textbook', lessons: [] as string[] }
 		];
 		const info = c.lessons.some((l) => l.items.some((r) => courseKind(r.dataset, r.kind) === 'counter')) ? [COUNTER_INFO] : [];
 		return { ok: checks.every((k) => k.ok), checks, info };
 	}
 
+	const CHECKS_FAIL = "this course doesn't pass its checks yet";
 	const decides = () => ctx.me.role === 'admin' || ctx.me.role === 'teacher';
 	const forbidden: Reply = [403, { error: "this account can't do that" }];
 	const addComment = (c: Course, lesson: string | null, kind: 'comment' | 'changes', body: string) =>
 		comments.push({ id: nextComment++, course_id: c.id, lesson_id: lesson, kind, author: ctx.me.email, body, created_at: now() });
 
-	/** The review routes (review/api's course_routes.rs): the same permissions and states, in memory. The
-	 * Worker's version guard (409 when the course changed since it was read) shows up here as 409 for a
-	 * course that is no longer in review. */
+	/** The review routes (review/api's course_routes.rs): the same permissions and states, in memory, the
+	 * version a decision names included. */
 	function review(path: string, body: Json): Reply | undefined {
 		const c = find(typeof body.id === 'string' ? body.id : null);
 		if (!c || !visible(c)) return [404, { error: 'no such course' }];
 		const author = c.author === ctx.me.email;
 		if (path === '/course/submit') {
 			if (!author) return forbidden;
-			if (body.own_words !== true) return bad('tick that nothing is copied from a textbook');
 			if (c.status !== 'draft') return [409, { error: 'only a draft can be sent for review' }];
+			const checks = checksOf({ ...c, own_words_at: body.own_words === true ? now() : null });
+			if (!checks.ok) return [409, { error: CHECKS_FAIL, ...checks }];
 			Object.assign(c, { status: 'in_review', own_words_at: now(), submitted_at: now(), updated_at: now() });
 			return [200, courseJson(c)];
 		}
@@ -395,8 +415,10 @@ export function courseMock(ctx: CourseContext) {
 			return [200, courseJson(c)];
 		}
 		if (path === '/course/approve' || path === '/course/changes') {
+			if (typeof body.version !== 'string') return bad('the request body is not valid');
 			if (!decides() || author) return forbidden;
 			if (c.status !== 'in_review') return [409, { error: 'this course is not in review' }];
+			if (c.updated_at !== body.version) return [409, { error: 'this course changed since you opened it; reload to see the latest' }];
 			if (path === '/course/changes') {
 				const text = text_(body.comment);
 				if (!text) return bad('say what should change');
@@ -405,7 +427,7 @@ export function courseMock(ctx: CourseContext) {
 				return [200, { id: c.id, status: 'draft' }];
 			}
 			const checks = checksOf(c);
-			if (!checks.ok) return [409, { error: "this course doesn't pass its checks yet", ...checks }];
+			if (!checks.ok) return [409, { error: CHECKS_FAIL, ...checks }];
 			Object.assign(c, { status: 'approved', approved: snapshot(c), approved_by: ctx.me.email, approved_at: now(), updated_at: now() });
 			return [200, courseJson(c)];
 		}

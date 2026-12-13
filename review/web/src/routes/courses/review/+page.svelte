@@ -63,6 +63,8 @@
 	const commentable = $derived(course !== null && (course.status === 'in_review' || course.status === 'approved'));
 	const lessonList = $derived(course?.lessons.map((l) => ({ id: l.id, title: l.title })) ?? []);
 
+	const lessonIds = $derived(lessonList.map((l) => l.id));
+
 	/** Runs a decision. A 409 means the course changed (or was taken back) since the page loaded. */
 	async function decide(run: () => Promise<void>) {
 		busy = true;
@@ -85,14 +87,14 @@
 	const approve = () =>
 		decide(async () => {
 			if (!course) return;
-			course = await approveCourse(course.id);
+			course = await approveCourse(course.id, course.updated_at);
 			outcome = 'Approved. It goes out with the next signed data release.';
 		});
 
 	const changes = (text: string) =>
 		decide(async () => {
 			if (!course) return;
-			await askForChanges(course.id, text);
+			await askForChanges(course.id, course.updated_at, text);
 			const sent = { id: -1, lesson_id: null, kind: 'changes' as const, author_name: me().display_name, mine: true, body: text, created_at: new Date().toISOString() };
 			course = { ...course, status: 'draft', comments: [...course.comments, sent] };
 			outcome = `Sent back to ${course.author_name} with your comment. It is a draft again.`;
@@ -175,6 +177,7 @@
 							<CourseThread
 								comments={course.comments}
 								lessonId={lesson.id}
+								{lessonIds}
 								{readings}
 								canComment={commentable}
 								label="Comment on this lesson"
@@ -190,7 +193,7 @@
 
 		<section aria-labelledby="comments-heading">
 			<h2 id="comments-heading">Comments on the course</h2>
-			<CourseThread comments={course.comments} {readings} canComment={commentable} onsend={(text) => comment(text)} />
+			<CourseThread comments={course.comments} {lessonIds} {readings} canComment={commentable} onsend={(text) => comment(text)} />
 		</section>
 
 		{#if commentable || outcome}

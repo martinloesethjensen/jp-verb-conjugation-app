@@ -10,6 +10,7 @@
 	let {
 		comments,
 		lessonId = null,
+		lessonIds,
 		readings,
 		canComment = true,
 		label = 'Comment',
@@ -18,6 +19,8 @@
 		comments: CourseComment[];
 		/** The lesson these comments belong to; null for the course's own. */
 		lessonId?: string | null;
+		/** The lessons the course has now: comments on any other show among the course's own. */
+		lessonIds: string[];
 		readings: Record<string, string>;
 		canComment?: boolean;
 		/** The box's button, and its label ("Comment on this lesson"). */
@@ -26,7 +29,7 @@
 		onsend: (body: string) => Promise<void>;
 	} = $props();
 
-	const mine = $derived(commentsFor(comments, lessonId));
+	const mine = $derived(commentsFor(comments, lessonId, lessonIds));
 	let open = $state(false);
 	let draft = $state('');
 	let busy = $state(false);
@@ -59,6 +62,7 @@
 					{#if c.kind === 'changes'}<span class="tag">Asked for changes</span>{/if}
 					<time datetime={c.created_at}>{shortDate(new Date(c.created_at))}</time>
 				</p>
+				{#if lessonId === null && c.lesson_id}<p class="removed">On a lesson that was removed</p>{/if}
 				<p class="text"><Japanese text={c.body} {readings} prose /></p>
 			</li>
 		{/each}
@@ -121,8 +125,13 @@
 		font-size: 0.8rem;
 	}
 
-	time {
+	time,
+	.removed {
 		color: var(--muted);
+	}
+
+	.removed {
+		font-size: 0.9rem;
 	}
 
 	.text {

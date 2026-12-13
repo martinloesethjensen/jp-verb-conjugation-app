@@ -268,10 +268,18 @@ export const canSend = (result: CourseChecksResult, ownWords: boolean): boolean 
 export const OWN_WORDS_LABEL =
 	'Nothing here is copied from a textbook: titles, goals and notes are my own words.';
 
-export const EDIT_APPROVED_CONFIRM =
-	"Your changes won't reach the app until a teacher or Martin approves them again. The approved version stays in the app meanwhile.";
+const STILL_GOES_OUT = 'The approved version still goes out with the next data release.';
 
-export const SINCE_APPROVAL_NOTE = "Changes since approval aren't in the app yet.";
+/** What editing an approved course means. Until it was exported (`exportedAt`) the approved version isn't in the
+ * app yet, so nothing says it is. */
+export const editApprovedConfirm = (exportedAt: string | null) =>
+	exportedAt
+		? "Your changes won't reach the app until a teacher or Martin approves them again. The approved version stays in the app meanwhile."
+		: `Your changes won't go out until a teacher or Martin approves them again. ${STILL_GOES_OUT}`;
+
+/** The line on a draft that has an approved version. */
+export const sinceApprovalNote = (exportedAt: string | null) =>
+	exportedAt ? "Changes since approval aren't in the app yet." : `Changes since approval aren't approved yet. ${STILL_GOES_OUT}`;
 
 /** The outline row's second line. */
 export const itemCountLabel = (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`);
@@ -503,9 +511,20 @@ export function failingLessons(check: CourseCheck, lessons: { id: string; title:
 	});
 }
 
-/** The comments on the course itself, or on one lesson (`lessonId`). */
-export const commentsFor = (comments: CourseComment[], lessonId: string | null) =>
-	comments.filter((c) => (c.lesson_id ?? null) === lessonId);
+/** The comments on one lesson (`lessonId`), or on the course itself (null): those also take in the comments on
+ * lessons the course no longer has (`lessonIds` are the ones it has), so nothing said is lost. */
+export const commentsFor = (comments: CourseComment[], lessonId: string | null, lessonIds: string[]) =>
+	lessonId === null
+		? comments.filter((c) => !c.lesson_id || !lessonIds.includes(c.lesson_id))
+		: comments.filter((c) => c.lesson_id === lessonId);
+
+/** The request for changes a draft's author still has to answer: the latest one, unless the course was sent
+ * again after it. */
+export function changesToAnswer(course: Pick<Course, 'status' | 'submitted_at' | 'comments'>): CourseComment | null {
+	if (course.status !== 'draft') return null;
+	const latest = course.comments.filter((c) => c.kind === 'changes').at(-1);
+	return latest && latest.created_at >= (course.submitted_at ?? '') ? latest : null;
+}
 
 /** The line the review page shows for the author's confirmation, or null if there isn't one. */
 export const ownWordsLine = (authorName: string, at: string | null) =>

@@ -28,3 +28,11 @@ test('Send is disabled while the box is unticked and while a check fails', () =>
 	expect(send(false, true)).toMatch(/<button[^>]*disabled[^>]*>Send for review/);
 	expect(send(true, true)).not.toMatch(/<button[^>]*disabled[^>]*>Send for review/);
 });
+
+test('neither button can be pressed while the request runs', () => {
+	const { body } = render(SendForReview, {
+		props: { result: result(true), lessons, ownWords: true, busy: true, error: null, onsend: () => {}, oncancel: () => {} }
+	});
+	expect(body).toMatch(/<button[^>]*disabled[^>]*>Cancel/);
+	expect(send(true, true)).not.toMatch(/<button[^>]*disabled[^>]*>Cancel/);
+});
