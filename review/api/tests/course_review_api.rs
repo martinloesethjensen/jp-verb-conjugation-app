@@ -292,15 +292,24 @@ async fn checks_cover_the_plan_list() {
         AIKO,
     )
     .await;
-    assert_eq!(
-        failing(&r.body),
-        ["proposals_accepted", "textbook_range", "own_words"]
-    );
-    // An accepted proposal that isn't loaded yet passes both item checks.
-    s.execute("UPDATE suggestions SET status = 'accepted' WHERE id = 900");
+    // A loaded item ignores its proposal, whatever its status.
+    assert_eq!(failing(&r.body), ["textbook_range", "own_words"]);
+    // Once the item has left the data, the declined proposal shows.
     s.execute(&format!(
         "DELETE FROM items WHERE dataset = 'verbs' AND kind = 'entry' AND item_id = '{item}'"
     ));
+    let r = get(
+        &s,
+        &format!("/api/course/checks?{}", q(&[("id", &id)])),
+        AIKO,
+    )
+    .await;
+    assert_eq!(
+        failing(&r.body),
+        ["proposals_kept", "textbook_range", "own_words"]
+    );
+    // An accepted proposal that isn't loaded yet passes the item checks.
+    s.execute("UPDATE suggestions SET status = 'accepted' WHERE id = 900");
     let r = get(
         &s,
         &format!("/api/course/checks?{}", q(&[("id", &id)])),

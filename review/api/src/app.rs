@@ -110,6 +110,7 @@ enum Handler {
     CourseApprove,
     CourseChanges,
     CourseComment,
+    CoursePropose,
     Books,
 }
 
@@ -495,6 +496,12 @@ const ROUTES: &[Route] = &[
         handler: Handler::CourseComment,
     },
     Route {
+        method: "POST",
+        path: "/api/course/propose",
+        need: Need::Reviewer,
+        handler: Handler::CoursePropose,
+    },
+    Route {
         method: "GET",
         path: "/api/books",
         need: Need::Reviewer,
@@ -677,6 +684,7 @@ pub async fn handle<S: Store + ReviewStore + CourseStore, R: Source>(
             course_routes::changes_asked(&req.body, &principal, store, today).await
         }
         Handler::CourseComment => course_routes::comment(&req.body, &principal, store, today).await,
+        Handler::CoursePropose => course_routes::propose(&req.body, &principal, store, today).await,
         Handler::Books => course_routes::list_books(store).await,
     }
 }

@@ -2,6 +2,7 @@
 //! who may see or change a course (drafts belong to their author and the owner), the body and the limits.
 //! The store enforces what a course may hold (only drafts change, only loaded items go in).
 
+use crate::add_routes::{add_one, AddBody};
 use crate::app::{error, parse, ApiResponse};
 use crate::auth::Principal;
 use crate::course_checks::{self, Book, Checks};
@@ -14,8 +15,8 @@ use crate::review_store::{ReviewStore, Target};
 use crate::romaji;
 use crate::store::{Role, Store};
 use serde::Deserialize;
-use serde_json::{json, Value};
-use std::collections::BTreeSet;
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const MAX_LESSONS: usize = 60;
 pub const MAX_ITEMS: usize = 80;
@@ -38,7 +39,7 @@ fn course_error(e: CourseError) -> ApiResponse {
 }
 
 /// Drafts are for their author and the owner; every other status is for everyone.
-fn can_see(status: &str, author: &str, by: &Principal) -> bool {
+pub(crate) fn can_see(status: &str, author: &str, by: &Principal) -> bool {
     status != "draft" || author == by.email || by.role == Role::Admin
 }
 
@@ -542,8 +543,8 @@ struct SubmitBody {
     own_words: bool,
 }
 
-/// `POST /api/course/submit {id, own_words}`: the author sends a draft for review. It has to pass the same
-/// checks as approving does; the own-words one is judged by the tick sent with it, not an earlier one.
+/// `POST /api/course/submit {id, own_words}`: the author sends a draft for review. It has to pass the checks that
+/// block sending (all but those waiting for a teacher's ruling); the own-words one is judged by the tick sent with it, not an earlier one.
 pub async fn submit<S: Store + CourseStore>(
     body: &[u8],
     by: &Principal,
@@ -560,7 +561,7 @@ pub async fn submit<S: Store + CourseStore>(
     }
     course.own_words_at = body.own_words.then(|| now.to_string());
     let result = course_checks::run(&course, book_of(&course, store).await);
-    if !result.ok {
+    if result.blocks_send() {
         return checks_fail(&result);
     }
     tri!(store
@@ -775,4 +776,95 @@ pub async fn comment<S: CourseStore>(
         .map_err(course_error));
     let saved = tri!(visible_course(store, &body.id, by).await);
     course_json(201, &saved)
+}
+
+// --- POST /api/course/propose ---------------------------------------------------------------------
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProposeBody {
+    course: String,
+    lesson: String,
+    fields: Map<String, Value>,
+    #[serde(default)]
+    furigana: Option<BTreeMap<String, String>>,
+    #[serde(default)]
+    comment: Option<String>,
+}
+
+/// `POST /api/course/propose {course, lesson, fields, furigana?, comment?}`: the author suggests a new grammar
+/// point (the same code as `POST /api/add`) and puts it at the end of one of the draft's lessons. The course,
+/// lesson and room are all checked before the suggestion is written; if the link is lost to a race after a new
+/// suggestion was written, that suggestion is withdrawn so no proposal is left without its item. Answers the
+/// course: 201 for a new suggestion, 200 when the author's own identical one was linked or was already there.
+pub async fn propose<S: Store + ReviewStore + CourseStore>(
+    body: &[u8],
+    by: &Principal,
+    store: &S,
+    now: &str,
+) -> ApiResponse {
+    let body: ProposeBody = tri!(parse(body));
+    let course = tri!(visible_course(store, &body.course, by).await);
+    if course.author != by.email {
+        return error(403, "only the author can change a course");
+    }
+    if course.status != "draft" {
+        return error(409, NOT_DRAFT);
+    }
+    let Some(lesson) = course.lessons.iter().find(|l| l.id == body.lesson) else {
+        return error(400, "that course has no such lesson");
+    };
+    if lesson.items.len() >= MAX_ITEMS {
+        return error(400, "a lesson holds at most 80 items");
+    }
+    let add = AddBody {
+        dataset: "grammar".into(),
+        kind: "entry".into(),
+        parent: None,
+        fields: body.fields,
+        furigana: body.furigana,
+        comment: body.comment,
+    };
+    let (id, created) = tri!(add_one(add, by, store, now).await);
+    let item_id = match store.suggestion(id, &by.email).await {
+        Ok(Some(s)) => s.item_id,
+        _ => return error(500, "the database is unavailable"),
+    };
+    let target = Target {
+        dataset: "grammar".into(),
+        kind: "entry".into(),
+        item_id,
+    };
+    let there = |c: &Course| {
+        c.lessons
+            .iter()
+            .filter(|l| l.id == body.lesson)
+            .flat_map(|l| l.items.iter())
+            .any(|i| {
+                i.dataset == target.dataset && i.kind == target.kind && i.item_id == target.item_id
+            })
+    };
+    if there(&course) {
+        return course_json(200, &course);
+    }
+    match store
+        .link_proposal(&body.course, &body.lesson, &target, id, &by.email, now)
+        .await
+    {
+        Ok(()) => {
+            let saved = tri!(visible_course(store, &body.course, by).await);
+            course_json(if created { 201 } else { 200 }, &saved)
+        }
+        Err(e) => {
+            if created {
+                let _ = store.withdraw(id, &by.email, now).await;
+            } else if let Ok(saved) = visible_course(store, &body.course, by).await {
+                // A repeat that raced the first one: the item is there now.
+                if there(&saved) {
+                    return course_json(200, &saved);
+                }
+            }
+            course_error(e)
+        }
+    }
 }

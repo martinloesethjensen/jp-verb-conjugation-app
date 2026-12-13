@@ -731,12 +731,31 @@ pub async fn inbox<S: Store + ReviewStore + CourseStore>(
             .find(|o| o.answered_at.is_none() && o.cancelled_at.is_none() && o.closed_at.is_none());
         open.or_else(|| of_item.find(|o| o.answered_at.is_some()))
     };
+    // The course each grammar proposal was made from, in one query for the whole list. Deciders see its title
+    // even while it is a private draft (that is what the proposal is for); a link only if they may open it.
+    let proposal_ids: Vec<i64> = suggestions
+        .iter()
+        .filter(|s| s.action == "add" && s.dataset == "grammar" && s.kind == "entry")
+        .map(|s| s.id)
+        .collect();
+    let in_courses = tri!(store
+        .proposal_courses(&proposal_ids)
+        .await
+        .map_err(|_| error(500, "the database is unavailable")));
+    let course_of = |id: i64| {
+        let c = in_courses.iter().find(|c| c.proposal_id == id)?;
+        let visible = crate::course_routes::can_see(&c.status, &c.author, by);
+        (by.role.decides_all() || visible).then(|| {
+            json!({ "id": c.course_id, "title": c.title, "lesson": c.lesson, "visible": visible })
+        })
+    };
     let mut entries = BTreeMap::new();
     let mut out = Vec::with_capacity(suggestions.len());
     for s in suggestions {
         let current = current_json(store, &mut entries, &s).await;
         let japanese_only = japanese_change(&s, &current);
         let mut value = json!(s);
+        value["course"] = course_of(s.id).unwrap_or(Value::Null);
         value["current"] = current;
         value["japanese_only"] = json!(japanese_only);
         value["opinion"] = json!(opinion_of(&s));
