@@ -7,12 +7,9 @@
 	let { course, readings = {} }: { course: CourseSummary; readings?: Record<string, string> } = $props();
 
 	const segments = $derived(Array.from({ length: course.lessons }, (_, i) => i < course.filled_lessons));
-	const tone = $derived(
-		course.status === 'approved' ? 'live' : course.status === 'in_review' ? 'review' : 'draft'
-	);
-	const label = $derived(
-		course.status === 'approved' ? 'In the app' : courseStatusLabel(course)
-	);
+	// Approved isn't "In the app": green waits until an export has carried the course (7E).
+	const tone = $derived(course.status === 'approved' || course.status === 'in_review' ? 'review' : 'draft');
+	const label = $derived(courseStatusLabel(course));
 </script>
 
 <li class="course">
@@ -61,12 +58,6 @@
 		border-style: dashed;
 		border-color: var(--muted);
 		color: var(--muted);
-	}
-
-	.tag.live {
-		border-color: var(--green);
-		background: var(--green-soft);
-		color: var(--green);
 	}
 
 	.title {

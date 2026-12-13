@@ -345,6 +345,8 @@
 		<p class="readonly">
 			{#if course.mine && course.status === 'in_review'}
 				This course is in review. A teacher or Martin approves it, and can ask you for changes. Take it back to edit it yourself.
+			{:else if course.mine && course.status === 'approved'}
+				This course is approved. Press Edit to change it.
 			{:else}
 				This course is {courseStatusLabel(course).toLowerCase()}. Only a draft of your own can be edited.
 			{/if}

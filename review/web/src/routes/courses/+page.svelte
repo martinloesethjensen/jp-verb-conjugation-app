@@ -148,7 +148,7 @@
 		{/if}
 
 		<section aria-labelledby="app-heading">
-			<div class="head"><h2 id="app-heading">In the app</h2></div>
+			<div class="head"><h2 id="app-heading">In the app and approved</h2></div>
 			<ul>
 				<li class="genki">
 					<span class="tag textbook">Textbook lessons</span>

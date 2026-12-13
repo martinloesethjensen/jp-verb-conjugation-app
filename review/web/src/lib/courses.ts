@@ -550,9 +550,11 @@ export function reviewMetaLine(
 }
 
 export const CHECKS_FAIL = "This course doesn't pass its checks yet.";
+export const NOT_IN_REVIEW = "This course isn't in review any more. The author may be editing it.";
 
 /** What a failed Approve or Ask for changes means: the checks failed (the answer carries them), the course
- * changed since it was read (any other 409), or something else (its message). */
+ * changed since it was read (any other 409), its author has it back as a draft only they can see (404), or
+ * something else (its message). */
 export function decisionProblem(error: { status?: number; message: string; body?: Record<string, unknown> }): {
 	stale: boolean;
 	failure: string | null;
@@ -561,5 +563,6 @@ export function decisionProblem(error: { status?: number; message: string; body?
 	const checks = error.body && Array.isArray(error.body.checks) ? (error.body as unknown as CourseChecksResult) : null;
 	if (error.status === 409 && checks) return { stale: false, failure: CHECKS_FAIL, checks };
 	if (error.status === 409) return { stale: true, failure: null, checks: null };
+	if (error.status === 404) return { stale: false, failure: NOT_IN_REVIEW, checks: null };
 	return { stale: false, failure: error.message, checks: null };
 }

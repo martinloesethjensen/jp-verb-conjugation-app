@@ -65,7 +65,7 @@
 
 	const lessonIds = $derived(lessonList.map((l) => l.id));
 
-	/** Runs a decision. A 409 means the course changed (or was taken back) since the page loaded. */
+	/** Runs a decision. What a refusal means is `decisionProblem`'s to say. */
 	async function decide(run: () => Promise<void>) {
 		busy = true;
 		decisionFailure = null;

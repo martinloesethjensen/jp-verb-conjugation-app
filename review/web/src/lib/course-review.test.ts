@@ -7,7 +7,7 @@ import CoursesWaiting from './CoursesWaiting.svelte';
 import Tip, { TIP_TEXT } from './Tip.svelte';
 import type { CourseComment, CourseSummary } from './api.ts';
 import { ApiError } from './api.ts';
-import { CHECKS_FAIL, changesToAnswer, commentsFor, decisionProblem, courseHref, mayApprove, reviewSteps, STALE_COURSE } from './courses.ts';
+import { CHECKS_FAIL, changesToAnswer, commentsFor, decisionProblem, courseHref, mayApprove, NOT_IN_REVIEW, reviewSteps, STALE_COURSE } from './courses.ts';
 
 const props = (over: Record<string, unknown> = {}) => ({
 	course: { mine: false, status: 'in_review' as const, author_name: 'Hana' },
@@ -146,6 +146,8 @@ test('a failing-checks 409 shows the checks, not the stale text; other 409s are 
 	const failing = decisionProblem(new ApiError(409, "this course doesn't pass its checks yet", { error: 'x', ...checks }));
 	expect(failing).toEqual({ stale: false, failure: CHECKS_FAIL, checks: { error: 'x', ...checks } });
 	expect(decisionProblem(new ApiError(409, 'this course is not in review', { error: 'y' }))).toEqual({ stale: true, failure: null, checks: null });
+	// A teacher can't see a draft, so a course its author took back answers 404.
+	expect(decisionProblem(new ApiError(404, 'no such course'))).toEqual({ stale: false, failure: NOT_IN_REVIEW, checks: null });
 	expect(decisionProblem(new ApiError(403, 'no'))).toMatchObject({ stale: false, failure: 'no' });
 	const { body } = render(CourseDecision, { props: props({ failure: CHECKS_FAIL }) });
 	expect(body).toContain(CHECKS_FAIL);
