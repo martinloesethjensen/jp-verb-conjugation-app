@@ -116,19 +116,30 @@ final class FormLookupTests: XCTestCase {
     // MARK: Furigana and links
 
     func testTheDictionaryFormAsRubyUnits() throws {
-        XCTAssertEqual(try verb("たべる").dictionaryUnits, [TextUnit(text: "食", reading: "た"), TextUnit(text: "べる")])
-        XCTAssertEqual(try verb("くる").dictionaryUnits, [TextUnit(text: "来", reading: "く"), TextUnit(text: "る")])
+        XCTAssertEqual(try verb("たべる").dictionaryUnits, [TextUnit(text: "食", reading: "た"), TextUnit(text: "べる", glueToPrevious: true)])
+        XCTAssertEqual(try verb("くる").dictionaryUnits, [TextUnit(text: "来", reading: "く"), TextUnit(text: "る", glueToPrevious: true)])
         XCTAssertEqual(try verb("する").dictionaryUnits, [TextUnit(text: "する")])
     }
 
     func testUnitsSpellFormWithKanjiStem() throws {
         XCTAssertEqual(try verb("たべる").units(for: "たべられる"),
-                       [TextUnit(text: "食", reading: "た"), TextUnit(text: "べられる")])
+                       [TextUnit(text: "食", reading: "た"), TextUnit(text: "べられ", glueToPrevious: true), TextUnit(text: "る")])
     }
 
     func testUnitsUseKuruChangedReading() throws {
         XCTAssertEqual(try verb("くる").units(for: "こられる"),
-                       [TextUnit(text: "来", reading: "こ"), TextUnit(text: "られる")])
+                       [TextUnit(text: "来", reading: "こ"), TextUnit(text: "られる", glueToPrevious: true)])
+    }
+
+    /// A long form can wrap inside its kana, but never between the kanji and the kana right after it
+    /// (a quiz button once showed 忘 alone on its first line).
+    func testLongFormsWrapInsideTheirKanaNotAfterTheKanji() throws {
+        let units = try verb("わすれる").units(for: "わすれなくてはいけない")
+        XCTAssertEqual(units.first, TextUnit(text: "忘", reading: "わす"))
+        XCTAssertEqual(units.dropFirst().first?.glueToPrevious, true)
+        XCTAssertTrue(units.dropFirst(2).allSatisfy { !$0.glueToPrevious })
+        XCTAssertTrue(units.allSatisfy { $0.text.count <= 3 })
+        XCTAssertEqual(units.map(\.text).joined(), "忘れなくてはいけない")
     }
 
     func testUnitsFallBackToKana() throws {

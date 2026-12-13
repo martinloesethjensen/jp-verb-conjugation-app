@@ -6,6 +6,7 @@ import WidgetKit
 /// (会議が＿＿＿ → はじまる) or the particle (会議＿＿＿始める → を). No timer. After each answer both
 /// phrases of the pair show side by side, with a link to the verb's page.
 struct VerbPairQuizView: View {
+    @Environment(\.palette) private var palette
     @Environment(\.openRoute) private var openRoute
     @State private var model: VerbPairQuizModel
     @State private var confirmingQuit = false
@@ -26,6 +27,7 @@ struct VerbPairQuizView: View {
                 questionScreen(question)
             }
         }
+        .paperBackground()
         // The widgets read quiz history, which these answers add to.
         .onDisappear { WidgetCenter.shared.reloadAllTimelines() }
         .quizQuitDialog(isPresented: $confirmingQuit, onQuit: onDone)
@@ -72,7 +74,7 @@ struct VerbPairQuizView: View {
                     .accessibilityLabel("\(question.before), blank, \(question.after)")
                 Text(question.gloss)
                     .italic()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(palette.muted)
                     .multilineTextAlignment(.center)
             }
         }
@@ -90,10 +92,10 @@ struct VerbPairQuizView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(half.transitivity.title) · \(half.transitivity.particle)")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(palette.muted)
                             .accessibilityLabel(half.transitivity.accessibilityTitle)
                         JapaneseText(half.phrase).font(.body)
-                        Text(half.gloss).font(.subheadline).foregroundStyle(.secondary)
+                        Text(half.gloss).font(.subheadline).foregroundStyle(palette.muted)
                     }
                 }
             }
@@ -151,7 +153,7 @@ struct VerbPairQuizView: View {
                         JapaneseText(question.blanked).font(.headline)
                         Text("\(question.answer) · \(question.gloss)")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(palette.muted)
                     }
                     .accessibilityElement(children: .combine)
                 }

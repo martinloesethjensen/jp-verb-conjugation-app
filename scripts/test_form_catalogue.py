@@ -184,6 +184,15 @@ class RealDataTests(unittest.TestCase):
             if s.grammar is not None:
                 self.assertIn(s.grammar, lessons, s.id)
 
+    def test_an_auxiliary_links_to_a_lesson_that_teaches_it(self):
+        # "What form is this?" opens this lesson, so it must mention the auxiliary
+        # (ながら moved out of the てみる lesson into its own).
+        grammar = json.loads((DATA / "grammar.json").read_text(encoding="utf-8"))["grammar"]
+        text = {point["id"]: json.dumps(point, ensure_ascii=False) for point in grammar}
+        for s in fc.FORMS:
+            if s.family == "auxiliary" and s.grammar is not None:
+                self.assertIn(s.name, text[s.grammar], f"{s.id} links to {s.grammar}")
+
 
 if __name__ == "__main__":
     unittest.main()

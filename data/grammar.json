@@ -229,6 +229,7 @@
           "examples": [
             { "id": "84nj85", "jp": "日本語ができますか。", "en": "Do you speak Japanese?" },
             { "id": "3tggaq", "jp": "泳ぐことができます。", "en": "I can swim. (formal)" },
+            { "id": "ebw25i", "jp": "兄はトランペットを吹くことができます。", "en": "My older brother can play the trumpet. (を stays with ことができる; compare トランペットが吹けます)" },
             { "id": "u2y3y7", "jp": "あしたは勉強できません。", "en": "I can't study tomorrow." }
           ]
         },
@@ -607,11 +608,10 @@
     {
       "id": "appearance",
       "title": "よう・みたい・そう・らしい",
-      "summary": "Four ways to talk about what you see, hear or infer: ようだ and みたいだ (it seems, like), そうだ (it looks like, or I hear), and らしい (apparently, or typical of).",
-      "keywords": ["seems", "looks like", "apparently", "I hear that", "like", "typical of"],
+      "summary": "Ways to talk about what you see, hear or infer: ようだ and みたいだ (it seems, like), そうだ (I hear), and らしい (apparently, or typical of). The そう that means \"it looks like\" (おいしそう) has its own lesson.",
+      "keywords": ["seems", "apparently", "I hear that", "like", "typical of", "hearsay"],
       "jlpt": "N4",
       "taught_in": [
-        { "book": "genki-2", "lesson": 13, "reviewed": false },
         { "book": "genki-2", "lesson": 17, "reviewed": false }
       ],
       "usages": [
@@ -631,15 +631,6 @@
           "examples": [
             { "id": "j42nqh", "jp": "あの人は子供のように笑う。", "en": "He laughs like a child." },
             { "id": "7g3yn2", "jp": "夢みたいな話ですね。", "en": "It sounds like a dream." }
-          ]
-        },
-        {
-          "id": "jxrsd5",
-          "heading": "そう: it looks like",
-          "explanation": "After a stem, そう says how something looks or that it is about to happen. It is your impression, and not something you were told.",
-          "examples": [
-            { "id": "rxy6ep", "jp": "このケーキはおいしそうです。", "en": "This cake looks delicious." },
-            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." }
           ]
         },
         {
@@ -676,14 +667,7 @@
           "condition": "Seems, hearsay",
           "pattern": "plain form + ようだ / みたいだ / らしい / そうだ (hearsay)",
           "example": "行くようだ / 行ったみたいだ / 行かないらしい / 行くそうだ",
-          "note": "These four all take the plain form. The polite ます form never comes before them."
-        },
-        {
-          "word_class": "verb",
-          "condition": "Looks like",
-          "pattern": "ます stem + そうだ",
-          "example": "食べ + そうだ → 食べそうだ / 降り + そうだ → 降りそうだ",
-          "note": "This is the \"it looks like\" そう. Compare 食べるそうだ (I hear he eats)."
+          "note": "These four all take the plain form. The polite ます form never comes before them. A ます stem + そう (食べそう) is the \"looks like\" そう instead, in its own lesson."
         },
         {
           "word_class": "i-adjective",
@@ -692,24 +676,10 @@
           "example": "高いようだ / 高いみたいだ / 高いらしい / 高いそうだ"
         },
         {
-          "word_class": "i-adjective",
-          "condition": "Looks like",
-          "pattern": "stem (drop い) + そうだ",
-          "example": "おいしい → おいしそう / 高い → 高そう",
-          "note": "いい becomes よさそう and ない becomes なさそう."
-        },
-        {
           "word_class": "na-adjective",
           "pattern": "stem + な + よう; stem + みたい; stem + らしい; stem + だそうだ",
           "example": "静かなようだ / 静かみたいだ / 静からしい / 静かだそうだ",
           "note": "ようだ takes な, みたいだ and らしい take the bare stem, and the hearsay そうだ keeps だ."
-        },
-        {
-          "word_class": "na-adjective",
-          "condition": "Looks like",
-          "pattern": "stem + そうだ",
-          "example": "元気 → 元気そう / 好き → 好きそう",
-          "note": "\"Looks like\"."
         },
         {
           "word_class": "noun",
@@ -720,10 +690,10 @@
       ],
       "conjugations": [
         { "form": "〜ようです", "register": "polite", "note": "Before a noun: 〜ような. As an adverb: 〜ように." },
-        { "form": "〜そうです", "register": "polite", "note": "Looks like, or I hear. Before a noun, the \"looks like\" one is 〜そうな: おいしそうなケーキ." },
+        { "form": "〜そうです", "register": "polite", "note": "I hear. After a plain form: 行くそうです, 高いそうです, 静かだそうです." },
         { "form": "〜らしいです", "register": "polite", "note": "Apparently." },
         { "form": "〜みたいだ", "register": "casual", "note": "Before a noun: 〜みたいな. As an adverb: 〜みたいに." },
-        { "form": "〜そうだ", "register": "casual", "note": "Looks like, or I hear." },
+        { "form": "〜そうだ", "register": "casual", "note": "I hear." },
         { "form": "〜らしい", "register": "casual", "note": "Apparently. 〜らしくない means \"not like X\" or \"unbecoming of X\": 彼らしくない." }
       ],
       "pitfalls": [
@@ -737,15 +707,6 @@
           ]
         },
         {
-          "id": "vg9dbr",
-          "heading": "いい and ない before そう",
-          "explanation": "With そう (\"looks like\"), いい becomes よさそう and ない becomes なさそう, and neither is attached as it is. This is a very common mistake.",
-          "examples": [
-            { "id": "tn48th", "jp": "今日は天気がよさそうです。", "en": "The weather looks good today." },
-            { "id": "up2bsq", "jp": "時間がなさそうですね。", "en": "You don't look like you have time." }
-          ]
-        },
-        {
           "id": "8wnfqr",
           "heading": "ようだ and らしい are not the same",
           "explanation": "ようだ or みたいだ is your own impression, from something you have observed. らしい is for something you have heard or worked out from signs, and so you did not see it yourself.",
@@ -755,7 +716,134 @@
           ]
         }
       ],
-      "related": ["certainty", "ppoi", "sugiru"]
+      "related": ["certainty", "ppoi", "sugiru", "sou-looks"]
+    },
+    {
+      "id": "sou-looks",
+      "title": "〜そうです (looks like)",
+      "summary": "そう after a stem gives your impression of something before you have proof: おいしそう (looks delicious), 雨が降りそう (looks like it will rain).",
+      "keywords": ["looks like", "seems", "about to", "looks as if", "impression"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "jxrsd5",
+          "heading": "Adjectives: your impression",
+          "explanation": "い-adjectives drop い and な-adjectives drop な before そう. It is a guess from how something seems, before you have proof: a cake is おいしそう before you taste it. It does not have to be something you see. Once you know for sure, use the adjective itself.",
+          "examples": [
+            { "id": "rxy6ep", "jp": "このケーキはおいしそうです。", "en": "This cake looks delicious." },
+            { "id": "e86fz2", "jp": "田中さんは元気そうですね。", "en": "Mr. Tanaka looks well, doesn't he?" },
+            { "id": "za3fp4", "jp": "この仕事は大変そうです。", "en": "This job looks tough." }
+          ]
+        },
+        {
+          "id": "u5hmvq",
+          "heading": "Verbs: about to happen",
+          "explanation": "On a verb's ます stem, そう says that something looks as if it is about to happen. On the stem of a potential verb, it says that something looks possible.",
+          "examples": [
+            { "id": "6jsh99", "jp": "今にも雨が降りそうだ。", "en": "It looks like it's going to rain at any moment." },
+            { "id": "kapu5i", "jp": "荷物が落ちそうですよ。", "en": "Your things look like they're about to fall." },
+            { "id": "tquevv", "jp": "この漢字は簡単だから、私にも書けそうです。", "en": "This kanji is simple, so it looks like even I could write it." }
+          ]
+        },
+        {
+          "id": "ikggjt",
+          "heading": "Negative: なさそう and そうじゃない",
+          "explanation": "To say that something doesn't look like it, change the ない of the negative to なさ before そう: 高くなさそう, 元気じゃなさそう. You can also negate そう itself: 高そうじゃないです. Both are correct.",
+          "examples": [
+            { "id": "vqkgrd", "jp": "このレストランはあまり高くなさそうです。", "en": "This restaurant doesn't look very expensive." },
+            { "id": "5zng4g", "jp": "弟は今日あまり元気じゃなさそうです。", "en": "My little brother doesn't look very well today." },
+            { "id": "qep82q", "jp": "この映画はあまりおもしろそうじゃないです。", "en": "This movie doesn't look very interesting." }
+          ]
+        },
+        {
+          "id": "q7c2aa",
+          "heading": "Before a noun, and as an adverb",
+          "explanation": "そう works like a な-adjective: そうな before a noun, and そうに before a verb.",
+          "examples": [
+            { "id": "jeg5ji", "jp": "おいしそうなパンを買いました。", "en": "I bought some delicious-looking bread." },
+            { "id": "4i7xi4", "jp": "子供たちが楽しそうに遊んでいます。", "en": "The children are playing happily. (they look like they're having fun)" },
+            { "id": "eu6c4f", "jp": "姉はうれしそうに笑いました。", "en": "My older sister smiled happily." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "condition": "Looks like",
+          "slots": ["stem"],
+          "then": "そうです",
+          "pattern": "ます stem + そうだ",
+          "example": "食べ + そうだ → 食べそうだ / 降り + そうだ → 降りそうだ",
+          "note": "This is the \"it looks like\" そう. Compare 食べるそうだ (I hear he eats)."
+        },
+        {
+          "word_class": "i-adjective",
+          "condition": "Looks like",
+          "pattern": "stem (drop い) + そうだ",
+          "example": "おいしい → おいしそう / 高い → 高そう",
+          "note": "いい becomes よさそう and ない becomes なさそう."
+        },
+        {
+          "word_class": "na-adjective",
+          "condition": "Looks like",
+          "pattern": "stem + そうだ",
+          "example": "元気 → 元気そう / 好き → 好きそう",
+          "note": "Drop な and add そう."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜そうです", "register": "polite", "note": "Looks like." },
+        { "form": "〜そうでした", "register": "polite", "note": "Looked like." },
+        { "form": "〜そうだ", "register": "casual", "note": "Looks like." },
+        { "form": "〜そうだった", "register": "casual", "note": "Looked like." },
+        { "form": "〜なさそうです", "register": "polite", "note": "Doesn't look like: 高くなさそうです, 元気じゃなさそうです." },
+        { "form": "〜そうじゃないです", "register": "polite", "note": "Negating そう itself: 高そうじゃないです." },
+        { "form": "〜そうな", "register": "casual", "note": "Before a noun: おいしそうなパン. The same in polite speech." },
+        { "form": "〜そうに", "register": "casual", "note": "As an adverb: 楽しそうに遊ぶ. The same in polite speech." }
+      ],
+      "pitfalls": [
+        {
+          "id": "vg9dbr",
+          "heading": "いい and ない before そう",
+          "explanation": "With そう (\"looks like\"), いい becomes よさそう and ない becomes なさそう, and neither is attached as it is. This is a very common mistake.",
+          "examples": [
+            { "id": "tn48th", "jp": "今日は天気がよさそうです。", "en": "The weather looks good today." },
+            { "id": "up2bsq", "jp": "時間がなさそうですね。", "en": "You don't look like you have time." }
+          ]
+        },
+        {
+          "id": "v8apk2",
+          "heading": "Not for what you can plainly see",
+          "explanation": "そう is a guess. If you can see that something is pretty, you already know, so say きれいです and not きれいそうです. Also, かわいそう is a different word: it means \"pitiful\" or \"poor thing\", not \"looks cute\". For something cute, say かわいいですね.",
+          "wrong": "きれいそう",
+          "examples": [
+            { "id": "uudzia", "jp": "この花はきれいですね。", "en": "These flowers are pretty." },
+            { "id": "x3qxt3", "jp": "雨の中で待っている犬がかわいそうだ。", "en": "I feel sorry for the dog waiting in the rain." }
+          ]
+        },
+        {
+          "id": "ivemcf",
+          "heading": "Not after nouns",
+          "explanation": "This そう attaches to adjectives and verbs, not to nouns. To say someone looks like a student, use みたい, which comes in a later lesson.",
+          "wrong": "学生そう",
+          "examples": [
+            { "id": "3nkuge", "jp": "あの人は学生みたいです。", "en": "That person looks like a student. (みたい, a later lesson)" }
+          ]
+        },
+        {
+          "id": "46npwd",
+          "heading": "Two meanings of そう",
+          "explanation": "On a stem, そう is your impression. After a full plain form, そうだ means \"I hear\", which comes in a later lesson (see よう・みたい・そう・らしい). Watch the い: からそう is how it looks, からいそう is what you were told.",
+          "examples": [
+            { "id": "ut4xfe", "jp": "このカレーはからそうです。", "en": "This curry looks spicy." },
+            { "id": "a5haux", "jp": "このカレーはからいそうです。", "en": "I hear this curry is spicy." }
+          ]
+        }
+      ],
+      "related": ["appearance", "sugiru"]
     },
     {
       "id": "ppoi",
@@ -1197,13 +1285,12 @@
     },
     {
       "id": "temiru",
-      "title": "てみる・ながら",
-      "summary": "てみる means \"try doing it and see\". ながら joins two actions that happen at the same time, and the second one is the main action.",
-      "keywords": ["try", "try and see", "while", "at the same time", "two things at once"],
+      "title": "てみる",
+      "summary": "てみる means \"try doing it and see\": you do something to find out what it is like or what happens.",
+      "keywords": ["try", "try and see", "give it a try", "try on"],
       "jlpt": "N4",
       "taught_in": [
-        { "book": "genki-2", "lesson": 13, "reviewed": false },
-        { "book": "genki-2", "lesson": 18, "reviewed": false }
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
       ],
       "usages": [
         {
@@ -1212,7 +1299,8 @@
           "explanation": "てみる says that you do something to find out what it is like. The みる comes from 見る, but as a helper it is written in hiragana.",
           "examples": [
             { "id": "reu4pz", "jp": "この料理を食べてみてください。", "en": "Please try this dish." },
-            { "id": "qjh3yn", "jp": "このシャツを着てみてもいいですか。", "en": "May I try this shirt on?" }
+            { "id": "qjh3yn", "jp": "このシャツを着てみてもいいですか。", "en": "May I try this shirt on?" },
+            { "id": "s3mfg7", "jp": "すみません、このペンで書いてみてもいいですか。", "en": "Excuse me, may I try writing with this pen?" }
           ]
         },
         {
@@ -1223,7 +1311,47 @@
             { "id": "p6zs5v", "jp": "日本語で話してみました。", "en": "I tried speaking in Japanese." },
             { "id": "e9xsch", "jp": "新しいレストランに行ってみたいです。", "en": "I want to try going to the new restaurant." }
           ]
-        },
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "condition": "てみる",
+          "slots": ["te"],
+          "pattern": "て-form + みる",
+          "example": "食べる → 食べてみる / 飲む → 飲んでみる / 書く → 書いてみる / する → してみる / 来る → 来てみる",
+          "note": "みる then conjugates like any ru-verb: 食べてみます, 食べてみた, 食べてみない."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜てみます", "register": "polite", "note": "Polite present. 〜てみました for the past." },
+        { "form": "〜てみたいです", "register": "polite", "note": "\"I want to try.\"" },
+        { "form": "〜てみる", "register": "casual", "note": "Plain. 〜てみた for the past, and 〜てみない for the negative." },
+        { "form": "〜てみたい", "register": "casual", "note": "\"I want to try.\"" }
+      ],
+      "pitfalls": [
+        {
+          "id": "mvihbb",
+          "heading": "Written in hiragana",
+          "explanation": "In this use, write みる in hiragana: 食べてみる, and not 食べて見る. 見る on its own means \"to see\", and the hiragana みる marks the helper.",
+          "wrong": "食べて見る",
+          "examples": [
+            { "id": "v6gi86", "jp": "もう一度、やってみます。", "en": "I'll try it once more." }
+          ]
+        }
+      ],
+      "related": ["teshimau", "sugiru", "nagara"]
+    },
+    {
+      "id": "nagara",
+      "title": "〜ながら",
+      "summary": "ながら joins two actions that one person does at the same time. The action at the end is the main one.",
+      "keywords": ["while", "at the same time", "two things at once", "simultaneous"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 18, "reviewed": false }
+      ],
+      "usages": [
         {
           "id": "4itzqe",
           "heading": "ながら: two things at once",
@@ -1246,14 +1374,6 @@
       "attachment": [
         {
           "word_class": "verb",
-          "condition": "てみる",
-          "slots": ["te"],
-          "pattern": "て-form + みる",
-          "example": "食べる → 食べてみる / 飲む → 飲んでみる / 書く → 書いてみる / する → してみる / 来る → 来てみる",
-          "note": "みる then conjugates like any ru-verb: 食べてみます, 食べてみた, 食べてみない."
-        },
-        {
-          "word_class": "verb",
           "condition": "ながら",
           "slots": ["stem"],
           "pattern": "ます-stem + ながら",
@@ -1262,10 +1382,6 @@
         }
       ],
       "conjugations": [
-        { "form": "〜てみます", "register": "polite", "note": "Polite present. 〜てみました for the past." },
-        { "form": "〜てみたいです", "register": "polite", "note": "\"I want to try.\"" },
-        { "form": "〜てみる", "register": "casual", "note": "Plain. 〜てみた for the past, and 〜てみない for the negative." },
-        { "form": "〜てみたい", "register": "casual", "note": "\"I want to try.\"" },
         { "form": "〜ながら", "register": "polite", "note": "Does not change: it is used as it is in polite speech, and the tense and the politeness come from the main verb at the end." },
         { "form": "〜ながら", "register": "casual", "note": "The same in casual speech; the tense comes from the main verb at the end." }
       ],
@@ -1285,18 +1401,9 @@
           "examples": [
             { "id": "3zxzk6", "jp": "昨日は音楽を聞きながら、勉強した。", "en": "Yesterday I studied while listening to music." }
           ]
-        },
-        {
-          "id": "mvihbb",
-          "heading": "Written in hiragana",
-          "explanation": "In this use, write みる in hiragana: 食べてみる, and not 食べて見る. 見る on its own means \"to see\", and the hiragana みる marks the helper.",
-          "wrong": "食べて見る",
-          "examples": [
-            { "id": "v6gi86", "jp": "もう一度、やってみます。", "en": "I'll try it once more." }
-          ]
         }
       ],
-      "related": ["teshimau", "sugiru"]
+      "related": ["temiru"]
     },
     {
       "id": "sugiru",
@@ -1418,7 +1525,7 @@
           ]
         }
       ],
-      "related": ["temiru", "appearance"]
+      "related": ["temiru", "appearance", "sou-looks"]
     },
     {
       "id": "node",
@@ -1514,7 +1621,179 @@
           ]
         }
       ],
-      "related": ["particle-kara-made"]
+      "related": ["particle-kara-made", "shi"]
+    },
+    {
+      "id": "shi",
+      "title": "〜し",
+      "summary": "し lists reasons: \"…, and what's more, …\". It follows short forms, and a single し clause hints that there are other reasons too.",
+      "keywords": ["and what's more", "reasons", "for one thing", "besides", "not only"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "pg38g5",
+          "heading": "Two or more reasons",
+          "explanation": "Put し after each reason, then say the result. し lines reasons up side by side, and often hints there are more. し usually follows the short form.",
+          "examples": [
+            { "id": "mckgs6", "jp": "この部屋は広いし、駅から近いし、とても便利です。", "en": "This room is big and close to the station, so it's very convenient." },
+            { "id": "xr4efh", "jp": "今日は雨だし、寒いし、うちにいます。", "en": "It's raining and it's cold, so I'm staying home today." },
+            { "id": "ackjnd", "jp": "あの店は安いし、おいしいし、よく行きます。", "en": "That place is cheap and good, so I go there a lot." }
+          ]
+        },
+        {
+          "id": "hirgc7",
+          "heading": "One し: there is more",
+          "explanation": "With just one し clause, you hint that this is one reason among others. も often joins in: お金もないし.",
+          "examples": [
+            { "id": "6rqyrc", "jp": "明日はテストがあるし、今日は早く寝ます。", "en": "I have a test tomorrow, for one thing, so I'll go to bed early today." },
+            { "id": "nqccfy", "jp": "時間もないし、タクシーで行きましょう。", "en": "Besides, we're short on time, so let's take a taxi." }
+          ]
+        },
+        {
+          "id": "3mmxk8",
+          "heading": "Reasons after the fact",
+          "explanation": "The し clauses can also come in the next sentence, giving reasons for what you have just said. The sentence then ends in し.",
+          "examples": [
+            { "id": "9tanzr", "jp": "田中さんはいい人です。やさしいし、おもしろいし。", "en": "Mr. Tanaka is a good person. He's kind, and he's fun." },
+            { "id": "y4bvu4", "jp": "このアパートにします。広いし、安いし。", "en": "I'll take this apartment. It's big, and it's cheap." }
+          ]
+        },
+        {
+          "id": "4g3yv2",
+          "heading": "In very polite speech",
+          "explanation": "In very polite speech, し can follow the long forms too: ですし, ますし.",
+          "examples": [
+            { "id": "ikx8bh", "jp": "駅も近いですし、このホテルはとても便利ですよ。", "en": "The station is close too, so this hotel is very convenient." },
+            { "id": "4whx2j", "jp": "雨も降っていますし、今日は早めに帰ります。", "en": "It's raining as well, so I'll head home early today." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し",
+          "example": "行く → 行くし / 行かなかった → 行かなかったし"
+        },
+        {
+          "word_class": "i-adjective",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し",
+          "example": "高い → 高いし / 高くない → 高くないし",
+          "note": "No だ after an い-adjective: 高いし, never 高いだし."
+        },
+        {
+          "word_class": "na-adjective",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し (だ stays in the present)",
+          "example": "好きだ → 好きだし / 好きじゃなかった → 好きじゃなかったし",
+          "note": "The present keeps だ: 好きだし, never 好きし."
+        },
+        {
+          "word_class": "noun",
+          "slots": ["plain", "plainNeg", "plainPast", "plainPastNeg"],
+          "then": "し",
+          "pattern": "short form + し (だ stays in the present)",
+          "example": "学生だ → 学生だし / 学生だった → 学生だったし",
+          "note": "The present keeps だ: 学生だし, never 学生し."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜し", "register": "casual", "note": "After short forms: 行くし, 高いし, 好きだし, 学生だし." },
+        { "form": "〜ですし / 〜ますし", "register": "polite", "note": "Very polite speech: 好きですし, 行きますし." }
+      ],
+      "pitfalls": [
+        {
+          "id": "vwwx6h",
+          "heading": "No だ after い-adjectives",
+          "explanation": "い-adjectives join し directly: おもしろいし. だ is only for な-adjectives and nouns.",
+          "wrong": "おもしろいだし",
+          "examples": [
+            { "id": "bvunr8", "jp": "この映画はおもしろいし、短いし、おすすめです。", "en": "This movie is interesting and short, so I recommend it." }
+          ]
+        },
+        {
+          "id": "jbz2xp",
+          "heading": "な-adjectives and nouns need だ",
+          "explanation": "In the present, な-adjectives and nouns keep だ before し: 好きだし, 学生だし. Leaving it out is wrong.",
+          "wrong": "好きし",
+          "examples": [
+            { "id": "dv3v84", "jp": "料理が好きだし、毎日自分で作ります。", "en": "I like cooking, so I make my own meals every day." },
+            { "id": "596b5v", "jp": "兄はまだ学生だし、お金がありません。", "en": "My older brother is still a student, so he doesn't have much money." }
+          ]
+        }
+      ],
+      "related": ["node"]
+    },
+    {
+      "id": "nara",
+      "title": "〜なら",
+      "summary": "Noun + なら says that something holds for that one thing, as against the others: 魚なら食べます, \"Fish, I do eat\".",
+      "keywords": ["if it's", "as for", "if you mean", "contrast"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "npahc7",
+          "heading": "Contrast: not that, but this",
+          "explanation": "Someone asks about one thing, and you answer about another: X なら says something positive about X, in contrast with what they asked about.",
+          "examples": [
+            { "id": "dm2nye", "jp": "肉は食べませんが、魚なら食べます。", "en": "I don't eat meat, but fish I do eat." },
+            { "id": "s74agu", "jp": "テニスはできませんが、水泳ならできます。", "en": "I can't play tennis, but swimming I can do." }
+          ]
+        },
+        {
+          "id": "3spfyx",
+          "heading": "Limitation: a smaller part",
+          "explanation": "X なら narrows a bigger question down to the part that is true. The answer is \"yes, but only for X\".",
+          "examples": [
+            { "id": "kzh4t8", "jp": "長い文は無理ですが、簡単な文なら読めます。", "en": "Long sentences are too much for me, but simple ones I can read." },
+            { "id": "96z72e", "jp": "週末なら時間があります。", "en": "If it's the weekend, I have time." }
+          ]
+        },
+        {
+          "id": "44p9df",
+          "heading": "Recommending",
+          "explanation": "X なら Y がいい means \"if it's X you're after, Y is good\". The X usually comes from what the other person just said.",
+          "examples": [
+            { "id": "v8g4be", "jp": "日本料理なら、駅の前の店がいいですよ。", "en": "If it's Japanese food you want, the place in front of the station is good." },
+            { "id": "ywr656", "jp": "安いホテルなら、この辺にたくさんありますよ。", "en": "If you want a cheap hotel, there are lots around here." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "noun + なら",
+          "example": "魚 → 魚なら / 週末 → 週末なら",
+          "note": "Particles such as に, で, と and から may stay before なら (友だちとなら, 電車でなら). は, が and を never do: なら takes their place."
+        }
+      ],
+      "conjugations": [
+        { "form": "〜なら", "register": "casual", "note": "Does not change." },
+        { "form": "〜なら", "register": "polite", "note": "The same in polite speech; the politeness comes at the end of the sentence." }
+      ],
+      "pitfalls": [
+        {
+          "id": "piedbc",
+          "heading": "No は, が or を before なら",
+          "explanation": "なら takes the place of は, が and を, so drop them: 魚なら食べます, not 魚をなら. Particles such as に, で, と and から can stay. なら after a verb (\"if\") comes in a later lesson.",
+          "wrong": "魚をなら",
+          "examples": [
+            { "id": "3pxqkb", "jp": "魚なら食べます。", "en": "Fish, I do eat." },
+            { "id": "ttk74n", "jp": "友だちとなら行きます。", "en": "With friends, I'll go." }
+          ]
+        }
+      ],
+      "related": ["particle-wa-ga"]
     },
     {
       "id": "hou-ga-ii",
@@ -2393,7 +2672,7 @@
           ]
         }
       ],
-      "related": ["nai-te", "te-kara"]
+      "related": ["nai-te", "te-kara", "te-giving-receiving"]
     },
     {
       "id": "te-kara",
@@ -3224,7 +3503,90 @@
           ]
         }
       ],
-      "related": ["potential"]
+      "related": ["potential", "adverb-ku-ni"]
+    },
+    {
+      "id": "adverb-ku-ni",
+      "title": "〜く・〜に (adjectives as adverbs)",
+      "summary": "An adjective can say how something is done: drop い and add く (楽しく), or add に to a な-adjective (静かに).",
+      "keywords": ["adverb", "-ly", "how", "in a way", "well"],
+      "jlpt": "N5",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "n9ffqm",
+          "heading": "い-adjectives: drop い, add く",
+          "explanation": "Drop the final い and add く, and the adjective tells how an action is done.",
+          "examples": [
+            { "id": "zpvrbx", "jp": "明日は早く起きます。", "en": "I'm getting up early tomorrow." },
+            { "id": "dzjiyx", "jp": "子供たちは公園で楽しく遊んでいます。", "en": "The children are having fun playing in the park." },
+            { "id": "z7c73b", "jp": "もう少し大きく書いてください。", "en": "Please write a little bigger." }
+          ]
+        },
+        {
+          "id": "a9bsc2",
+          "heading": "な-adjectives: add に",
+          "explanation": "Add に to a な-adjective.",
+          "examples": [
+            { "id": "bvc2m4", "jp": "姉はギターを上手に弾きます。", "en": "My older sister plays the guitar well." },
+            { "id": "u9nysx", "jp": "図書館では静かに話してください。", "en": "Please talk quietly in the library." }
+          ]
+        },
+        {
+          "id": "5jbzh6",
+          "heading": "The shape you know from なる",
+          "explanation": "These are the same forms as in くなる and になる: 上手になる (become good) and 上手に話す (speak well). With なる, the adjective says what something becomes; with another verb, it says how that action is done.",
+          "examples": [
+            { "id": "gdbuu3", "jp": "日本語が上手になりました。今は上手に話せます。", "en": "My Japanese has improved. Now I can speak it well." },
+            { "id": "xaz8sc", "jp": "教室が静かになりました。みんな静かに本を読んでいます。", "en": "The classroom has gone quiet. Everyone is reading quietly." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "i-adjective",
+          "slots": ["stem"],
+          "then": "く",
+          "pattern": "drop い + く",
+          "example": "楽しい → 楽しく / 早い → 早く / いい → よく",
+          "note": "いい becomes よく."
+        },
+        {
+          "word_class": "na-adjective",
+          "slots": ["stem"],
+          "then": "に",
+          "pattern": "+ に",
+          "example": "上手 → 上手に / 静か → 静かに"
+        }
+      ],
+      "conjugations": [
+        { "form": "〜く", "register": "casual", "note": "い-adjectives. The same in polite speech." },
+        { "form": "〜に", "register": "casual", "note": "な-adjectives. The same in polite speech." }
+      ],
+      "pitfalls": [
+        {
+          "id": "26zj53",
+          "heading": "いい becomes よく",
+          "explanation": "いい takes its other forms from よい, so the adverb is よく. よく means \"well\", and also \"often\".",
+          "wrong": "いく聞いてください",
+          "examples": [
+            { "id": "4zasnr", "jp": "先生の話をよく聞いてください。", "en": "Please listen carefully to what the teacher says." },
+            { "id": "zkni4h", "jp": "兄はよくテニスをします。", "en": "My older brother often plays tennis." }
+          ]
+        },
+        {
+          "id": "7ycvpc",
+          "heading": "きれい is a な-adjective",
+          "explanation": "きれい ends in い, but it is a な-adjective (きれいな花), so it takes に: きれいに. If a word takes な before a noun, its adverb ends in に.",
+          "wrong": "きれく",
+          "examples": [
+            { "id": "9c2ezy", "jp": "名前をきれいに書いてください。", "en": "Please write your name neatly." }
+          ]
+        }
+      ],
+      "related": ["naru"]
     },
     {
       "id": "to-omou",
@@ -3474,6 +3836,252 @@
       "related": ["particle-no"]
     },
     {
+      "id": "giving-receiving",
+      "title": "あげる・くれる・もらう",
+      "summary": "Which verb you pick depends on which way the gift goes: あげる gives away from me, くれる gives to me or my family, and もらう receives.",
+      "keywords": ["give", "receive", "get", "gift", "present", "giving and receiving", "give me"],
+      "jlpt": "N5",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 14, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "4wwndg",
+          "heading": "あげる: giving away from me",
+          "explanation": "Use あげる when I give to anyone, my family included, or when someone gives to a person who isn't on my side. The receiver takes に.",
+          "examples": [
+            { "id": "ut93aa", "jp": "私は友だちに花をあげました。", "en": "I gave my friend flowers.", "particle_blanks": [{ "particle": "に", "at": 5 }, { "particle": "を", "at": 7 }] },
+            { "id": "9sj7rz", "jp": "田中さんは先生に写真をあげました。", "en": "Tanaka gave the teacher a photo.", "particle_blanks": [{ "particle": "に", "at": 7 }, { "particle": "を", "at": 10 }] }
+          ]
+        },
+        {
+          "id": "x856xb",
+          "heading": "くれる: giving to me or my side",
+          "explanation": "Use くれる when someone gives to me, or to my family or close group. The giver is the subject, and 私に is usually left out.",
+          "examples": [
+            { "id": "r8232q", "jp": "友だちが誕生日に時計をくれました。", "en": "A friend gave me a watch for my birthday.", "particle_blanks": [{ "particle": "を", "at": 10 }] },
+            { "id": "95sx9k", "jp": "田中さんが妹に辞書をくれました。", "en": "Tanaka gave my little sister a dictionary.", "particle_blanks": [{ "particle": "に", "at": 6 }, { "particle": "を", "at": 9 }] }
+          ]
+        },
+        {
+          "id": "wk9uj5",
+          "heading": "もらう: receiving",
+          "explanation": "With もらう the receiver is the subject, and the giver takes に or から. When the giver is a school or a company, use から.",
+          "examples": [
+            { "id": "ifcw4z", "jp": "私は母に時計をもらいました。", "en": "I got a watch from my mother.", "particle_blanks": [{ "particle": "に", "at": 3, "accept_also": ["から"] }, { "particle": "を", "at": 6 }] },
+            { "id": "5n8m7b", "jp": "学校から手紙をもらいました。", "en": "I got a letter from the school.", "particle_blanks": [{ "particle": "から", "at": 2 }, { "particle": "を", "at": 6 }] }
+          ]
+        },
+        {
+          "id": "nezm2c",
+          "heading": "One gift, two ways to say it",
+          "explanation": "くれる and もらう can describe the same gift. くれる makes the giver the subject; もらう makes it the receiver.",
+          "examples": [
+            { "id": "tzdvvf", "jp": "姉が私に傘をくれました。", "en": "My older sister gave me an umbrella.", "particle_blanks": [{ "particle": "に", "at": 3 }, { "particle": "を", "at": 5 }] },
+            { "id": "7ity25", "jp": "私は姉に傘をもらいました。", "en": "I got an umbrella from my older sister.", "particle_blanks": [{ "particle": "に", "at": 3, "accept_also": ["から"] }, { "particle": "を", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "pmx73a",
+          "heading": "やる, くださる and いただく",
+          "jlpt": "N4",
+          "explanation": "The verb also shows respect. くださる is くれる when the giver is above you, such as a teacher, and いただく is the humble もらう. やる is あげる for plants and animals, though many people say あげる there too.",
+          "examples": [
+            { "id": "kg9bkk", "jp": "先生が本をくださいました。", "en": "My teacher gave me a book.", "particle_blanks": [{ "particle": "を", "at": 4 }] },
+            { "id": "ifvd9k", "jp": "先生に本をいただきました。", "en": "I received a book from my teacher.", "particle_blanks": [{ "particle": "に", "at": 2, "accept_also": ["から"] }, { "particle": "を", "at": 4 }] },
+            { "id": "w5kz3b", "jp": "毎朝、花に水をやります。", "en": "I water the flowers every morning.", "particle_blanks": [{ "particle": "に", "at": 4 }, { "particle": "を", "at": 6 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "giver は + receiver に + thing を + あげる",
+          "example": "花 → 私は友だちに花をあげる",
+          "note": "The receiver is never me. If it is my family, the giver has to be me or someone in the family."
+        },
+        {
+          "word_class": "noun",
+          "pattern": "giver が + 私に + thing を + くれる",
+          "example": "花 → 友だちが私に花をくれる",
+          "note": "私に is usually left out."
+        },
+        {
+          "word_class": "noun",
+          "pattern": "receiver は + giver に / から + thing を + もらう",
+          "example": "花 → 私は友だちに花をもらう",
+          "note": "Here に means \"from\"."
+        }
+      ],
+      "conjugations": [
+        { "form": "あげます / あげました", "register": "polite" },
+        { "form": "くれます / くれました", "register": "polite" },
+        { "form": "もらいます / もらいました", "register": "polite" },
+        { "form": "あげる / あげた", "register": "casual" },
+        { "form": "くれる / くれた", "register": "casual" },
+        { "form": "もらう / もらった", "register": "casual" }
+      ],
+      "pitfalls": [
+        {
+          "id": "qfvh8q",
+          "heading": "Never あげる when the gift comes to me",
+          "explanation": "English uses \"give\" both ways, but あげる only goes away from me. When someone gives to me, or someone outside the family gives to my family, it must be くれる: 先生が私に本をくれました.",
+          "wrong": "先生が私に本をあげました",
+          "examples": [
+            { "id": "r5yer6", "jp": "先生が私に本をくれました。", "en": "The teacher gave me a book." }
+          ]
+        },
+        {
+          "id": "3y64rg",
+          "heading": "Never くれる for what I give",
+          "explanation": "くれる always comes towards me, so I can't be the giver. When I give, use あげる: 私は友だちに本をあげました.",
+          "wrong": "私は友だちに本をくれました",
+          "examples": [
+            { "id": "5djbi6", "jp": "私は友だちに本をあげました。", "en": "I gave my friend a book." }
+          ]
+        },
+        {
+          "id": "ft4k6t",
+          "heading": "With もらう, に means \"from\"",
+          "explanation": "With あげる and くれる, に marks the person who receives. With もらう it marks the person who gives, so 母にもらいました is \"I got it from my mother\", not \"to my mother\".",
+          "examples": [
+            { "id": "ritz95", "jp": "母に花をあげました。", "en": "I gave my mother flowers." },
+            { "id": "d4g3rc", "jp": "母に花をもらいました。", "en": "I got flowers from my mother." }
+          ]
+        }
+      ],
+      "related": ["te-giving-receiving", "particle-kara-made"]
+    },
+    {
+      "id": "te-giving-receiving",
+      "title": "〜てあげる・〜てくれる・〜てもらう",
+      "summary": "The て-form plus a giving verb makes the action a favour: 〜てくれる is done for me, 〜てもらう is what I have someone do, and 〜てあげる is done for someone else.",
+      "keywords": ["favour", "favor", "do for me", "do for someone", "have someone do", "get someone to", "kindness", "thank you for"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 16, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "iz9bgi",
+          "heading": "〜てくれる: someone does it for me",
+          "explanation": "The person who helps is the subject. It shows that I was glad of the help, or that my family was.",
+          "examples": [
+            { "id": "jwkf6p", "jp": "友だちが宿題を手伝ってくれました。", "en": "A friend helped me with my homework." },
+            { "id": "iimrdn", "jp": "兄が自転車を直してくれました。", "en": "My older brother fixed my bike for me." }
+          ]
+        },
+        {
+          "id": "u2nepr",
+          "heading": "〜てもらう: I have someone do it",
+          "explanation": "Now I am the subject, and the person who helps takes に. It often means that I asked for the favour.",
+          "examples": [
+            { "id": "tanyhv", "jp": "兄に自転車を直してもらいました。", "en": "I had my older brother fix my bike.", "particle_blanks": [{ "particle": "に", "at": 1 }] },
+            { "id": "6fp4jd", "jp": "友だちに写真を撮ってもらいました。", "en": "I had a friend take a photo for me.", "particle_blanks": [{ "particle": "に", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "pgk59s",
+          "heading": "〜てあげる: I do it for someone",
+          "explanation": "The other person keeps the particle the main verb gives them: 妹に読む, so 妹に読んであげる; 友だちを送る, so 友だちを送ってあげる.",
+          "examples": [
+            { "id": "kbn86f", "jp": "妹に本を読んであげました。", "en": "I read a book to my little sister.", "particle_blanks": [{ "particle": "に", "at": 1 }] },
+            { "id": "86t8xp", "jp": "友だちを駅まで送ってあげました。", "en": "I took my friend to the station.", "particle_blanks": [{ "particle": "を", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "mrcv34",
+          "heading": "Asking a favour: 〜てくれませんか, 〜てもらえませんか",
+          "explanation": "As negative questions, these ask for help. 〜てもらえませんか is a little softer than 〜てくれませんか. With friends, use 〜てくれない or 〜てもらえない with rising intonation.",
+          "examples": [
+            { "id": "5fvpkn", "jp": "ちょっと手伝ってくれませんか。", "en": "Could you help me for a moment?" },
+            { "id": "uhwa5y", "jp": "すみません、写真を撮ってもらえませんか。", "en": "Excuse me, could you take a photo for me?" }
+          ]
+        },
+        {
+          "id": "f6kvt6",
+          "heading": "Thanking: 〜てくれてありがとう",
+          "explanation": "To thank someone for doing something, put 〜てくれて before ありがとう.",
+          "examples": [
+            { "id": "dkm7h2", "jp": "手伝ってくれてありがとう。", "en": "Thank you for helping me." },
+            { "id": "hq5u7u", "jp": "来てくれてありがとう。", "en": "Thank you for coming." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "slots": ["te"],
+          "then": "あげる",
+          "pattern": "て-form + あげる",
+          "example": "読む → 読んであげる / 送る → 送ってあげる / 作る → 作ってあげる"
+        },
+        {
+          "word_class": "verb",
+          "slots": ["te"],
+          "then": "くれる",
+          "pattern": "て-form + くれる",
+          "example": "手伝う → 手伝ってくれる / 待つ → 待ってくれる / 来る → 来てくれる"
+        },
+        {
+          "word_class": "verb",
+          "slots": ["te"],
+          "then": "もらう",
+          "pattern": "て-form + もらう",
+          "example": "直す → 直してもらう / 教える → 教えてもらう / 撮る → 撮ってもらう"
+        }
+      ],
+      "conjugations": [
+        { "form": "〜てあげます / 〜てあげました", "register": "polite" },
+        { "form": "〜てくれます / 〜てくれました", "register": "polite" },
+        { "form": "〜てもらいます / 〜てもらいました", "register": "polite" },
+        { "form": "〜てくれませんか / 〜てもらえませんか", "register": "polite", "note": "Asking a favour." },
+        { "form": "〜てあげる / 〜てあげた", "register": "casual" },
+        { "form": "〜てくれる / 〜てくれた", "register": "casual" },
+        { "form": "〜てもらう / 〜てもらった", "register": "casual" }
+      ],
+      "pitfalls": [
+        {
+          "id": "yx9pk2",
+          "heading": "Don't offer 〜てあげる to someone above you",
+          "explanation": "〜てあげる points out that you are doing a favour, so it sounds condescending to a teacher or a boss, and often to anyone you say it to directly. Offer with 〜ましょうか instead: 荷物を持ちましょうか.",
+          "wrong": "先生、荷物を持ってあげましょうか",
+          "examples": [
+            { "id": "jdjd66", "jp": "先生、荷物を持ちましょうか。", "en": "Shall I carry your bags?" }
+          ]
+        },
+        {
+          "id": "gzske7",
+          "heading": "Done for me: くれる, not あげる",
+          "explanation": "As with gifts, あげる only goes away from me. When someone does something for me, use 〜てくれる: 教えてくれました.",
+          "wrong": "友だちが私に日本語を教えてあげました",
+          "examples": [
+            { "id": "yj6h2u", "jp": "友だちが私に日本語を教えてくれました。", "en": "A friend taught me Japanese." }
+          ]
+        },
+        {
+          "id": "5ikhh9",
+          "heading": "Who does it: が with くれる, に with もらう",
+          "explanation": "Both sentences below are about the same favour, but the person who helps is marked differently. 友だちが手伝ってもらいました would mean that my friend was the one who got help.",
+          "examples": [
+            { "id": "q8377k", "jp": "友だちが手伝ってくれました。", "en": "A friend helped me." },
+            { "id": "2zs6xv", "jp": "友だちに手伝ってもらいました。", "en": "I got a friend to help me." }
+          ]
+        }
+      ],
+      "contrasts": [
+        {
+          "pattern": "the plain verb (手伝いました)",
+          "explanation": "The plain verb only reports what happened. When someone did it for you, leaving out くれる can sound cold, as if you weren't grateful.",
+          "examples": [
+            { "id": "vvjju3", "jp": "友だちが手伝ってくれました。", "en": "A friend helped me. (and I'm grateful)" },
+            { "id": "xuu7kb", "jp": "友だちが手伝いました。", "en": "A friend helped. (just a fact)" }
+          ]
+        }
+      ],
+      "related": ["giving-receiving", "te-kudasai"]
+    },
+    {
       "id": "particle-wa-ga",
       "title": "は・が",
       "summary": "は (read わ) marks the topic, what the sentence is about: 私は学生です. が marks the subject, often new information: だれが来ましたか. Some words, like ある, 好き and わかる, always take が.",
@@ -3562,7 +4170,7 @@
           "explanation": "As a particle, は is pronounced わ but always written は: こんにちは, 私は. In other words it is read は: はな (flower)."
         }
       ],
-      "related": ["particle-wo", "particle-ni-de", "particle-to-mo"]
+      "related": ["particle-wo", "particle-ni-de", "particle-to-mo", "nara"]
     },
     {
       "id": "particle-wo",
@@ -3650,7 +4258,8 @@
       "topic": "particles",
       "taught_in": [
         { "book": "genki-1", "lesson": 3, "reviewed": false },
-        { "book": "genki-1", "lesson": 4, "reviewed": false }
+        { "book": "genki-1", "lesson": 4, "reviewed": false },
+        { "book": "genki-2", "lesson": 13, "reviewed": false }
       ],
       "usages": [
         {
@@ -3688,6 +4297,17 @@
             { "id": "qd53nh", "jp": "バスで学校に行きます。", "en": "I go to school by bus.", "particle_blanks": [{ "particle": "で", "at": 2 }, { "particle": "に", "at": 5 }] },
             { "id": "psvni8", "jp": "はしで食べます。", "en": "I eat with chopsticks.", "particle_blanks": [{ "particle": "で", "at": 2 }] },
             { "id": "utq6nw", "jp": "日本語で話しましょう。", "en": "Let's talk in Japanese.", "particle_blanks": [{ "particle": "で", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "kjrufq",
+          "heading": "に: how often or how much per period",
+          "explanation": "To say how often or how much something happens in a period of time, put に after the period, then the number and counter: 一週間に三回 (three times a week), 一日に二時間 (two hours a day). Ask with 何回 (how many times). Add ぐらい for \"about\", and put か between two numbers for \"or\": 二回か三回.",
+          "examples": [
+            { "id": "tgprz6", "jp": "一週間に何回スーパーに行きますか。", "en": "How many times a week do you go to the supermarket?", "particle_blanks": [{ "particle": "に", "at": 3, "accept_also": ["で"] }] },
+            { "id": "spihq8", "jp": "この薬は一日に三回飲んでください。", "en": "Please take this medicine three times a day.", "particle_blanks": [{ "particle": "に", "at": 6 }] },
+            { "id": "3e6y98", "jp": "週末は一日に二時間ぐらい日本語を勉強します。", "en": "On weekends, I study Japanese for about two hours a day.", "particle_blanks": [{ "particle": "に", "at": 5 }] },
+            { "id": "3xrzbp", "jp": "一年に二回か三回、国に帰ります。", "en": "I go back to my home country two or three times a year.", "particle_blanks": [{ "particle": "に", "at": 2, "accept_also": ["で"] }] }
           ]
         }
       ],
@@ -3946,7 +4566,7 @@
           ]
         }
       ],
-      "related": ["particle-he", "node"]
+      "related": ["particle-he", "node", "giving-receiving"]
     },
     {
       "id": "particle-no",

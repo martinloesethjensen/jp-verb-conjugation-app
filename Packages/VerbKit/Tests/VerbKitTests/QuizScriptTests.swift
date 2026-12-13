@@ -22,18 +22,18 @@ final class QuizScriptTests: XCTestCase {
     func testKanjiWithFuriganaSpellsTheStemWithItsReading() {
         XCTAssertEqual(
             QuizScript.kanjiWithFurigana.units(for: "たべました", of: taberu),
-            [TextUnit(text: "食", reading: "た"), TextUnit(text: "べました")]
+            [TextUnit(text: "食", reading: "た"), TextUnit(text: "べまし", glueToPrevious: true), TextUnit(text: "た")]
         )
     }
 
     func testKanjiOnlyHidesTheReadingUntilRevealed() {
         XCTAssertEqual(
             QuizScript.kanjiOnly.units(for: "たべました", of: taberu),
-            [TextUnit(text: "食"), TextUnit(text: "べました")]
+            [TextUnit(text: "食"), TextUnit(text: "べまし", glueToPrevious: true), TextUnit(text: "た")]
         )
         XCTAssertEqual(
             QuizScript.kanjiOnly.units(for: "たべました", of: taberu, revealed: true),
-            [TextUnit(text: "食", reading: "た"), TextUnit(text: "べました")]
+            [TextUnit(text: "食", reading: "た"), TextUnit(text: "べまし", glueToPrevious: true), TextUnit(text: "た")]
         )
         XCTAssertEqual(QuizScript.kanjiOnly.text(for: "たべました", of: taberu), "食べました")
     }

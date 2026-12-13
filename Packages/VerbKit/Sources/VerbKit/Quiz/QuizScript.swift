@@ -30,7 +30,7 @@ public enum QuizScript: String, CaseIterable, Sendable {
             return verb.units(for: kana)
         case .kanjiOnly:
             let units = verb.units(for: kana)
-            return revealed ? units : units.map { TextUnit(text: $0.text) }
+            return revealed ? units : units.map { TextUnit(text: $0.text, glueToPrevious: $0.glueToPrevious) }
         }
     }
 

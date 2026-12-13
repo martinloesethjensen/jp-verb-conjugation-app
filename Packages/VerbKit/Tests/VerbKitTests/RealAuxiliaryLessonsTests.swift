@@ -16,11 +16,11 @@ final class RealAuxiliaryLessonsTests: XCTestCase {
         return try JSONDecoder().decode(GrammarDataFile.self, from: Data(contentsOf: url)).grammar
     }
 
-    func testTheFourLessonsExistWithTheAgreedLevels() throws {
+    func testTheAuxiliaryLessonsExistWithTheAgreedLevels() throws {
         let points = try loadGrammar()
         let expected: [(String, JLPTLevel)] = [
             ("teiru", .n5), ("teshimau", .n4),
-            ("temiru", .n4), ("sugiru", .n4),
+            ("temiru", .n4), ("nagara", .n4), ("sugiru", .n4),
         ]
         for (id, level) in expected {
             let lesson = try XCTUnwrap(points.first { $0.id == id }, id)
@@ -39,13 +39,14 @@ final class RealAuxiliaryLessonsTests: XCTestCase {
         XCTAssertEqual(try classes("teiru"), [.verb])
         XCTAssertEqual(try classes("teshimau"), [.verb])
         XCTAssertEqual(try classes("temiru"), [.verb])
+        XCTAssertEqual(try classes("nagara"), [.verb])
         XCTAssertEqual(try classes("sugiru"), [.verb, .iAdjective, .naAdjective])
     }
 
     func testTheAgreedCrossLinksExistInBothDirections() throws {
         let points = try loadGrammar()
         let byID = Dictionary(uniqueKeysWithValues: points.map { ($0.id, $0) })
-        let pairs = [("teiru", "teshimau"), ("teshimau", "temiru"), ("temiru", "sugiru"), ("sugiru", "appearance")]
+        let pairs = [("teiru", "teshimau"), ("teshimau", "temiru"), ("temiru", "sugiru"), ("temiru", "nagara"), ("sugiru", "appearance")]
         for (a, b) in pairs {
             XCTAssertTrue(byID[a]?.related.contains(b) ?? false, "\(a) should link to \(b)")
             XCTAssertTrue(byID[b]?.related.contains(a) ?? false, "\(b) should link to \(a)")

@@ -17,6 +17,8 @@ struct JapaneseText: View {
     private let emphasis: Range<Int>?
     /// How `emphasis` is drawn: underlined in ink, or struck through in `mark` (a wrong part).
     private var marksWrong = false
+    /// When set, the text wraps only after this character (a lesson title's ・).
+    private var breakSeparator: Character?
     @Environment(\.furiganaEnabled) private var enabled
     @Environment(\.furiganaDictionary) private var dictionary
     @Environment(\.multilineTextAlignment) private var alignment
@@ -50,9 +52,18 @@ struct JapaneseText: View {
         self.emphasis = nil
     }
 
+    /// This text wrapping only after `separator`, so a title such as 〜でしょう・〜と思う breaks
+    /// between its patterns. A part too wide for a line still wraps inside.
+    func breaksOnlyAfter(_ separator: Character) -> JapaneseText {
+        var copy = self
+        copy.breakSeparator = separator
+        return copy
+    }
+
     var body: some View {
         let looked = enabled ? (fixedUnits ?? dictionary?.units(for: text) ?? []) : []
-        let units = emphasis.map { TextUnit.emphasizing(looked, characters: $0) } ?? looked
+        let emphasized = emphasis.map { TextUnit.emphasizing(looked, characters: $0) } ?? looked
+        let units = breakSeparator.map { TextUnit.breakingOnlyAfter(emphasized, separator: $0) } ?? emphasized
         if units.contains(where: { $0.reading != nil }) {
             let flow = RubyFlowLayout(glue: units.map(\.glueToPrevious), alignment: alignment, maxLines: lineLimit) {
                 ForEach(units.indices, id: \.self) { index in
@@ -70,6 +81,9 @@ struct JapaneseText: View {
             } else {
                 Text("\(Text(parts.before))\(Text(parts.middle).bold().underline(color: palette.ink))\(Text(parts.after))")
             }
+        } else if let breakSeparator {
+            Text(TextUnit.plainBreakingOnlyAfter(text, separator: breakSeparator))
+                .accessibilityLabel(text)
         } else {
             Text(text)
         }

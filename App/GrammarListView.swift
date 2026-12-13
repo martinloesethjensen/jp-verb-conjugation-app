@@ -7,25 +7,44 @@ struct GrammarRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                JapaneseText(point.title)
-                    .font(.headword(.title3))
-                    .foregroundStyle(palette.ink)
-                LevelBadge(range: point.levelRange)
+            // The badge follows a one-line title; under a title that wraps it gets its own line
+            // instead of landing between the title's lines.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    title.fixedSize(horizontal: true, vertical: false)
+                    LevelBadge(range: point.levelRange)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    LevelBadge(range: point.levelRange)
+                }
             }
-            JapaneseText(point.summary)
+            // One phrase, never clipped: a cut-off line with furigana has no ellipsis.
+            JapaneseText(point.shortSummary)
                 .font(.subheadline)
                 .foregroundStyle(palette.muted)
-                .lineLimit(1)
         }
         .padding(.vertical, 4)
+    }
+
+    private var title: some View {
+        JapaneseText(point.title)
+            .breaksOnlyAfter("・")
+            .font(.headword(.title3))
+            .foregroundStyle(palette.ink)
     }
 }
 
 enum GrammarListMode: String, CaseIterable, Identifiable {
-    case byLevel, byLesson
+    case byLevel, byLesson, particles
     var id: String { rawValue }
-    var title: String { self == .byLevel ? "By level" : "My course" }
+    var title: String {
+        switch self {
+        case .byLevel: "By level"
+        case .byLesson: "My course"
+        case .particles: "Particles"
+        }
+    }
 }
 
 struct GrammarListView: View {
@@ -94,15 +113,21 @@ struct GrammarListView: View {
     /// through every lesson, best match first, whichever chip is on.
     private var showsCourse: Bool { mode == .byLesson && search.isEmpty }
 
+    /// Particles lists the particle lessons in file order, also only while not searching.
+    private var showsParticles: Bool { mode == .particles && search.isEmpty }
+
     private var filtered: [GrammarPoint] {
-        showsCourse ? sections.flatMap(\.points) : matching(in: currentLevels)
+        if showsCourse { return sections.flatMap(\.points) }
+        if showsParticles { return verbStore.grammarPoints.particleLessons(in: currentLevels) }
+        return matching(in: currentLevels)
     }
 
     /// Matches hidden by the level setting, for the current search.
     private var hiddenMatchCount: Int {
-        guard scope == .mine, levelsHidden, showsCourse || !search.isEmpty else { return 0 }
-        let all = !showsCourse ? matching(in: LevelSettings()).count
-            : lessonSections(in: LevelSettings()).reduce(0) { $0 + $1.points.count }
+        guard scope == .mine, levelsHidden, showsCourse || showsParticles || !search.isEmpty else { return 0 }
+        let all = showsCourse ? lessonSections(in: LevelSettings()).reduce(0) { $0 + $1.points.count }
+            : showsParticles ? verbStore.grammarPoints.particleLessons(in: LevelSettings()).count
+            : matching(in: LevelSettings()).count
         return all - filtered.count
     }
 
@@ -146,7 +171,7 @@ struct GrammarListView: View {
             || (filtered.isEmpty && matchingMistakes.isEmpty)
     }
 
-    /// "By level" / "My course": the first row, so it scrolls with the list instead of floating over it.
+    /// "By level" / "My course" / "Particles": the first row, so it scrolls with the list instead of floating over it.
     private var modeChips: some View {
         HStack(spacing: 8) {
             ForEach(GrammarListMode.allCases) { option in
@@ -213,6 +238,9 @@ struct GrammarListView: View {
                         ForEach(group.points) { point in pointRow(point) }
                     }
                 }
+            } else if showsParticles {
+                // A section of its own, so the list keeps its rounded card under the shortcuts.
+                Section { ForEach(filtered) { point in pointRow(point) } }
             } else if !showsCourse {
                 ForEach(filtered) { point in pointRow(point) }
             } else {
@@ -297,6 +325,8 @@ struct GrammarListView: View {
             } else if filtered.isEmpty && matchingMistakes.isEmpty {
                 if hiddenMatchCount > 0 {
                     NoMatchInLevelsView(summary: summary, hiddenCount: hiddenMatchCount)
+                } else if showsParticles {
+                    PaperEmptyState("No particle lessons yet", message: "Particle lessons come with the grammar download.")
                 } else {
                     PaperEmptyState("No results for “\(search)”", message: "Check the spelling or try a new search.", glyph: "無")
                 }

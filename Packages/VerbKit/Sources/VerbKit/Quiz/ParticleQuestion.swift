@@ -82,11 +82,18 @@ public enum ParticleQuiz {
 /// - An example without a stable id makes no question (history could not name it), and neither
 ///   does a blank whose particle is not where it says (the data check prevents this).
 /// - Each question offers the right particle and three wrong ones (`ParticleQuiz.distractors`).
+/// - Its link goes to the particle lesson that teaches the blank's particle, found among
+///   `linkingTo` (default: `grammar`), or else to the lesson or verb the example comes from.
 public func buildParticleQuestions(
-    grammar: [GrammarPoint], verbs: [Verb], levels: LevelSettings = LevelSettings(), count: Int
+    grammar: [GrammarPoint], verbs: [Verb], levels: LevelSettings = LevelSettings(), count: Int,
+    linkingTo lessons: [GrammarPoint]? = nil
 ) -> [ParticleQuestion] {
     guard count > 0 else { return [] }
     var questions: [ParticleQuestion] = []
+    var teaching: [String: GrammarPoint] = [:]
+    for lesson in lessons ?? grammar {
+        for particle in lesson.particles where teaching[particle] == nil { teaching[particle] = lesson }
+    }
 
     func add(_ examples: [(id: String?, jp: String, en: String, blanks: [ParticleBlank])], source: Route, title: String) {
         for example in examples {
@@ -95,10 +102,12 @@ public func buildParticleQuestions(
                 guard let parts = blank.split(example.jp) else { continue }
                 let wrong = ParticleQuiz.distractors(for: blank)
                 guard !wrong.isEmpty else { continue }
+                let lesson = teaching[blank.particle]
                 questions.append(ParticleQuestion(
                     blankID: "\(exampleID)#\(index)", sentence: example.jp, before: parts.before, after: parts.after,
                     particle: blank.particle, acceptAlso: blank.acceptAlso, choices: ([blank.particle] + wrong).shuffled(),
-                    translation: example.en, source: source, sourceTitle: title
+                    translation: example.en, source: lesson.map { .grammar($0.id) } ?? source,
+                    sourceTitle: lesson?.title ?? title
                 ))
             }
         }

@@ -75,11 +75,18 @@ final class GrammarRedesignTests: XCTestCase {
     }
 
     func testFormulaNeverShowsPartOfALesson() {
-        // Each of these lessons' first rule covers only part of the lesson (ichidan only, one of
-        // two patterns, a fragment), so the header must not present it as the whole pattern.
-        for id in ["potential", "imperative", "teiru", "nakereba", "sugiru"] {
+        // Each of these lessons' rules cover only part of the lesson (ichidan only, a fragment),
+        // so the header must not present one as the whole pattern.
+        for id in ["potential", "imperative", "sugiru"] {
             XCTAssertNil(point(id).formula, id)
         }
+    }
+
+    func testRulesOnOneBaseTogetherCoverTheirLesson() throws {
+        // ている・てある is written as two rules on the て-form; together they are the whole lesson.
+        XCTAssertEqual(try XCTUnwrap(point("teiru").formula).endings, ["いる", "ある"])
+        XCTAssertEqual(try XCTUnwrap(point("nakereba").formula).endings,
+                       ["ければならない", "くてはいけない", "きゃ", "くちゃ", "くてもいい"])
     }
 
     func testFormulaStripsNotesFromEndings() throws {
@@ -92,6 +99,28 @@ final class GrammarRedesignTests: XCTestCase {
         let formula = try XCTUnwrap(point("hou-ga-ii").formula)
         XCTAssertEqual(Set(formula.slots), [.plainPast, .plainNeg])
         XCTAssertTrue(formula.isPlainForm)
+    }
+
+    func testFormulaGathersEveryWrittenRuleWithTheSameBase() throws {
+        let formula = try XCTUnwrap(point("particle-wa-ga").formula)
+        XCTAssertEqual(formula.base, .text("noun"))
+        XCTAssertEqual(formula.endings, ["は", "が"])
+        XCTAssertEqual(formula.examples["が"], "雨が")
+        XCTAssertEqual(try XCTUnwrap(point("particle-ni-de").formula).endings, ["に", "で"])
+    }
+
+    func testAParticleFormulaMustCoverEveryOneCharacterParticle() {
+        var lesson = point("particle-wa-ga")
+        lesson.attachment.removeLast()
+        XCTAssertNil(lesson.formula, "noun + は alone is only half of は・が")
+    }
+
+    func testAttachmentIsHiddenOnlyWhenTheFormulaSaysItAll() {
+        XCTAssertTrue(point("particle-wa-ga").formulaRepeatsAttachment)
+        XCTAssertTrue(point("particle-ka-ne-yo").formulaRepeatsAttachment)
+        XCTAssertFalse(point("certainty").formulaRepeatsAttachment, "stem and noun rules add to the formula")
+        XCTAssertFalse(point("te-mo-ii").formulaRepeatsAttachment, "slotted rules keep their live examples")
+        XCTAssertFalse(point("particle-to-mo").formulaRepeatsAttachment, "no formula")
     }
 
     // MARK: Real mistakes

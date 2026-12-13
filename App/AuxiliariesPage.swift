@@ -48,7 +48,7 @@ struct AuxiliariesPage: View {
                 Text("Others")
                     .font(.headline)
                 FormTable(columns: ["Plain", "Polite"], rows: otherRows, dict: verb.dict)
-                LessonLinks(ids: ["teiru", "teshimau", "temiru", "sugiru"])
+                LessonLinks(ids: ["teiru", "teshimau", "temiru", "nagara", "sugiru"])
             }
             .padding()
         }

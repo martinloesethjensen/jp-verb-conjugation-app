@@ -17,6 +17,17 @@ public enum GrammarHighlight {
             .sorted { $0.count > $1.count }
     }
 
+    /// What to underline in `example`: a particle the example marks (`particle_blanks`) that is one
+    /// of `particles` (a particle lesson's own), trying them in order, else the longest pattern found.
+    public static func range(of example: GrammarExample, patterns: [String], particles: [String]) -> Range<Int>? {
+        for particle in particles {
+            if let blank = example.particleBlanks.first(where: { $0.particle == particle && $0.split(example.jp) != nil }) {
+                return blank.at..<(blank.at + blank.particle.count)
+            }
+        }
+        return range(in: example.jp, patterns: patterns)
+    }
+
     /// Character offsets of the longest pattern found in `text` (its first occurrence), or nil.
     public static func range(in text: String, patterns: [String]) -> Range<Int>? {
         for pattern in patterns.sorted(by: { $0.count > $1.count }) {

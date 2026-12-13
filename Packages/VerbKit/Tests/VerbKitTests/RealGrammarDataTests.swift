@@ -240,7 +240,7 @@ final class RealGrammarDataTests: XCTestCase {
     /// words, each question with its answer among distinct choices.
     func testConnectionQuestionsBuildFromTheRealData() throws {
         let points = try loadGrammar().filter(\.hasConnections)
-        XCTAssertEqual(Set(points.map(\.id)), ["n-desu", "sugiru", "node", "hou-ga-ii", "tai", "volitional", "nai-te", "te-mo-ii", "te-kudasai", "te-kara", "ta-koto", "mae-ni", "toki", "comparison", "tsumori", "masen-ka", "ni-iku", "naru", "to-omou", "relative-clauses"])
+        XCTAssertEqual(Set(points.map(\.id)), ["n-desu", "sugiru", "sou-looks", "node", "shi", "hou-ga-ii", "tai", "volitional", "nai-te", "te-mo-ii", "te-kudasai", "te-kara", "ta-koto", "mae-ni", "toki", "comparison", "tsumori", "masen-ka", "ni-iku", "naru", "adverb-ku-ni", "to-omou", "relative-clauses", "te-giving-receiving"])
         let verbs = try loadVerbs()
         let words = try loadWords()
         for point in points {
@@ -267,14 +267,27 @@ final class RealGrammarDataTests: XCTestCase {
         let points = try loadGrammar()
         let expected = [
             "because": "node",
-            "while": "temiru",
+            "while": "nagara",
             "had better": "hou-ga-ii",
             "must": "nakereba",
             "without": "nai-te",
             "used to": "obligation",
+            "receive": "giving-receiving",
+            "do for me": "te-giving-receiving",
         ]
         for (query, id) in expected {
             XCTAssertEqual(points.searched(for: query).first?.id, id, "search for \"\(query)\"")
+        }
+    }
+}
+
+extension RealGrammarDataTests {
+    func testEveryShortSummaryIsAWholePhrase() throws {
+        for point in try loadGrammar() {
+            let short = point.shortSummary
+            XCTAssertFalse(short.isEmpty, point.id)
+            XCTAssertFalse(short.hasSuffix(":") || short.hasSuffix(",") || short.hasSuffix(" and") || short.hasSuffix(" or"), "\(point.id): \(short)")
+            XCTAssertLessThanOrEqual(short.count, 120, "\(point.id): \(short)")
         }
     }
 }

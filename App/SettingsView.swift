@@ -160,17 +160,17 @@ struct SettingsView: View {
                 Toggle("Verb of the day", isOn: reminderToggle($reminderEnabled))
                     .paperSwitch()
                 if reminderEnabled {
-                    DatePicker("Time", selection: reminderTime($reminderMinutes), displayedComponents: .hourAndMinute)
+                    DatePicker("Verb of the day time", selection: reminderTime($reminderMinutes), displayedComponents: .hourAndMinute)
                 }
                 Toggle("Review", isOn: reminderToggle($reviewReminder))
                     .paperSwitch()
                 if reviewReminder {
-                    DatePicker("Time", selection: reminderTime($reviewMinutes), displayedComponents: .hourAndMinute)
+                    DatePicker("Review time", selection: reminderTime($reviewMinutes), displayedComponents: .hourAndMinute)
                 }
                 Toggle("Streak keeper", isOn: reminderToggle($streakReminder))
                     .paperSwitch()
                 if streakReminder {
-                    DatePicker("Time", selection: reminderTime($streakMinutes), displayedComponents: .hourAndMinute)
+                    DatePicker("Streak keeper time", selection: reminderTime($streakMinutes), displayedComponents: .hourAndMinute)
                 }
             } header: {
                 Text("Reminders")

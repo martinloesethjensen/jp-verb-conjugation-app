@@ -52,6 +52,18 @@ private struct DataFileRow: View {
         return status.isBundled ? "Bundled · v\(version)" : "Version \(version)"
     }
 
+    /// Every checked file gets a second line: when it last changed, or, for the copy that came
+    /// with the app and is still current, when that was last confirmed.
+    private var whenLine: (() -> String)? {
+        if let updated = status.lastUpdated {
+            return { "Updated \(updated.formatted(.relative(presentation: .named)))" }
+        }
+        if let checked = status.lastChecked, status.problem == nil {
+            return { "Up to date, checked \(checked.formatted(.relative(presentation: .named)))" }
+        }
+        return nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
@@ -61,10 +73,10 @@ private struct DataFileRow: View {
                     .foregroundStyle(palette.muted)
                     .monospacedDigit()
             }
-            if let updated = status.lastUpdated {
+            if let when = whenLine {
                 // Redrawn every minute so "Updated 2 minutes ago" doesn't go stale while Settings is open.
                 TimelineView(.everyMinute) { _ in
-                    Text("Updated \(updated.formatted(.relative(presentation: .named)))")
+                    Text(when())
                         .font(.footnote)
                         .foregroundStyle(palette.muted)
                 }

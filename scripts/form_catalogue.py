@@ -216,7 +216,7 @@ def _build():
             grammar=grammar,
         ))
     forms.append(FormSpec(
-        id="nagara", family="auxiliary", role="derived", name="ながら", grammar="temiru",
+        id="nagara", family="auxiliary", role="derived", name="ながら", grammar="nagara",
     ))
 
     # More forms: each is identified by its name alone, so it is "derived". Some verbs have

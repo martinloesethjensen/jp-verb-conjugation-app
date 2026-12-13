@@ -25,6 +25,7 @@ struct ConnectionQuizView: View {
                 questionScreen(question)
             }
         }
+        .paperBackground()
         // The widgets read quiz history, which these answers add to.
         .onDisappear { WidgetCenter.shared.reloadAllTimelines() }
         .quizQuitDialog(isPresented: $confirmingQuit, onQuit: onDone)

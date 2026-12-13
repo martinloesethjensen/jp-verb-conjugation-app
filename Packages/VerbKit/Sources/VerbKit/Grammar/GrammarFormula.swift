@@ -56,13 +56,15 @@ public extension GrammarPoint {
         return candidate
     }
 
+    /// The first rule's written "<base> + <ending> / <ending>…", with the endings of every later
+    /// rule written on the same base (は・が's "noun + は" and "noun + が" make "noun + は / が").
     private var writtenFormula: GrammarFormula? {
-        guard let rule = attachment.first, !rule.pattern.contains(";") else { return nil }
-        let parts = rule.pattern.components(separatedBy: " + ")
-        guard parts.count == 2 else { return nil }
-        let base = parts[0].trimmingCharacters(in: .whitespaces)
-        let endings = parts[1].components(separatedBy: "/").map(Self.withoutNote).filter { !$0.isEmpty }
-        guard !base.isEmpty, !endings.isEmpty else { return nil }
+        guard let first = attachment.first, let (base, firstEndings) = Self.written(first.pattern) else { return nil }
+        var endings = firstEndings
+        for rule in attachment.dropFirst() {
+            guard let (other, more) = Self.written(rule.pattern), other == base else { continue }
+            for ending in more where !endings.contains(ending) { endings.append(ending) }
+        }
         var examples: [String: String] = [:]
         let written = attachment.flatMap { $0.example.components(separatedBy: " / ") }
             .map { $0.components(separatedBy: "→ ").last!.trimmingCharacters(in: .whitespaces) }
@@ -72,13 +74,37 @@ public extension GrammarPoint {
         return GrammarFormula(base: .text(base), endings: endings, examples: examples)
     }
 
-    /// Every part of the title (split on ・, without 〜, two characters or more) matches an ending,
+    /// A written pattern "<base> + <ending> / <ending>…" as its base and endings (notes dropped);
+    /// nil for any other shape ("stem + な + はず; …", "noun + と + noun").
+    private static func written(_ pattern: String) -> (base: String, endings: [String])? {
+        guard !pattern.contains(";") else { return nil }
+        let parts = pattern.components(separatedBy: " + ")
+        guard parts.count == 2 else { return nil }
+        let base = parts[0].trimmingCharacters(in: .whitespaces)
+        let endings = parts[1].components(separatedBy: "/").map(withoutNote).filter { !$0.isEmpty }
+        guard !base.isEmpty, !endings.isEmpty else { return nil }
+        return (base, endings)
+    }
+
+    /// True when the formula header already says everything "How it attaches" would: every rule
+    /// is written on the formula's base with one of its endings, so the section is left out. A
+    /// slotted formula never repeats (its rules build live examples).
+    var formulaRepeatsAttachment: Bool {
+        guard let formula, case let .text(base) = formula.base else { return false }
+        return attachment.allSatisfy { rule in
+            guard let (other, endings) = Self.written(rule.pattern) else { return false }
+            return other == base && endings.allSatisfy(formula.endings.contains)
+        }
+    }
+
+    /// Every part of the title (split on ・, without 〜, two characters or more; any length in a
+    /// particle lesson, where は and が are whole parts) matches an ending,
     /// one containing the other: はず・かもしれない・わけ is covered by its three endings, ている・てある
     /// is not covered by いる alone.
     private func coversTitle(_ endings: [String]) -> Bool {
         let parts = title.components(separatedBy: "・")
             .map { $0.replacingOccurrences(of: "〜", with: "").trimmingCharacters(in: .whitespaces) }
-            .filter { $0.count >= 2 }
+            .filter { $0.count >= 2 || (topic == .particles && !$0.isEmpty) }
         return parts.allSatisfy { part in endings.contains { $0.contains(part) || part.contains($0) } }
     }
 
