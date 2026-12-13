@@ -127,6 +127,7 @@ Run `make` for the full list. Common ones:
 | `ParticleBlank`, `ParticleQuiz`, `buildParticleQuestions` | Marked `particle_blanks` on examples and the particle quiz built from them; a question links to the particle lesson that teaches its particle (`linkingTo:`) (spec: `docs/superpowers/specs/2026-10-29-particle-blanks-design.md`) |
 | `GrammarTopic`, `GrammarPoint.particles` / `particles(forUsage:)`, `particleLessons(in:)`, `GrammarHighlight.range(of:patterns:particles:)` | Particle lessons (`"topic": "particles"`): the Particles chip's list, a lesson's particles from its title, and underlining a lesson's own marked particle (spec: `docs/superpowers/specs/2026-11-29-particle-lessons-design.md`) |
 | `QuizScript`, `QuizQuestion.verb(of:)` | How the verb quiz writes verb forms (kana, kanji with furigana, kanji only; `quizScript` App Group key) and which verb a choice is a form of |
+| `FeedbackReport`, `FeedbackKind`, `FeedbackEmail`, `IssueReportURL.report(_:)` | An in-app feedback report (kind raw values are a contract with the feedback endpoint), its sendability and normalising, and the prefilled GitHub fallback (never includes the email) |
 | `DataSyncStatus` | Per-file sync status shown in Settings |
 | `DataFileSync` (internal) | Shared persist → confirm → record-status flow for `WordsStore`, `FuriganaStore`, `CountersStore` and `CourseCatalogueStore` |
 | `CourseCatalogueStore`, `CatalogueCourse`, `CatalogueLesson`, `ItemRef`, `CoursesDataFile` | Courses by reviewers (`data/courses.json`): the catalogue, its lessons' typed item ids, and the picker's `availability` (spec: `docs/superpowers/specs/2026-11-17-courses-data-design.md`) |
@@ -191,6 +192,7 @@ Run `make` for the full list. Common ones:
 | `inlineSearch(...)` | Platform-correct search field placement |
 | `speakOnTap(_:)`, `SpeakButton` | Pronunciation UI |
 | `openRoute` environment action | Navigate to a `Route` from any view |
+| `reportProblem` environment action, `feedbackHost()`, `ReportProblemButton` | Open the feedback sheet from any view, menu or toolbar; put `feedbackHost()` on the content of any sheet that shows a report button |
 | `dismissOnLink(_:)` | Close a read-only sheet or popover when a `verbtable://` link opens a page (not for editors or quizzes) |
 
 ## Duplication: intentional vs. backlog

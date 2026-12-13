@@ -225,8 +225,11 @@ struct SettingsView: View {
             .paperRow()
             DataSyncSection()
             ContentReviewSection()
+            FeedbackSection()
         }
         .paperBackground()
+        // The Settings sheet (and the macOS Settings window) presents its own feedback sheet.
+        .feedbackHost()
         .navigationTitle("Settings")
         .frame(minWidth: 320, minHeight: 240)
         .sheet(isPresented: $showingBackups) {
