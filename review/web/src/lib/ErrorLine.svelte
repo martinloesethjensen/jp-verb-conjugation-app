@@ -11,6 +11,10 @@
 {/if}
 
 <style>
+	button {
+		min-height: 44px;
+	}
+
 	.error {
 		display: flex;
 		flex-wrap: wrap;

@@ -6,6 +6,7 @@ pub mod addition;
 pub mod app;
 pub mod auth;
 pub mod contribution_routes;
+pub mod course_checks;
 pub mod course_routes;
 pub mod course_store;
 pub mod data;

@@ -33,8 +33,10 @@ test('each status has its own label and pill style', () => {
 	expect(review).toContain('>In review<');
 	expect(review).toMatch(/class="tag review /);
 	const live = render(CourseCard, { props: { course: course({ status: 'approved', approved: true }) } }).body;
-	expect(live).toContain('>In the app<');
-	expect(live).toMatch(/class="tag live /);
+	// Nothing has shipped until an export carries it (7E): approved is not "In the app", and not green.
+	expect(live).toContain('>Approved<');
+	expect(live).not.toContain('In the app');
+	expect(live).not.toMatch(/class="tag live /);
 });
 
 test('the lessons bar says how many lessons have items, one segment per lesson', () => {

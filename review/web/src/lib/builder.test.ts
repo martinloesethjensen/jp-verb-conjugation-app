@@ -5,6 +5,10 @@ import {
 	afterMoveFocus,
 	afterRemoveFocus,
 	byLine,
+	canSend,
+	editApprovedConfirm,
+	reviewChecks,
+	sinceApprovalNote,
 	copyCreditLine,
 	createBuilder,
 	droppedNotice,
@@ -121,6 +125,94 @@ describe('the builder controller', () => {
 		expect(states.at(-1)?.kind).toBe('error');
 		expect(builder.unsaved()).toBe(true);
 		expect(await builder.flush()).toBe(false);
+	});
+});
+
+describe('a title blanked while a save is in flight', () => {
+	test('reports the blank-title error (not retryable), not saved, when the request returns', async () => {
+		let release!: () => void;
+		const gate = new Promise<void>((r) => (release = r));
+		const { screen, builder, states } = setup({
+			save: async () => (await gate, { lessons: [{ id: 'aaa111' }] })
+		});
+		screen.title = 'B';
+		builder.changed();
+		await vi.advanceTimersByTimeAsync(800);
+		screen.title = '  ';
+		builder.changed();
+		release();
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(states.at(-1)).toMatchObject({ kind: 'error', retryable: false });
+		expect(states.at(-1)?.kind).not.toBe('saved');
+		expect(builder.unsaved()).toBe(true);
+	});
+});
+
+describe('cancel and the blank banner', () => {
+	test('an edit queued just before cancel() never sends', async () => {
+		const { screen, save, builder } = setup();
+		screen.title = 'B';
+		builder.changed();
+		builder.cancel();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(save).not.toHaveBeenCalled();
+	});
+
+	test('cancel() also drops an edit made while a save is in flight', async () => {
+		let release!: () => void;
+		const gate = new Promise<void>((r) => (release = r));
+		const { screen, save, builder } = setup({ save: async () => (await gate, { lessons: [{ id: 'aaa111' }] }) });
+		screen.title = 'B';
+		builder.changed();
+		await vi.advanceTimersByTimeAsync(800);
+		screen.title = 'C';
+		builder.changed();
+		builder.cancel();
+		release();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(save).toHaveBeenCalledTimes(1);
+	});
+
+	test('restoring a blanked title to the saved value clears the blank banner', async () => {
+		const { screen, builder, states } = setup();
+		screen.title = ' ';
+		builder.changed();
+		expect(states.at(-1)?.kind).toBe('error');
+		screen.title = 'Course';
+		builder.changed();
+		expect(states.at(-1)?.kind).not.toBe('error');
+	});
+});
+
+describe('sending for review', () => {
+	const checks = (over: Record<string, boolean> = {}) => ({
+		ok: false,
+		checks: [
+			{ id: 'has_lessons', ok: over.has_lessons ?? true, text: 'a', lessons: [] },
+			{ id: 'own_words', ok: false, text: 'b', lessons: [] }
+		],
+		info: []
+	});
+	test('the own-words check is the checkbox, so it is not listed and does not block', () => {
+		expect(reviewChecks(checks()).checks.map((c) => c.id)).toEqual(['has_lessons']);
+		expect(canSend(checks(), true)).toBe(true);
+	});
+	test('a failing check blocks, and so does an unticked box', () => {
+		expect(canSend(checks({ has_lessons: false }), true)).toBe(false);
+		expect(canSend(checks(), false)).toBe(false);
+	});
+	test('the approved-edit confirm says the app keeps the approved version', () => {
+		const exported = '2026-12-01T00:00:00.000Z';
+		expect(editApprovedConfirm(exported)).toContain('a teacher or Martin approves them again');
+		expect(editApprovedConfirm(exported)).toContain('stays in the app meanwhile');
+		expect(sinceApprovalNote(exported)).toBe("Changes since approval aren't in the app yet.");
+	});
+	test('a course that never went out says its approved version still goes with the next release', () => {
+		expect(editApprovedConfirm(null)).toContain('a teacher or Martin approves them again');
+		for (const line of [editApprovedConfirm(null), sinceApprovalNote(null)]) {
+			expect(line).toContain('The approved version still goes out with the next data release.');
+			expect(line).not.toContain('in the app');
+		}
 	});
 });
 

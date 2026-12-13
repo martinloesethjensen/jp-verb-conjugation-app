@@ -28,7 +28,9 @@ import {
 	saveCourse,
 	deleteCourse,
 	searchCourseItems,
-	getBooks
+	getBooks,
+	approveCourse,
+	askForChanges
 } from './api.ts';
 
 function respond(status: number, body?: unknown) {
@@ -300,4 +302,15 @@ describe('courses', () => {
 		respond(409, { error: "grammar isn't loaded" });
 		await expect(getBooks()).rejects.toMatchObject({ status: 409, message: "grammar isn't loaded" });
 	});
+});
+
+test('a course decision names the version that was on screen', async () => {
+	const fetch = respond(200, {});
+	await approveCourse('abc123', '2026-12-01T09:00:00.000Z');
+	await askForChanges('abc123', '2026-12-01T09:00:00.000Z', 'Add a goal');
+	const sent = (fetch.mock.calls as unknown as [string, RequestInit][]).map(([path, init]) => [path, JSON.parse(String(init.body))]);
+	expect(sent).toEqual([
+		['/api/course/approve', { id: 'abc123', version: '2026-12-01T09:00:00.000Z' }],
+		['/api/course/changes', { id: 'abc123', version: '2026-12-01T09:00:00.000Z', comment: 'Add a goal' }]
+	]);
 });

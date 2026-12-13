@@ -35,17 +35,27 @@ function mock(loaded = true) {
 }
 const AIKO = 'aiko@example.com';
 const KEIKO = 'keiko@example.com';
+type Mock = ReturnType<typeof mock>;
+/** The version a page would have on screen now, which a decision names. */
+const version = (m: Mock, id: string): string => m.as('owner@example.com', '/course', 'GET', {}, `id=${id}`)[1].updated_at;
+/** A complete draft of `who`'s: every check but the own-words tick passes. */
+function ready(m: Mock, who: string): string {
+	const id = m.as(who, '/course/create', 'POST', { start: 'scratch', title: 'T' })[1].id;
+	const item = { dataset: 'verbs', kind: 'entry', item_id: 'たべる' };
+	m.as(who, '/course/save', 'POST', { id, title: 'T', summary: '', lessons: [{ title: 'L', goal: 'Eat', note: '', items: [item] }] });
+	return id;
+}
 
 test('the list seeds a draft of mine and others in other states, never an email', () => {
 	const m = mock();
 	const [, body] = m.as(AIKO, '/courses');
 	const states = body.courses.map((c: any) => c.status).sort();
-	expect(states).toEqual(['approved', 'draft', 'in_review']);
+	expect(states).toEqual(['approved', 'approved', 'draft', 'in_review']);
 	expect(body.courses.find((c: any) => c.status === 'draft').mine).toBe(true);
 	expect(JSON.stringify(body)).not.toContain('@');
 	// Another reviewer doesn't see Aiko's draft; the owner does.
-	expect(m.as(KEIKO, '/courses')[1].courses).toHaveLength(2);
-	expect(m.as('owner@example.com', '/courses')[1].courses).toHaveLength(3);
+	expect(m.as(KEIKO, '/courses')[1].courses).toHaveLength(3);
+	expect(m.as('owner@example.com', '/courses')[1].courses).toHaveLength(4);
 });
 
 test('create, save and read back a course; others cannot save it', () => {
@@ -106,4 +116,74 @@ test('delete: author or owner, drafts only', () => {
 	expect(m.as(KEIKO, '/course/delete', 'POST', { id: 'mine01' })[0]).toBe(404);
 	expect(m.as(KEIKO, '/course/delete', 'POST', { id: 'appr01' })[0]).toBe(409);
 	expect(m.as(AIKO, '/course/delete', 'POST', { id: 'mine01' })).toEqual([200, { deleted: 'mine01' }]);
+});
+
+test('review: submit, comment, and only a non-author decider approves into the real snapshot shape', () => {
+	const m = mock();
+	const id = ready(m, AIKO);
+	const [refused, why] = m.as(AIKO, '/course/submit', 'POST', { id });
+	expect(refused).toBe(409);
+	expect(why.checks.filter((c: any) => !c.ok).map((c: any) => c.id)).toEqual(['own_words']);
+	expect(m.as(AIKO, '/course/submit', 'POST', { id, own_words: true })[1].status).toBe('in_review');
+	expect(m.as(KEIKO, '/course/checks', 'GET', {}, `id=${id}`)[1]).toMatchObject({ ok: true, info: [] });
+	expect(m.as(KEIKO, '/course/comment', 'POST', { id, body: 'Nice' })[0]).toBe(201);
+	expect(m.as(AIKO, '/course/approve', 'POST', { id, version: version(m, id) })[0]).toBe(403);
+	expect(m.as(KEIKO, '/course/approve', 'POST', { id, version: version(m, id) })[0]).toBe(200);
+	const approved = m.as(KEIKO, '/course', 'GET', {}, `id=${id}`)[1];
+	expect(approved.approved.lessons[0].items).toEqual([{ kind: 'verb', id: 'たべる' }]);
+	expect(approved.approved.levels).toEqual(['N5']);
+	// The guard: a second decision on a course no longer in review is a 409.
+	expect(m.as(KEIKO, '/course/approve', 'POST', { id, version: version(m, id) })[0]).toBe(409);
+	expect(m.as(KEIKO, '/course/changes', 'POST', { id, version: version(m, id), comment: 'x' })[0]).toBe(409);
+});
+
+test('review: changes need a comment and return the draft; a failing check blocks sending', () => {
+	const m = mock();
+	const changes = (id: string, comment: string) => m.as(KEIKO, '/course/changes', 'POST', { id, version: version(m, id), comment });
+	expect(changes('revw01', ' ')[0]).toBe(400);
+	expect(m.as(KEIKO, '/course/approve', 'POST', { id: 'revw01', version: version(m, 'revw01') })[0]).toBe(200);
+	const [, empty] = m.as('owner@example.com', '/course/create', 'POST', { start: 'scratch', title: 'Empty' });
+	const [status, refused] = m.as('owner@example.com', '/course/submit', 'POST', { id: empty.id, own_words: true });
+	expect(status).toBe(409);
+	expect(refused.checks[0]).toMatchObject({ id: 'has_lessons', ok: false });
+	const id = ready(m, 'owner@example.com');
+	m.as('owner@example.com', '/course/submit', 'POST', { id, own_words: true });
+	expect(changes(id, 'Add a lesson')[1]).toEqual({ id, status: 'draft' });
+	const back = m.as('owner@example.com', '/course', 'GET', {}, `id=${id}`)[1];
+	expect(back.comments[0]).toMatchObject({ kind: 'changes', body: 'Add a lesson', author_name: 'Keiko' });
+});
+
+test('review: a decision on another version than the one there is refused', () => {
+	const m = mock();
+	for (const path of ['/course/approve', '/course/changes']) {
+		expect(m.as(KEIKO, path, 'POST', { id: 'revw01', comment: 'x' })[0]).toBe(400);
+		expect(m.as(KEIKO, path, 'POST', { id: 'revw01', version: '2020-01-01T00:00:00.000Z', comment: 'x' })[0]).toBe(409);
+	}
+	expect(m.as(KEIKO, '/course', 'GET', {}, 'id=revw01')[1]).toMatchObject({ status: 'in_review' });
+});
+
+test('the viewer has an approved course to edit and a draft someone asked to change', () => {
+	const m = mock();
+	const mine = m.as(AIKO, '/course', 'GET', {}, 'id=mine02')[1];
+	expect(mine).toMatchObject({ mine: true, status: 'approved', exported_at: null, approved_by_name: 'Keiko' });
+	expect(mine.approved.lessons).toHaveLength(1);
+	expect(m.as(AIKO, '/course/edit', 'POST', { id: 'mine02' })[1].status).toBe('draft');
+	const draft = m.as(AIKO, '/course', 'GET', {}, 'id=mine01')[1];
+	expect(draft.comments.map((c: any) => c.kind).sort()).toEqual(['changes', 'comment']);
+});
+
+test('review: take back and edit an approved course keep the approved snapshot', () => {
+	const m = mock();
+	expect(m.as(AIKO, '/course/unsubmit', 'POST', { id: 'revw01' })[0]).toBe(403);
+	expect(m.as('keiko@example.com', '/course/edit', 'POST', { id: 'appr01' })[1].status).toBe('draft');
+	expect(m.as('keiko@example.com', '/course', 'GET', {}, 'id=appr01')[1].approved).not.toBeNull();
+});
+
+test('review: the author takes an in-review course back and it is an editable draft again', () => {
+	const m = mock();
+	const id = ready(m, AIKO);
+	m.as(AIKO, '/course/submit', 'POST', { id, own_words: true });
+	expect(m.as(AIKO, '/course/save', 'POST', { id, title: 'U', summary: '', lessons: [] })[0]).not.toBe(200);
+	expect(m.as(AIKO, '/course/unsubmit', 'POST', { id })[1].status).toBe('draft');
+	expect(m.as(AIKO, '/course/save', 'POST', { id, title: 'U', summary: '', lessons: [] })[0]).toBe(200);
 });

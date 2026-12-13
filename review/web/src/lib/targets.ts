@@ -204,3 +204,11 @@ export function suggestionHref(s: {
 	const anchor = s.action === 'add' ? (s.parent_kind === 'entry' ? null : s.parent_id) : s.kind === 'entry' ? null : s.item_id;
 	return `/item?${new URLSearchParams({ dataset: s.dataset, id: s.entry_id })}${anchor ? `#${anchor}` : ''}`;
 }
+
+/** Where a reply leads: a course event to its course (asked-for changes to the builder, where the author fixes
+ * them; the rest to the review page, which also shows an approved course), anything else to its suggestion. */
+export function replyHref(r: Parameters<typeof suggestionHref>[0] & { what: string; course_id: string | null }): string {
+	if (!r.course_id) return suggestionHref(r);
+	const id = new URLSearchParams({ id: r.course_id });
+	return r.what === 'course_changes' ? `/courses/edit?${id}` : `/courses/review?${id}`;
+}

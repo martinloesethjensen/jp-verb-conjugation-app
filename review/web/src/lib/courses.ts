@@ -1,5 +1,5 @@
 // Pure helpers for the course builder: no Svelte, no fetch, so they are unit-tested on their own.
-import type { Course, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
+import type { CourseChecks as CourseChecksResult, Course, CourseCheck, CourseComment, CourseItem, CourseItemRef, CourseKind, CourseLesson, CourseSave, CourseStatus } from './api.ts';
 
 /** The same item: dataset, kind and id. */
 export const sameItem = (a: CourseItemRef, b: CourseItemRef) =>
@@ -206,9 +206,9 @@ export function autosave<V, R = unknown>(options: {
 			if (latest) await run();
 		},
 		/** Drops a change that has not been sent. */
-		cancel() {
+		cancel(force = false) {
 			stop();
-			if (!flight) latest = undefined;
+			if (force || !flight) latest = undefined;
 		}
 	};
 }
@@ -254,6 +254,32 @@ export const toSave = (id: string, title: string, summary: string, lessons: Edit
 		items: l.items.map(({ dataset, kind, item_id }) => ({ dataset, kind, item_id }))
 	}))
 });
+
+/** The own-words check is the panel's checkbox, so the list leaves it out. */
+export const reviewChecks = (result: CourseChecksResult): CourseChecksResult => ({
+	...result,
+	checks: result.checks.filter((c) => c.id !== 'own_words')
+});
+
+/** Send for review is allowed when every other check passes and the own-words box is ticked. */
+export const canSend = (result: CourseChecksResult, ownWords: boolean): boolean =>
+	ownWords && reviewChecks(result).checks.every((c) => c.ok);
+
+export const OWN_WORDS_LABEL =
+	'Nothing here is copied from a textbook: titles, goals and notes are my own words.';
+
+const STILL_GOES_OUT = 'The approved version still goes out with the next data release.';
+
+/** What editing an approved course means. Until it was exported (`exportedAt`) the approved version isn't in the
+ * app yet, so nothing says it is. */
+export const editApprovedConfirm = (exportedAt: string | null) =>
+	exportedAt
+		? "Your changes won't reach the app until a teacher or Martin approves them again. The approved version stays in the app meanwhile."
+		: `Your changes won't go out until a teacher or Martin approves them again. ${STILL_GOES_OUT}`;
+
+/** The line on a draft that has an approved version. */
+export const sinceApprovalNote = (exportedAt: string | null) =>
+	exportedAt ? "Changes since approval aren't in the app yet." : `Changes since approval aren't approved yet. ${STILL_GOES_OUT}`;
 
 /** The outline row's second line. */
 export const itemCountLabel = (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`);
@@ -302,6 +328,7 @@ export function createBuilder(options: {
 		const { title, lessons } = options.read();
 		return title.trim() !== '' && lessons.every((l) => l.title.trim() !== '');
 	};
+	let blank = false;
 	const BLANK = 'Give the course and every lesson a title and it will save.';
 
 	// The body is built here, when it is sent, from what is on screen then: a new lesson's id adopted by an earlier
@@ -315,11 +342,22 @@ export function createBuilder(options: {
 			confirmed = sent;
 			options.apply(adoptIds(options.read().lessons, lessons.map((l) => l.key), answer.lessons));
 		},
-		onState: (state) =>
-			options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state)
+		onState: (state) => {
+			// A request that was in flight when a title was blanked must not report "Saved" over the blank-title error.
+			if (state.kind === 'saved' && !sendable()) {
+				blank = true;
+				options.onState({ kind: 'error', message: BLANK, retryable: false });
+			} else options.onState(state.kind === 'error' ? { ...state, retryable: state.message !== BLANK } : state);
+		}
 	});
 
 	return {
+		/** Drops everything waiting or queued (the page is going read-only or being replaced from the server). */
+		cancel() {
+			saver.cancel(true);
+			queued = confirmed;
+			blank = false;
+		},
 		/** The screen now matches the server (call after loading). */
 		reset() {
 			confirmed = queued = signature();
@@ -327,11 +365,16 @@ export function createBuilder(options: {
 		/** Called after every edit. */
 		changed() {
 			const now = signature();
-			if (now === queued && now === confirmed) return;
 			if (!sendable()) {
+				blank = true;
 				options.onState({ kind: 'error', message: BLANK, retryable: false });
 				return;
 			}
+			if (blank) {
+				blank = false;
+				options.onState({ kind: now === confirmed ? 'saved' : 'idle' });
+			}
+			if (now === queued && now === confirmed) return;
 			queued = now;
 			saver.change(undefined);
 		},
@@ -429,4 +472,97 @@ export function createSearch(options: {
 			}, options.delay ?? 250);
 		}
 	};
+}
+
+// --- Review -----------------------------------------------------------------------------------
+
+/** Where a course card leads: your own to the builder, others' in review or approved to the review page. */
+export const courseHref = (c: { id: string; mine: boolean; status: CourseStatus }) =>
+	!c.mine && (c.status === 'in_review' || c.status === 'approved')
+		? `/courses/review?id=${c.id}`
+		: `/courses/edit?id=${c.id}`;
+
+/** Whether the viewer may approve this course: a teacher or the owner, never its author, and only while it is
+ * in review. The Worker checks all of it again. */
+export const mayApprove = (decides: boolean, c: { mine: boolean; status: CourseStatus }) =>
+	decides && !c.mine && c.status === 'in_review';
+
+export type StepState = 'done' | 'current' | 'todo';
+
+/** The four steps a course goes through, and where this one is. A draft is still being written; an approved
+ * course waits for the next data release, so "In the app" is current until an export has carried it. */
+export function reviewSteps(c: { status: CourseStatus; exported_at: string | null }): { label: string; state: StepState }[] {
+	const labels = ['Written', 'In review', 'A teacher approves', 'In the app'];
+	const at = c.status === 'draft' ? 0 : c.status === 'in_review' ? 1 : c.exported_at ? 4 : 3;
+	return labels.map((label, i) => ({ label, state: i < at ? 'done' : i === at ? 'current' : 'todo' }));
+}
+
+/** What the steps strip says under "A teacher approves" and "In the app". */
+export const STEP_NOTES: Record<string, string> = {
+	'A teacher approves': 'Not the author',
+	'In the app': 'With the next data release'
+};
+
+/** The lessons a failing check names, by title ("Lesson 2" for one without a title). */
+export function failingLessons(check: CourseCheck, lessons: { id: string; title: string }[]): string[] {
+	return check.lessons.map((id, i) => {
+		const lesson = lessons.find((l) => l.id === id);
+		return lesson?.title.trim() || `Lesson ${lesson ? lessons.indexOf(lesson) + 1 : i + 1}`;
+	});
+}
+
+/** The comments on one lesson (`lessonId`), or on the course itself (null): those also take in the comments on
+ * lessons the course no longer has (`lessonIds` are the ones it has), so nothing said is lost. */
+export const commentsFor = (comments: CourseComment[], lessonId: string | null, lessonIds: string[]) =>
+	lessonId === null
+		? comments.filter((c) => !c.lesson_id || !lessonIds.includes(c.lesson_id))
+		: comments.filter((c) => c.lesson_id === lessonId);
+
+/** The request for changes a draft's author still has to answer: the latest one, unless the course was sent
+ * again after it. */
+export function changesToAnswer(course: Pick<Course, 'status' | 'submitted_at' | 'comments'>): CourseComment | null {
+	if (course.status !== 'draft') return null;
+	const latest = course.comments.filter((c) => c.kind === 'changes').at(-1);
+	return latest && latest.created_at >= (course.submitted_at ?? '') ? latest : null;
+}
+
+/** The line the review page shows for the author's confirmation, or null if there isn't one. */
+export const ownWordsLine = (authorName: string, at: string | null) =>
+	at ? `${authorName} confirmed nothing is copied from a textbook.` : null;
+
+export const STALE_COURSE = 'This course changed while you were looking. Reload to see the latest.';
+
+/** "By Hana, Teacher · N5, N4 · 3 lessons · sent 1 Dec": the review page's line under the title. */
+export function reviewMetaLine(
+	c: { author_name: string; author_role: string; lessons: unknown[]; approved: { levels?: unknown } | null; submitted_at: string | null },
+	format: (date: Date) => string
+): string {
+	const levels = Array.isArray(c.approved?.levels) ? (c.approved.levels as string[]) : [];
+	const role = ROLE_NAMES[c.author_role] ?? c.author_role;
+	return [
+		c.author_name ? `By ${c.author_name}, ${role}` : `By ${role}`,
+		levels.length ? levels.join(', ') : null,
+		`${c.lessons.length} ${c.lessons.length === 1 ? 'lesson' : 'lessons'}`,
+		c.submitted_at ? `sent ${format(new Date(c.submitted_at))}` : null
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
+
+export const CHECKS_FAIL = "This course doesn't pass its checks yet.";
+export const NOT_IN_REVIEW = "This course isn't in review any more. The author may be editing it.";
+
+/** What a failed Approve or Ask for changes means: the checks failed (the answer carries them), the course
+ * changed since it was read (any other 409), its author has it back as a draft only they can see (404), or
+ * something else (its message). */
+export function decisionProblem(error: { status?: number; message: string; body?: Record<string, unknown> }): {
+	stale: boolean;
+	failure: string | null;
+	checks: CourseChecksResult | null;
+} {
+	const checks = error.body && Array.isArray(error.body.checks) ? (error.body as unknown as CourseChecksResult) : null;
+	if (error.status === 409 && checks) return { stale: false, failure: CHECKS_FAIL, checks };
+	if (error.status === 409) return { stale: true, failure: null, checks: null };
+	if (error.status === 404) return { stale: false, failure: NOT_IN_REVIEW, checks: null };
+	return { stale: false, failure: error.message, checks: null };
 }

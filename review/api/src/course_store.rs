@@ -105,6 +105,19 @@ pub struct Lesson {
     pub items: Vec<CourseItem>,
 }
 
+/// A comment on a course or one of its lessons. The author is a display name, never an email.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CourseComment {
+    pub id: i64,
+    pub lesson_id: Option<String>,
+    pub author_name: String,
+    pub mine: bool,
+    pub body: String,
+    pub created_at: String,
+    /// `comment`, or `changes` for the message that sent the course back to its author.
+    pub kind: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Course {
     pub id: String,
@@ -134,6 +147,8 @@ pub struct Course {
     pub created_at: String,
     pub updated_at: String,
     pub lessons: Vec<Lesson>,
+    /// Oldest first. Filled by the stores' `course`; `assemble_course` leaves it empty.
+    pub comments: Vec<CourseComment>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -327,6 +342,31 @@ impl From<SearchRow> for CourseItem {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct CourseCommentRow {
+    pub id: i64,
+    pub lesson_id: Option<String>,
+    pub author_name: String,
+    pub mine: i64,
+    pub body: String,
+    pub created_at: String,
+    pub kind: String,
+}
+
+impl From<CourseCommentRow> for CourseComment {
+    fn from(r: CourseCommentRow) -> Self {
+        CourseComment {
+            id: r.id,
+            lesson_id: r.lesson_id,
+            author_name: r.author_name,
+            mine: r.mine != 0,
+            body: r.body,
+            created_at: r.created_at,
+            kind: r.kind,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
 pub struct KeyRow {
     pub key: String,
 }
@@ -380,6 +420,7 @@ pub fn assemble_course(
         withdrawn_at: row.withdrawn_at,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        comments: Vec::new(),
     }
 }
 
@@ -639,6 +680,11 @@ pub const SELECT_COURSE_ITEMS: &str = "SELECT ci.lesson_id, ci.dataset, ci.kind,
      LEFT JOIN suggestions s ON s.id = ci.proposal_id \
      WHERE ci.course_id = ?1 ORDER BY l.position, ci.position";
 
+/// ?1 viewer, ?2 course id: the course's comments, oldest first.
+pub const SELECT_COURSE_COMMENTS: &str = "SELECT c.id, c.lesson_id, IFNULL(u.display_name, '') AS author_name, \
+     (c.author = ?1) AS mine, c.body, c.created_at, c.kind \
+     FROM course_comments c LEFT JOIN users u ON u.email = c.author WHERE c.course_id = ?2 ORDER BY c.id";
+
 /// ?1 viewer: every course, newest change first.
 pub const SELECT_COURSES: &str =
     "SELECT c.id, c.title, c.summary, c.author, IFNULL(u.display_name, '') AS author_name, \
@@ -725,6 +771,42 @@ pub const UPDATE_COURSE_STATUS: &str = "UPDATE courses SET status = ?3, updated_
      withdrawn_at = CASE WHEN ?3 = 'withdrawn' THEN ?4 ELSE withdrawn_at END \
      WHERE id = ?1 AND status = ?2";
 
+// The review writes below are batches whose statements follow one another: each after the first runs only
+// `WHERE changes() > 0`, that is, only if the statement before it wrote a row (SQLite's `changes()` is the
+// last write's count, and an upsert that writes counts 1). So a guarded write that lost a race leaves no
+// comment, read mark or audit row behind. The caller checks the first statement's change count.
+
+/// ?1 id, ?2 snapshot JSON, ?3 approver, ?4 now, ?5 the `updated_at` the approver read: in review,
+/// still that version, and not the approver's own course.
+pub const APPROVE_COURSE: &str =
+    "UPDATE courses SET status = 'approved', approved_json = ?2, approved_by = ?3, \
+     approved_at = ?4, updated_at = ?4 WHERE id = ?1 AND status = 'in_review' AND author <> ?3 \
+     AND updated_at = ?5";
+
+/// ?1 id, ?2 now, ?3 the one asking, ?4 the `updated_at` the reviewer read: back to a draft; the approved
+/// snapshot, if any, is kept.
+pub const ASK_CHANGES: &str = "UPDATE courses SET status = 'draft', updated_at = ?2 \
+     WHERE id = ?1 AND status = 'in_review' AND author <> ?3 AND updated_at = ?4";
+
+/// ?1 course, ?2 author, ?3 body, ?4 now: the "changes asked" message, after the write that returned the course.
+pub const INSERT_COMMENT_AFTER_WRITE: &str =
+    "INSERT INTO course_comments (course_id, lesson_id, author, body, created_at, kind) \
+     SELECT ?1, NULL, ?2, ?3, ?4, 'changes' WHERE changes() > 0";
+
+/// The same for a comment on its own: only on a course in review or approved, and on a lesson it has.
+pub const INSERT_COURSE_COMMENT: &str = "INSERT INTO course_comments (course_id, lesson_id, author, body, created_at) \
+     SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT status FROM courses WHERE id = ?1) IN ('in_review', 'approved') \
+     AND (?2 IS NULL OR EXISTS (SELECT 1 FROM course_lessons WHERE course_id = ?1 AND id = ?2))";
+
+/// ?1 user, ?2 course, ?3 now: the writer has read the course (their own action is never news to them).
+pub const READ_COURSE_AFTER_WRITE: &str = "INSERT INTO course_reads (user, course_id, read_at) \
+     SELECT ?1, ?2, ?3 WHERE changes() > 0 \
+     ON CONFLICT (user, course_id) DO UPDATE SET read_at = MAX(read_at, excluded.read_at)";
+
+/// ?1 now, ?2 actor, ?3 action, ?4 target, ?5 detail.
+pub const AUDIT_AFTER_WRITE: &str = "INSERT INTO audit_log (at, actor, action, target, detail) \
+     SELECT ?1, ?2, ?3, ?4, ?5 WHERE changes() > 0";
+
 /// A never-exported draft goes with its lessons, items and comments. Children first; each is guarded by
 /// the course still being a never-exported draft, and the course row goes last.
 pub const DELETE_DRAFT_ITEMS: &str = "DELETE FROM course_items WHERE course_id = ?1 AND \
@@ -732,6 +814,8 @@ pub const DELETE_DRAFT_ITEMS: &str = "DELETE FROM course_items WHERE course_id =
 pub const DELETE_DRAFT_LESSONS: &str = "DELETE FROM course_lessons WHERE course_id = ?1 AND \
      EXISTS (SELECT 1 FROM courses WHERE id = ?1 AND status = 'draft' AND exported_at IS NULL)";
 pub const DELETE_DRAFT_COMMENTS: &str = "DELETE FROM course_comments WHERE course_id = ?1 AND \
+     EXISTS (SELECT 1 FROM courses WHERE id = ?1 AND status = 'draft' AND exported_at IS NULL)";
+pub const DELETE_DRAFT_READS: &str = "DELETE FROM course_reads WHERE course_id = ?1 AND \
      EXISTS (SELECT 1 FROM courses WHERE id = ?1 AND status = 'draft' AND exported_at IS NULL)";
 pub const DELETE_DRAFT: &str =
     "DELETE FROM courses WHERE id = ?1 AND status = 'draft' AND exported_at IS NULL";
@@ -812,6 +896,42 @@ pub trait CourseStore {
         from: &str,
         to: &str,
         own_words: bool,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError>;
+
+    /// In review to approved, storing `snapshot` as the version that ships; `Conflict` unless it is in review,
+    /// still at `version`, and `by` isn't its author. `version` is the `updated_at` of the course `by` had on
+    /// screen, sent with the decision: the route must build `snapshot` from that same version, and must not
+    /// pass the `updated_at` it just read instead. Audit `course.approve`; `by` has read the course.
+    async fn approve_course(
+        &self,
+        id: &str,
+        snapshot: &Value,
+        version: &str,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError>;
+
+    /// In review back to a draft with the reviewer's `comment` (`Conflict` unless it is in review, still at
+    /// `version` (the `updated_at` of the course `by` had on screen, as for `approve_course`), and `by` isn't
+    /// its author). Audit `course.changes`; `by` has read the course.
+    async fn ask_changes(
+        &self,
+        id: &str,
+        comment: &str,
+        version: &str,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError>;
+
+    /// A comment on the course or one of its lessons; `Conflict` unless the course is in review or approved
+    /// (and has that lesson). Audit `course.comment`; `by` has read the course.
+    async fn add_course_comment(
+        &self,
+        id: &str,
+        lesson_id: Option<&str>,
+        body: &str,
         by: &str,
         now: &str,
     ) -> Result<(), CourseError>;

@@ -164,3 +164,49 @@ pub fn q(pairs: &[(&str, &str)]) -> String {
         .finish()
 }
 pub type Response = review_api::app::ApiResponse;
+
+/// A course "Food" by `who` sent for review, holding the first two verbs of the data.
+pub async fn course_in_review(s: &SqliteStore, who: &str) -> String {
+    let items: Vec<Value> = {
+        let conn = s.conn.borrow();
+        let mut st = conn
+            .prepare("SELECT item_id FROM items WHERE dataset = 'verbs' AND kind = 'entry' ORDER BY item_id LIMIT 2")
+            .unwrap();
+        st.query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .map(|id| serde_json::json!({"dataset": "verbs", "kind": "entry", "item_id": id.unwrap()}))
+            .collect()
+    };
+    let r = post(
+        s,
+        "/api/course/create",
+        serde_json::json!({"start": "scratch", "title": "Food"}),
+        who,
+    )
+    .await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let save = serde_json::json!({"id": id, "title": "Food", "summary": "Eating", "lessons": [
+        {"title": "Eat", "goal": "Order a meal", "note": "", "items": items}]});
+    let r = post(s, "/api/course/save", save, who).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let r = post(
+        s,
+        "/api/course/submit",
+        serde_json::json!({"id": id, "own_words": true}),
+        who,
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    id
+}
+
+/// The version of a course as loaded now (its `updated_at`), which a decision has to name.
+pub fn course_version(s: &SqliteStore, id: &str) -> String {
+    s.conn
+        .borrow()
+        .query_row("SELECT updated_at FROM courses WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
+        .unwrap()
+}

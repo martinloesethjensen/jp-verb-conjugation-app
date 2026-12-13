@@ -262,7 +262,7 @@ impl Default for UserSettings {
 }
 
 /// The one-time tips the site knows; `dismiss_tip` takes only these.
-pub const TIPS: &[&str] = &["inbox", "thread"];
+pub const TIPS: &[&str] = &["inbox", "thread", "courses"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]

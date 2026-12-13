@@ -879,6 +879,26 @@ impl ReviewStore for SqliteStore {
         Ok(())
     }
 
+    async fn mark_courses_read(
+        &self,
+        user: &str,
+        ids: &[String],
+        now: &str,
+    ) -> Result<(), StoreError> {
+        let ids = serde_json::to_string(ids).map_err(|e| StoreError::Backend(e.to_string()))?;
+        self.conn
+            .borrow()
+            .execute(UPSERT_COURSE_READS, params![user, ids, now])
+            .map_err(backend)?;
+        Ok(())
+    }
+
+    async fn unread_courses(&self, viewer: &str) -> Result<Vec<String>, StoreError> {
+        let conn = self.conn.borrow();
+        let rows: Vec<TextIdRow> = query(&conn, SELECT_UNREAD_COURSES, params![viewer])?;
+        Ok(rows.into_iter().map(|r| r.id).collect())
+    }
+
     async fn replies(&self, viewer: &str, limit: u32) -> Result<(Vec<Reply>, u32), StoreError> {
         let conn = self.conn.borrow();
         let rows: Vec<ReplyRow> = query(&conn, SELECT_REPLIES, params![viewer, limit])?;
@@ -1393,6 +1413,7 @@ impl ReviewStore for SqliteStore {
 // --- CourseStore ----------------------------------------------------------------------------------
 
 use review_api::course_store::*;
+use serde_json::Value;
 use std::collections::BTreeSet;
 
 fn course_err(e: StoreError) -> CourseError {
@@ -1550,7 +1571,11 @@ impl CourseStore for SqliteStore {
         };
         let lessons = query(&conn, SELECT_LESSONS, params![id])?;
         let items = query(&conn, SELECT_COURSE_ITEMS, params![id])?;
-        Ok(Some(assemble_course(row, lessons, items)))
+        let comments: Vec<CourseCommentRow> =
+            query(&conn, SELECT_COURSE_COMMENTS, params![viewer, id])?;
+        let mut course = assemble_course(row, lessons, items);
+        course.comments = comments.into_iter().map(CourseComment::from).collect();
+        Ok(Some(course))
     }
 
     async fn courses(&self, viewer: &str) -> Result<Vec<CourseSummary>, CourseError> {
@@ -1630,6 +1655,7 @@ impl CourseStore for SqliteStore {
             DELETE_DRAFT_ITEMS,
             DELETE_DRAFT_LESSONS,
             DELETE_DRAFT_COMMENTS,
+            DELETE_DRAFT_READS,
         ] {
             tx.execute(sql, params![id]).map_err(backend)?;
         }
@@ -1674,6 +1700,92 @@ impl CourseStore for SqliteStore {
                 audit_target(id),
                 format!("{from} -> {to}"),
                 id
+            ],
+        )
+        .map_err(backend)?;
+        tx.commit().map_err(backend)?;
+        Ok(())
+    }
+
+    async fn approve_course(
+        &self,
+        id: &str,
+        snapshot: &Value,
+        version: &str,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let mut conn = self.conn.borrow_mut();
+        let tx = conn.transaction().map_err(backend)?;
+        let n = tx
+            .execute(
+                APPROVE_COURSE,
+                params![id, snapshot.to_string(), by, now, version],
+            )
+            .map_err(backend)?;
+        require_written(n, CourseError::Conflict)?;
+        tx.execute(READ_COURSE_AFTER_WRITE, params![by, id, now])
+            .map_err(backend)?;
+        tx.execute(
+            AUDIT_AFTER_WRITE,
+            params![now, by, "course.approve", audit_target(id), ""],
+        )
+        .map_err(backend)?;
+        tx.commit().map_err(backend)?;
+        Ok(())
+    }
+
+    async fn ask_changes(
+        &self,
+        id: &str,
+        comment: &str,
+        version: &str,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let mut conn = self.conn.borrow_mut();
+        let tx = conn.transaction().map_err(backend)?;
+        let n = tx
+            .execute(ASK_CHANGES, params![id, now, by, version])
+            .map_err(backend)?;
+        require_written(n, CourseError::Conflict)?;
+        tx.execute(INSERT_COMMENT_AFTER_WRITE, params![id, by, comment, now])
+            .map_err(backend)?;
+        tx.execute(READ_COURSE_AFTER_WRITE, params![by, id, now])
+            .map_err(backend)?;
+        tx.execute(
+            AUDIT_AFTER_WRITE,
+            params![now, by, "course.changes", audit_target(id), ""],
+        )
+        .map_err(backend)?;
+        tx.commit().map_err(backend)?;
+        Ok(())
+    }
+
+    async fn add_course_comment(
+        &self,
+        id: &str,
+        lesson_id: Option<&str>,
+        body: &str,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let mut conn = self.conn.borrow_mut();
+        let tx = conn.transaction().map_err(backend)?;
+        let n = tx
+            .execute(INSERT_COURSE_COMMENT, params![id, lesson_id, by, body, now])
+            .map_err(backend)?;
+        require_written(n, CourseError::Conflict)?;
+        tx.execute(READ_COURSE_AFTER_WRITE, params![by, id, now])
+            .map_err(backend)?;
+        tx.execute(
+            AUDIT_AFTER_WRITE,
+            params![
+                now,
+                by,
+                "course.comment",
+                audit_target(id),
+                lesson_id.unwrap_or("")
             ],
         )
         .map_err(backend)?;

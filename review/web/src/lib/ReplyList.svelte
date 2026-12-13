@@ -4,15 +4,15 @@
 	import { shortDate } from './dates.ts';
 	import Japanese from './Japanese.svelte';
 	import { replyText } from './replies.svelte.ts';
-	import { suggestionHref } from './targets.ts';
+	import { replyHref } from './targets.ts';
 
 	let { replies, readings }: { replies: Reply[]; readings: Record<string, string> } = $props();
 </script>
 
 <ul class="replies">
-	{#each replies as r (`${r.suggestion_id}/${r.what}/${r.at}`)}
+	{#each replies as r (`${r.course_id ?? r.suggestion_id}/${r.what}/${r.at}`)}
 		<li>
-			<a href={suggestionHref(r)} class={{ unread: r.unread }}>
+			<a href={replyHref(r)} class={{ unread: r.unread }}>
 				<span class="what">{replyText(r)}</span>
 				<span class="on">on <Japanese text={r.item_title} {readings} /></span>
 				{#if r.body}<span class="body">“{r.body}”</span>{/if}

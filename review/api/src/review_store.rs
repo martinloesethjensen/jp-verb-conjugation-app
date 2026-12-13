@@ -178,6 +178,11 @@ pub struct IdRow {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct TextIdRow {
+    pub id: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct NRow {
     pub n: i64,
 }
@@ -661,8 +666,8 @@ pub const INSERT_WITHDRAW_AUDIT: &str =
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Reply {
     pub suggestion_id: i64,
-    /// `comment`, `accepted`, `declined`, `opinion_asked`, `opinion_answered` or `opinion_cancelled`. For the
-    /// opinion events `suggestion_id` is the request's anchor suggestion and `body` the question or answer.
+    /// `comment`, `accepted`, `declined`, `opinion_asked`, `opinion_answered`, `opinion_cancelled`,
+    /// `course_comment`, `course_approved` or `course_changes`. For the opinion events `suggestion_id` is the request's anchor suggestion and `body` the question or answer.
     pub what: String,
     pub by_name: String,
     pub at: String,
@@ -681,6 +686,8 @@ pub struct Reply {
     pub asked_of_name: String,
     /// The viewer is the event's direct recipient, not an author being told of an opinion request.
     pub to_you: bool,
+    /// The course, on the course events (`suggestion_id` is 0 there); null on the others.
+    pub course_id: Option<String>,
 }
 
 pub const MAX_REPLY_BODY: usize = 140;
@@ -703,6 +710,7 @@ pub struct ReplyRow {
     pub unread: i64,
     pub asked_of_name: String,
     pub to_you: i64,
+    pub course_id: Option<String>,
     pub total_unread: i64,
 }
 
@@ -730,6 +738,7 @@ impl From<ReplyRow> for Reply {
             unread: r.unread != 0,
             asked_of_name: r.asked_of_name,
             to_you: r.to_you != 0,
+            course_id: r.course_id,
         }
     }
 }
@@ -763,7 +772,7 @@ macro_rules! opinion_event {
             ", o.item_title, o.dataset, o.kind, o.item_id, o.entry_id, a.action, a.parent_kind, ",
             "a.parent_id, (o.",
             $at,
-            " > IFNULL(r.read_at, '')), IFNULL(ub.display_name, ''), 1 ",
+            " > IFNULL(r.read_at, '')), IFNULL(ub.display_name, ''), 1, NULL ",
             "FROM opinion_requests o ",
             opinion_joins!($actor),
             "WHERE ",
@@ -790,7 +799,7 @@ macro_rules! opinion_event_authors {
             ", o.item_title, o.dataset, o.kind, o.item_id, o.entry_id, a.action, a.parent_kind, ",
             "a.parent_id, (o.",
             $at,
-            " > IFNULL(r.read_at, '')), IFNULL(ub.display_name, ''), 0 ",
+            " > IFNULL(r.read_at, '')), IFNULL(ub.display_name, ''), 0, NULL ",
             "FROM (SELECT DISTINCT o2.id FROM suggestions m JOIN opinion_requests o2 ",
             "ON o2.dataset = m.dataset AND o2.kind = m.kind AND o2.item_id = m.item_id ",
             "WHERE m.author = ?1 AND m.created_at <= o2.created_at AND m.status <> 'withdrawn' ",
@@ -805,14 +814,44 @@ macro_rules! opinion_event_authors {
     };
 }
 
+/// The `SELECT`s in `with_reply_events!` for courses (step 7): rank 0 for comments, 1 for the
+/// approval, `suggestion_id` 0, the course title as `item_title` and the course id as the last column. Unread:
+/// newer than the viewer's `course_reads` row. The author hears every comment by someone else (a "changes
+/// asked" one as `course_changes`, not also a comment) and the approval; a commenter hears the later comments
+/// by others on a course still in review or approved. Never the viewer's own.
+macro_rules! course_events {
+    () => {
+        concat!(
+            "SELECT CASE c.kind WHEN 'changes' THEN 'course_changes' ELSE 'course_comment' END, 0, c.id, 0, ",
+            "c.created_at, IFNULL(u.display_name, ''), c.body, k.title, '', '', '', '', '', NULL, NULL, ",
+            "(c.created_at > IFNULL(r.read_at, '')), '', 1, k.id ",
+            "FROM courses k JOIN course_comments c ON c.course_id = k.id LEFT JOIN users u ON u.email = c.author ",
+            "LEFT JOIN course_reads r ON r.user = ?1 AND r.course_id = k.id ",
+            "WHERE k.author = ?1 AND c.author <> ?1 ",
+            "UNION ALL SELECT 'course_approved', 1, 0, 0, k.approved_at, IFNULL(u.display_name, ''), '', k.title, ",
+            "'', '', '', '', '', NULL, NULL, (k.approved_at > IFNULL(r.read_at, '')), '', 1, k.id ",
+            "FROM courses k LEFT JOIN users u ON u.email = k.approved_by ",
+            "LEFT JOIN course_reads r ON r.user = ?1 AND r.course_id = k.id ",
+            "WHERE k.author = ?1 AND k.approved_at IS NOT NULL AND k.approved_by <> ?1 ",
+            "UNION ALL SELECT 'course_comment', 0, c.id, 0, c.created_at, IFNULL(u.display_name, ''), c.body, k.title, ",
+            "'', '', '', '', '', NULL, NULL, (c.created_at > IFNULL(r.read_at, '')), '', 1, k.id ",
+            "FROM (SELECT course_id, MIN(id) AS first FROM course_comments WHERE author = ?1 GROUP BY course_id) m ",
+            "JOIN courses k ON k.id = m.course_id JOIN course_comments c ON c.course_id = k.id AND c.id > m.first ",
+            "LEFT JOIN users u ON u.email = c.author ",
+            "LEFT JOIN course_reads r ON r.user = ?1 AND r.course_id = k.id ",
+            "WHERE k.author <> ?1 AND k.status IN ('in_review', 'approved') AND c.author <> ?1 AND c.kind = 'comment' "
+        )
+    };
+}
+
 /// Every reply event for ?1, the viewer, as the CTE `events`. A comment counts when someone else wrote it in
 /// a thread the viewer wrote or commented in; a decision counts when someone else accepted or declined the
 /// viewer's suggestion. Unread: newer than the viewer's `thread_reads` row. Withdrawals aren't events.
 /// The viewer's threads come first (indexes on `suggestions.author` and `comments.author`), and their
 /// comments are reached through `comments_by_suggestion`, so nothing scans every comment.
 /// D1 allows at most 5 terms in a compound SELECT (SQLite's default is 500), so the events are gathered in
-/// groups of up to 5 and `events` joins the groups. A sixth opinion event needs a new group; the test store
-/// has D1's limit.
+/// groups of up to 5 (threads, opinions, courses) and `events` joins the groups. A sixth opinion event needs
+/// a new group; the test store has D1's limit.
 macro_rules! with_reply_events {
     () => {
         concat!(
@@ -821,7 +860,7 @@ macro_rules! with_reply_events {
             "thread_events AS (",
             "SELECT 'comment' AS what, 0 AS rank, c.id AS seq, s.id AS suggestion_id, c.created_at AS at, ",
             "IFNULL(u.display_name, '') AS by_name, c.body AS body, s.item_title, s.dataset, s.kind, s.item_id, ",
-            "s.entry_id, s.action, s.parent_kind, s.parent_id, (c.created_at > IFNULL(r.read_at, '')) AS unread, '' AS asked_of_name, 1 AS to_you ",
+            "s.entry_id, s.action, s.parent_kind, s.parent_id, (c.created_at > IFNULL(r.read_at, '')) AS unread, '' AS asked_of_name, 1 AS to_you, NULL AS course_id ",
             "FROM threads t JOIN comments c ON c.suggestion_id = t.id JOIN suggestions s ON s.id = t.id ",
             "LEFT JOIN users u ON u.email = c.author ",
             "LEFT JOIN thread_reads r ON r.user = ?1 AND r.suggestion_id = t.id ",
@@ -829,7 +868,7 @@ macro_rules! with_reply_events {
             "UNION ALL ",
             "SELECT s.status, 1, s.id, s.id, s.decided_at, IFNULL(u.display_name, ''), '', s.item_title, s.dataset, ",
             "s.kind, s.item_id, s.entry_id, s.action, s.parent_kind, s.parent_id, ",
-            "(s.decided_at > IFNULL(r.read_at, '')), '', 1 ",
+            "(s.decided_at > IFNULL(r.read_at, '')), '', 1, NULL ",
             "FROM suggestions s LEFT JOIN users u ON u.email = s.decided_by ",
             "LEFT JOIN thread_reads r ON r.user = ?1 AND r.suggestion_id = s.id ",
             "WHERE s.author = ?1 AND s.status IN ('accepted', 'declined') AND s.decided_by <> ?1), ",
@@ -848,7 +887,11 @@ macro_rules! with_reply_events {
             opinion_event!("opinion_cancelled", "cancelled_at", "question", "o.asked_by", "o.asked_of = ?1",
                 "o.cancelled_at IS NOT NULL"),
             "), ",
-            "events AS (SELECT * FROM thread_events UNION ALL SELECT * FROM opinion_events) "
+            "course_events AS (",
+            course_events!(),
+            "), ",
+            "events AS (SELECT * FROM thread_events UNION ALL SELECT * FROM opinion_events ",
+            "UNION ALL SELECT * FROM course_events) "
         )
     };
 }
@@ -867,8 +910,17 @@ pub const SELECT_UNREAD_COUNT: &str = concat!(
 /// ?1 viewer: the threads with an unread event.
 pub const SELECT_UNREAD_THREADS: &str = concat!(
     with_reply_events!(),
-    "SELECT DISTINCT suggestion_id AS id FROM events WHERE unread"
+    "SELECT DISTINCT suggestion_id AS id FROM events WHERE unread AND course_id IS NULL"
 );
+/// ?1 viewer: the courses with an unread event.
+pub const SELECT_UNREAD_COURSES: &str = concat!(
+    with_reply_events!(),
+    "SELECT DISTINCT course_id AS id FROM events WHERE unread AND course_id IS NOT NULL"
+);
+/// ?1 user, ?2 course ids as a JSON array, ?3 read_at. Only forward; skips ids that aren't courses.
+pub const UPSERT_COURSE_READS: &str = "INSERT INTO course_reads (user, course_id, read_at) \
+     SELECT ?1, k.id, ?3 FROM courses k WHERE k.id IN (SELECT value FROM json_each(?2)) \
+     ON CONFLICT (user, course_id) DO UPDATE SET read_at = MAX(read_at, excluded.read_at)";
 
 /// ?1 user, ?2 suggestion ids as a JSON array, ?3 read_at. Only ever moves forward, and skips ids that aren't
 /// suggestions. One statement however many threads.
@@ -1516,6 +1568,15 @@ pub trait ReviewStore {
     /// Records that `user` has seen these threads as of `now`. Unknown ids are skipped; no audit row
     /// (reading changes nothing).
     async fn mark_read(&self, user: &str, ids: &[i64], now: &str) -> Result<(), StoreError>;
+    /// As `mark_read`, for courses' events.
+    async fn mark_courses_read(
+        &self,
+        user: &str,
+        ids: &[String],
+        now: &str,
+    ) -> Result<(), StoreError>;
+    /// The courses with an unread event for the viewer.
+    async fn unread_courses(&self, viewer: &str) -> Result<Vec<String>, StoreError>;
     /// The newest `limit` reply events for `viewer`, and how many of all of them are unread.
     async fn replies(&self, viewer: &str, limit: u32) -> Result<(Vec<Reply>, u32), StoreError>;
     /// How many of `viewer`'s reply events are unread.

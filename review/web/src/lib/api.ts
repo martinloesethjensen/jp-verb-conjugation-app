@@ -18,11 +18,14 @@ export type User = Me & { active: boolean };
 
 export class ApiError extends Error {
 	status: number;
+	/** The error answer's JSON, when it had one (a failing-checks 409 carries `checks`). */
+	body: Record<string, unknown> | undefined;
 
-	constructor(status: number, message: string) {
+	constructor(status: number, message: string, body?: Record<string, unknown>) {
 		super(message);
 		this.name = 'ApiError';
 		this.status = status;
+		this.body = body;
 	}
 }
 
@@ -54,7 +57,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 	// An expired Access session answers with a redirect to the sign-in page; don't follow it.
 	if (response.type === 'opaqueredirect') throw new ApiError(401, message(401, undefined));
 	const data = await response.json().catch(() => undefined);
-	if (!response.ok) throw new ApiError(response.status, message(response.status, data?.error));
+	if (!response.ok) throw new ApiError(response.status, message(response.status, data?.error), data && typeof data === 'object' ? data : undefined);
 	return data as T;
 }
 
@@ -193,7 +196,16 @@ export type Comment = { author_name: string; mine: boolean; body: string; create
 /** Something that happened in a thread the viewer is part of (review/api `reply_routes.rs`). */
 export type Reply = {
 	suggestion_id: number;
-	what: 'comment' | 'accepted' | 'declined' | 'opinion_asked' | 'opinion_answered' | 'opinion_cancelled';
+	what:
+		| 'comment'
+		| 'accepted'
+		| 'declined'
+		| 'opinion_asked'
+		| 'opinion_answered'
+		| 'opinion_cancelled'
+		| 'course_comment'
+		| 'course_approved'
+		| 'course_changes';
 	by_name: string;
 	at: string;
 	/** The comment, cut to 140 characters; empty for a decision. */
@@ -211,6 +223,8 @@ export type Reply = {
 	asked_of_name: string;
 	/** The viewer is the event's direct recipient, not an author being told of an opinion request. */
 	to_you: boolean;
+	/** Set on the three course events (their `suggestion_id` is 0 and `item_title` is the course title). */
+	course_id: string | null;
 };
 
 /** One person's preferences and onboarding progress (review/api `UserSettings`). */
@@ -232,6 +246,8 @@ export const changeSettings = (change: SettingsChange) => request<UserSettings>(
 
 export const getReplies = () => request<{ unread: number; replies: Reply[] }>('/api/replies');
 export const markRead = (ids: number[]) => request<{ unread: number }>('/api/replies/read', { ids });
+/** Marks the events about these courses read (a course page does this when it shows the course). */
+export const markCoursesRead = (courses: string[]) => request<{ unread: number }>('/api/replies/read', { courses });
 export const markAllRead = () => request<{ unread: number }>('/api/replies/read', { all: true });
 
 export type SuggestionAction = 'change' | 'delete' | 'note' | 'add';
@@ -463,9 +479,17 @@ export const setQueueNote = (queueId: number, target: Target, note: string) =>
 export const removeQueueItem = (queueId: number, target: Target) =>
 	request<Queue>('/api/admin/queues/remove', { queue_id: queueId, ...body(target) });
 
-export const getInbox = async (status: 'open' | 'waiting' | 'accepted' | 'declined' = 'open') =>
-	(await request<{ suggestions: InboxSuggestion[] }>(`/api/inbox?${new URLSearchParams({ status })}`))
-		.suggestions;
+export type InboxStatus = 'open' | 'waiting' | 'accepted' | 'declined';
+
+/** The inbox: suggestions, and (for teachers and the owner) the courses waiting for a teacher. */
+export const getInboxAll = async (status: InboxStatus = 'open') => {
+	const answer = await request<{ suggestions: InboxSuggestion[]; courses_waiting?: CourseSummary[] }>(
+		`/api/inbox?${new URLSearchParams({ status })}`
+	);
+	return { suggestions: answer.suggestions, coursesWaiting: answer.courses_waiting ?? [] };
+};
+
+export const getInbox = async (status: InboxStatus = 'open') => (await getInboxAll(status)).suggestions;
 
 export const decide = (
 	id: number,
@@ -597,6 +621,18 @@ export type CourseStatus = 'draft' | 'in_review' | 'approved' | 'withdrawn';
 
 export type CourseCredit = { title: string; author: { name?: string | null; role: string } };
 
+/** A comment on a course (`lesson_id` null) or on one of its lessons. `kind` 'changes' is the one that came with
+ * "Ask for changes". Never carries an email. */
+export type CourseComment = {
+	id: number;
+	lesson_id: string | null;
+	kind: 'comment' | 'changes';
+	author_name: string;
+	mine: boolean;
+	body: string;
+	created_at: string;
+};
+
 /** Never carries an email: `author_name` and `approved_by_name` are display names. */
 export type Course = {
 	id: string;
@@ -620,6 +656,8 @@ export type Course = {
 	created_at: string;
 	updated_at: string;
 	lessons: CourseLesson[];
+	/** Oldest first. */
+	comments: CourseComment[];
 };
 
 export type CourseSummary = {
@@ -687,3 +725,37 @@ export const searchCourseItems = async (q: string, kind?: CourseKind) =>
 	).items;
 
 export const getBooks = async () => (await request<{ books: Book[] }>('/api/books')).books;
+
+// --- Course review ------------------------------------------------------------------------------
+
+/** One approval check; `lessons` are the ids of the lessons that fail it (empty for a whole-course check). */
+export type CourseCheck = { id: string; ok: boolean; text: string; lessons: string[] };
+
+/** The answer of `GET /api/course/checks`: `info` lines never block. */
+export type CourseChecks = { ok: boolean; checks: CourseCheck[]; info: string[] };
+
+export const getCourseChecks = (id: string) =>
+	request<CourseChecks>(`/api/course/checks?${new URLSearchParams({ id })}`);
+
+/** Sends a draft for review. `ownWords` is the author's tick: nothing is copied from a textbook. A 409 with
+ * `checks` in its body means one fails. */
+export const submitCourse = (id: string, ownWords: boolean) =>
+	request<Course>('/api/course/submit', { id, own_words: ownWords });
+
+/** Takes an in-review course back to a draft. */
+export const unsubmitCourse = (id: string) => request<Course>('/api/course/unsubmit', { id });
+
+/** Makes an approved course editable again; the approved version keeps shipping until a new approval. */
+export const editApprovedCourse = (id: string) => request<Course>('/api/course/edit', { id });
+
+/** A teacher or the owner, never the author. `version` is the `updated_at` of the course on screen: a 409
+ * without `checks` means it changed since. */
+export const approveCourse = (id: string, version: string) => request<Course>('/api/course/approve', { id, version });
+
+/** Returns the course to its author as a draft; the comment is required. `version` as for `approveCourse`. */
+export const askForChanges = (id: string, version: string, comment: string) =>
+	request<{ id: string; status: CourseStatus }>('/api/course/changes', { id, version, comment });
+
+/** Anyone signed in may comment on a course in review or approved; `lesson` makes it a comment on one lesson. */
+export const commentOnCourse = (id: string, body: string, lesson?: string) =>
+	request<Course>('/api/course/comment', { id, body, ...(lesson ? { lesson } : {}) });

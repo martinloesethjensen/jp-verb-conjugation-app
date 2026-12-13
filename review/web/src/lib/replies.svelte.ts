@@ -1,6 +1,6 @@
 // The signed-in person's replies: one store the header bell, Home and the Replies page share. It loads when
 // the site does and after each navigation (no push). A failed load leaves it as it was, quietly.
-import { getReplies, markAllRead, markRead, type Reply, type Suggestion } from './api.ts';
+import { getReplies, markAllRead, markCoursesRead, markRead, type Reply, type Suggestion } from './api.ts';
 import { loadReference } from './reference.ts';
 
 class Replies {
@@ -10,9 +10,9 @@ class Replies {
 	/** Furigana for item titles in the bell's panel. */
 	readings = $state<Record<string, string>>({});
 	#pending = new Set<number>();
-	/** Every settled read, in order (`'all'` for Mark all read): a refresh that started before some of them
-	 * marks those read in its answer and keeps the newer count. */
-	#readLog: (number | 'all')[] = [];
+	/** Every settled read, in order (`'all'` for Mark all read, a course's id for a course): a refresh that
+	 * started before some of them marks those read in its answer and keeps the newer count. */
+	#readLog: (number | string)[] = [];
 
 	async refresh() {
 		const started = this.#readLog.length;
@@ -24,7 +24,8 @@ class Replies {
 		try {
 			const answer = await getReplies();
 			const since = this.#readLog.slice(started);
-			const read = (r: Reply) => since.includes('all') || since.includes(r.suggestion_id);
+			const read = (r: Reply) =>
+				since.includes('all') || (r.course_id ? since.includes(r.course_id) : since.includes(r.suggestion_id));
 			this.list = since.length ? answer.replies.map((r) => (read(r) ? { ...r, unread: false } : r)) : answer.replies;
 			if (!since.length) this.unread = answer.unread;
 			this.loaded = true;
@@ -46,7 +47,18 @@ class Replies {
 		try {
 			const answer = await markRead(ids);
 			this.#readLog.push(...ids);
-			this.#settle(answer.unread, (r) => ids.includes(r.suggestion_id));
+			this.#settle(answer.unread, (r) => !r.course_id && ids.includes(r.suggestion_id));
+		} catch {
+			// Still unread; the next visit tries again.
+		}
+	}
+
+	/** Marks a course's events read: its page does this when it shows the course, so the bell clears. */
+	async readCourse(id: string) {
+		try {
+			const answer = await markCoursesRead([id]);
+			this.#readLog.push(id);
+			this.#settle(answer.unread, (r) => r.course_id === id);
 		} catch {
 			// Still unread; the next visit tries again.
 		}
@@ -82,6 +94,9 @@ export function replyText(r: Reply): string {
 	if (r.what === 'opinion_cancelled') return `${r.by_name} cancelled the request for your opinion`;
 	if (r.what === 'accepted') return `${r.by_name} accepted your suggestion`;
 	if (r.what === 'declined') return `${r.by_name} declined your suggestion`;
+	if (r.what === 'course_comment') return `${r.by_name} commented`;
+	if (r.what === 'course_approved') return `${r.by_name} approved your course`;
+	if (r.what === 'course_changes') return `${r.by_name} asked for changes`;
 	return `${r.by_name} replied`;
 }
 

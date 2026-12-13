@@ -343,3 +343,173 @@ async fn reading_the_anchor_thread_reads_opinion_events() {
         assert_eq!(r.body["unread"], 0, "{who}");
     }
 }
+
+// --- Course events (step 7, PR 7C) -------------------------------------------------------------------
+
+async fn course_comment(s: &SqliteStore, id: &str, who: &str, n: u32) {
+    let body = json!({"id": id, "body": "Nice order."});
+    let r = post_at(s, "/api/course/comment", body, who, &at(n)).await;
+    assert_eq!(r.status, 201, "{}", r.body);
+}
+
+fn course_events(list: &[Value]) -> Vec<(String, String, bool)> {
+    summary(list)
+        .into_iter()
+        .filter(|(what, _, _)| what.starts_with("course_"))
+        .collect()
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn author_told_of_comment_approval_and_changes() {
+    let s = seeded().await;
+    let id = course_in_review(&s, AIKO).await;
+    course_comment(&s, &id, BEN, 1).await;
+    let r = post_at(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        KEIKO,
+        &at(2),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let (unread, list) = replies(&s, AIKO).await;
+    assert_eq!(unread, 2);
+    assert_eq!(
+        summary(&list),
+        vec![
+            ("course_approved".into(), "Keiko".into(), true),
+            ("course_comment".into(), "Ben".into(), true),
+        ]
+    );
+    let approved = &list[0];
+    assert_eq!(approved["course_id"], json!(id));
+    assert_eq!(approved["suggestion_id"], 0);
+    assert_eq!(approved["item_title"], "Food");
+    assert_eq!(approved["dataset"], "");
+    assert_eq!(list[1]["body"], "Nice order.");
+    assert!(!approved.to_string().contains("@example.com"));
+
+    // Changes asked is one event, not also a comment.
+    let id = course_in_review(&s, AIKO).await;
+    let body = json!({"id": id, "version": course_version(&s, &id), "comment": "Add a goal."});
+    let r = post_at(&s, "/api/course/changes", body, KEIKO, &at(3)).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let (_, list) = replies(&s, AIKO).await;
+    let mine: Vec<_> = list
+        .iter()
+        .filter(|e| e["course_id"] == json!(id))
+        .collect();
+    assert_eq!(mine.len(), 1, "{mine:?}");
+    assert_eq!(mine[0]["what"], "course_changes");
+    assert_eq!(mine[0]["body"], "Add a goal.");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn commenter_told_of_later_comments() {
+    let s = seeded().await;
+    let id = course_in_review(&s, AIKO).await;
+    course_comment(&s, &id, MARTIN, 1).await;
+    course_comment(&s, &id, BEN, 2).await;
+    course_comment(&s, &id, KEIKO, 3).await;
+    // Ben hears only Keiko's, which came after his own.
+    let (unread, list) = replies(&s, BEN).await;
+    assert_eq!(unread, 1);
+    assert_eq!(
+        course_events(&list),
+        vec![("course_comment".into(), "Keiko".into(), true)]
+    );
+    // Martin hears Ben's and Keiko's.
+    assert_eq!(replies(&s, MARTIN).await.0, 2);
+    // Someone who never commented hears nothing.
+    assert_eq!(replies(&s, KEIKO).await.0, 0);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn never_told_of_own_course_actions() {
+    let s = seeded().await;
+    let id = course_in_review(&s, AIKO).await;
+    course_comment(&s, &id, AIKO, 1).await;
+    course_comment(&s, &id, BEN, 2).await;
+    course_comment(&s, &id, BEN, 3).await;
+    let r = post_at(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        KEIKO,
+        &at(4),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        replies(&s, BEN).await.0,
+        0,
+        "his own comments, her approval is not his"
+    );
+    assert_eq!(replies(&s, KEIKO).await, (0, vec![]));
+    let (_, list) = replies(&s, AIKO).await;
+    assert!(list.iter().all(|e| e["by_name"] != "Aiko"), "{list:?}");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn reading_the_course_clears_its_events() {
+    let s = seeded().await;
+    let a = course_in_review(&s, AIKO).await;
+    let b = course_in_review(&s, AIKO).await;
+    course_comment(&s, &a, BEN, 1).await;
+    course_comment(&s, &b, BEN, 2).await;
+    assert_eq!(replies(&s, AIKO).await.0, 2);
+    let r = post_at(
+        &s,
+        "/api/replies/read",
+        json!({"courses": [a]}),
+        AIKO,
+        &at(3),
+    )
+    .await;
+    assert_eq!(
+        (r.status, r.body["unread"].as_u64()),
+        (200, Some(1)),
+        "{}",
+        r.body
+    );
+    let (unread, list) = replies(&s, AIKO).await;
+    assert_eq!((unread, list.len()), (1, 2));
+    let r = post_at(&s, "/api/replies/read", json!({"all": true}), AIKO, &at(4)).await;
+    assert_eq!(
+        (r.status, r.body["unread"].as_u64()),
+        (200, Some(0)),
+        "{}",
+        r.body
+    );
+    // A later comment is unread again.
+    course_comment(&s, &a, BEN, 5).await;
+    assert_eq!(replies(&s, AIKO).await.0, 1);
+    for body in [json!({"courses": []}), json!({"courses": [1]})] {
+        let r = post_at(&s, "/api/replies/read", body.clone(), AIKO, &at(6)).await;
+        assert_eq!(r.status, 400, "{body}");
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn course_events_count_in_unread() {
+    let s = seeded().await;
+    let sid = suggest(&s, AIKO, "One.", 1).await;
+    comment(&s, &sid, BEN, "Reply.", 2).await;
+    let id = course_in_review(&s, AIKO).await;
+    course_comment(&s, &id, BEN, 3).await;
+    let r = post_at(
+        &s,
+        "/api/course/approve",
+        json!({"id": id, "version": course_version(&s, &id)}),
+        KEIKO,
+        &at(4),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let (unread, list) = replies(&s, AIKO).await;
+    assert_eq!((unread, list.len()), (3, 3));
+    // Marking only the suggestion thread leaves the course events.
+    let r = post_at(&s, "/api/replies/read", json!({"ids": [sid]}), AIKO, &at(5)).await;
+    assert_eq!(r.body["unread"], 2);
+}
