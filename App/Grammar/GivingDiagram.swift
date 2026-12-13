@@ -154,11 +154,16 @@ struct GivingDiagram: View {
             return "\(title(of: .kureru)) only comes to me or my family. Between two other people, use \(title(of: .ageru)) or \(title(of: .morau))."
         }
         let direction = switch scene.person {
-        case .me: scene.personGives ? "Away from me." : "Towards me."
+        case .me, .boku, .ore: scene.personGives ? "Away from me." : "Towards me."
         case .family: scene.personGives ? "Away from my family." : "Towards my family."
         case .other: "Between two other people."
         }
-        return direction + (scene.verb == .morau ? " The receiver is the subject." : " The giver is the subject.")
+        let tone = switch scene.person {
+        case .boku: " ぼく is a softer \"I\", used mostly by boys and men."
+        case .ore: " おれ is a casual, rougher \"I\", used mostly by men, so the verb is casual too."
+        case .me, .family, .other: ""
+        }
+        return direction + (scene.verb == .morau ? " The receiver is the subject." : " The giver is the subject.") + tone
     }
 
     private var spokenPicture: String {
@@ -171,18 +176,18 @@ struct GivingDiagram: View {
 
     private var english: String {
         let subject = switch scene.person {
-        case .me: "I"
+        case .me, .boku, .ore: "I"
         case .family: "My little sister"
         case .other: "Maria"
         }
-        let object = scene.person == .me ? "me" : "my little sister"
+        let object = scene.person.isMe ? "me" : "my little sister"
         return switch (scene.kind, scene.verb) {
         case (.gift, .ageru): "\(subject) gave Tanaka flowers."
         case (.gift, .kureru): "Tanaka gave \(object) flowers."
         case (.gift, .morau): "\(subject) got flowers from Tanaka."
         case (.favour, .ageru): "\(subject) taught Tanaka Japanese."
         case (.favour, .kureru): "Tanaka taught \(object) Japanese."
-        case (.favour, .morau): "\(subject) got Tanaka to teach \(scene.person == .me ? "me" : "her") Japanese."
+        case (.favour, .morau): "\(subject) got Tanaka to teach \(scene.person.isMe ? "me" : "her") Japanese."
         }
     }
 }

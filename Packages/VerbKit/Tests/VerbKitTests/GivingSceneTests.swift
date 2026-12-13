@@ -40,6 +40,25 @@ final class GivingSceneTests: XCTestCase {
         XCTAssertEqual(sentence(.favour, .morau, .me), "私は田中さんに日本語を教えてもらいました。")
     }
 
+    func testBokuAndOreFollowTheSameRulesAsWatashi() {
+        for verb in GivingScene.Verb.allCases {
+            let me = GivingScene(kind: .gift, verb: verb, person: .me)
+            for person in [GivingScene.Person.boku, .ore] {
+                let scene = GivingScene(kind: .gift, verb: verb, person: person)
+                XCTAssertTrue(person.isMe && scene.isPossible)
+                XCTAssertEqual(scene.personGives, me.personGives)
+                XCTAssertEqual(scene.personParticle, me.personParticle)
+            }
+        }
+        XCTAssertEqual(sentence(.gift, .ageru, .boku), "ぼくは田中さんに花をあげました。")
+    }
+
+    func testOreTakesThePlainForm() {
+        XCTAssertEqual(sentence(.gift, .ageru, .ore), "おれは田中さんに花をあげた。")
+        XCTAssertEqual(sentence(.gift, .kureru, .ore), "田中さんがおれに花をくれた。")
+        XCTAssertEqual(sentence(.favour, .morau, .ore), "おれは田中さんに日本語を教えてもらった。")
+    }
+
     func testKureruNeedsMeOrMyFamily() {
         for kind in GivingScene.Kind.allCases {
             for verb in GivingScene.Verb.allCases {
@@ -63,9 +82,11 @@ final class GivingSceneTests: XCTestCase {
     func testTheUnderlineCoversTheVerb() throws {
         for kind in GivingScene.Kind.allCases {
             for verb in GivingScene.Verb.allCases {
-                let scene = GivingScene(kind: kind, verb: verb, person: .me)
-                let text = Array(try XCTUnwrap(scene.sentence)), range = try XCTUnwrap(scene.emphasis)
-                XCTAssertEqual(String(text[range]), scene.verbForm)
+                for person in [GivingScene.Person.me, .ore] {
+                    let scene = GivingScene(kind: kind, verb: verb, person: person)
+                    let text = Array(try XCTUnwrap(scene.sentence)), range = try XCTUnwrap(scene.emphasis)
+                    XCTAssertEqual(String(text[range]), scene.verbForm)
+                }
             }
         }
     }

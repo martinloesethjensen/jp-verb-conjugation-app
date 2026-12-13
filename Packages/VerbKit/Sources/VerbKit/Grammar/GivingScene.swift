@@ -27,26 +27,33 @@ public struct GivingScene: Equatable, Sendable {
             }
         }
 
-        var politePast: String {
+        func past(casual: Bool) -> String {
             switch self {
-            case .ageru: "あげました"
-            case .kureru: "くれました"
-            case .morau: "もらいました"
+            case .ageru: casual ? "あげた" : "あげました"
+            case .kureru: casual ? "くれた" : "くれました"
+            case .morau: casual ? "もらった" : "もらいました"
             }
         }
     }
 
-    /// Who is shown opposite the partner: me, my family, or someone on neither side.
+    /// Who is shown opposite the partner: me (私, ぼく or おれ, which differ only in tone), my
+    /// family, or someone on neither side. ぼく and おれ are in kana: the furigana data has no
+    /// reading for 僕 and 俺.
     public enum Person: CaseIterable, Sendable {
-        case me, family, other
+        case me, boku, ore, family, other
 
         public var name: String {
             switch self {
             case .me: "私"
+            case .boku: "ぼく"
+            case .ore: "おれ"
             case .family: "妹"
             case .other: "マリアさん"
             }
         }
+
+        /// True for every way of saying "I".
+        public var isMe: Bool { self == .me || self == .boku || self == .ore }
 
         public var isMySide: Bool { self != .other }
     }
@@ -74,8 +81,9 @@ public struct GivingScene: Equatable, Sendable {
     public var personParticle: String { personIsSubject ? "は" : "に" }
     public var partnerParticle: String { personIsSubject ? "に" : "が" }
 
-    /// The verb as the sentence writes it: あげました, 教えてあげました.
-    public var verbForm: String { (kind == .favour ? "教えて" : "") + verb.politePast }
+    /// The verb as the sentence writes it: あげました, 教えてあげました; plain (あげた) with おれ,
+    /// which is casual.
+    public var verbForm: String { (kind == .favour ? "教えて" : "") + verb.past(casual: person == .ore) }
 
     /// The sentence for the picture, subject first; nil when the verb can't describe it.
     public var sentence: String? { beforeVerb.map { $0 + verbForm + "。" } }
