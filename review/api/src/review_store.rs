@@ -746,14 +746,14 @@ macro_rules! opinion_joins {
     };
 }
 
-/// The `UNION ALL` branch of `with_reply_events!` for one opinion event aimed at one person (`$direct`,
+/// The `SELECT` in `with_reply_events!` for one opinion event aimed at one person (`$direct`,
 /// through the `asked_of`/`asked_by` index), rank 2 and sequenced by request. `$actor` did it, `$has` says it
 /// happened. Unread: newer than the viewer's read of the request's anchor suggestion. A missing display name
 /// stays empty, never an email.
 macro_rules! opinion_event {
     ($what:literal, $at:literal, $body:literal, $actor:literal, $direct:literal, $has:literal) => {
         concat!(
-            "UNION ALL SELECT '",
+            "SELECT '",
             $what,
             "', 2, o.id, o.anchor_id, o.",
             $at,
@@ -780,7 +780,7 @@ macro_rules! opinion_event {
 macro_rules! opinion_event_authors {
     ($what:literal, $at:literal, $body:literal, $actor:literal, $authors:literal, $has:literal) => {
         concat!(
-            "UNION ALL SELECT '",
+            "SELECT '",
             $what,
             "', 2, o.id, o.anchor_id, o.",
             $at,
@@ -810,12 +810,15 @@ macro_rules! opinion_event_authors {
 /// viewer's suggestion. Unread: newer than the viewer's `thread_reads` row. Withdrawals aren't events.
 /// The viewer's threads come first (indexes on `suggestions.author` and `comments.author`), and their
 /// comments are reached through `comments_by_suggestion`, so nothing scans every comment.
+/// D1 allows at most 5 terms in a compound SELECT (SQLite's default is 500), so the events are gathered in
+/// groups of up to 5 and `events` joins the groups. A sixth opinion event needs a new group; the test store
+/// has D1's limit.
 macro_rules! with_reply_events {
     () => {
         concat!(
             "WITH threads AS (SELECT id FROM suggestions WHERE author = ?1 ",
             "UNION SELECT suggestion_id FROM comments WHERE author = ?1), ",
-            "events AS (",
+            "thread_events AS (",
             "SELECT 'comment' AS what, 0 AS rank, c.id AS seq, s.id AS suggestion_id, c.created_at AS at, ",
             "IFNULL(u.display_name, '') AS by_name, c.body AS body, s.item_title, s.dataset, s.kind, s.item_id, ",
             "s.entry_id, s.action, s.parent_kind, s.parent_id, (c.created_at > IFNULL(r.read_at, '')) AS unread, '' AS asked_of_name, 1 AS to_you ",
@@ -829,17 +832,23 @@ macro_rules! with_reply_events {
             "(s.decided_at > IFNULL(r.read_at, '')), '', 1 ",
             "FROM suggestions s LEFT JOIN users u ON u.email = s.decided_by ",
             "LEFT JOIN thread_reads r ON r.user = ?1 AND r.suggestion_id = s.id ",
-            "WHERE s.author = ?1 AND s.status IN ('accepted', 'declined') AND s.decided_by <> ?1 ",
+            "WHERE s.author = ?1 AND s.status IN ('accepted', 'declined') AND s.decided_by <> ?1), ",
+            "opinion_events AS (",
             opinion_event!("opinion_asked", "created_at", "question", "o.asked_by", "o.asked_of = ?1", "1"),
+            "UNION ALL ",
             opinion_event_authors!("opinion_asked", "created_at", "question", "o.asked_by",
                 "m.author <> o2.asked_by", "1"),
+            "UNION ALL ",
             opinion_event!("opinion_answered", "answered_at", "answer", "o.asked_of", "o.asked_by = ?1",
                 "o.answered_at IS NOT NULL"),
+            "UNION ALL ",
             opinion_event_authors!("opinion_answered", "answered_at", "answer", "o.asked_of",
                 "m.author NOT IN (o2.asked_by, o2.asked_of)", "o.answered_at IS NOT NULL"),
+            "UNION ALL ",
             opinion_event!("opinion_cancelled", "cancelled_at", "question", "o.asked_by", "o.asked_of = ?1",
                 "o.cancelled_at IS NOT NULL"),
-            ") "
+            "), ",
+            "events AS (SELECT * FROM thread_events UNION ALL SELECT * FROM opinion_events) "
         )
     };
 }
