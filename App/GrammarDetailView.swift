@@ -72,6 +72,7 @@ struct GrammarDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 LessonHeader(point: point, lesson: lessonTag, onPractise: practiseAction)
+                if let kind = GivingScene.Kind(lessonID: point.id) { GivingDiagram(kind: kind) }
                 if !point.attachment.isEmpty && !point.formulaRepeatsAttachment {
                     AttachmentSection(rules: point.attachment, patterns: GrammarHighlight.patterns(of: point))
                 }

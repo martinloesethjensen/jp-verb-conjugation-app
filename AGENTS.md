@@ -126,6 +126,7 @@ Run `make` for the full list. Common ones:
 | `GrammarHighlight`, `MistakeMark`, `GrammarPoint.formula`, `AttachmentRule.example`, `ConjugationTable` | Grammar page helpers: where a lesson's pattern sits in an example, which part of a wrong form is wrong, the formula header, a rule's live example, polite/casual rows |
 | `ParticleBlank`, `ParticleQuiz`, `buildParticleQuestions` | Marked `particle_blanks` on examples and the particle quiz built from them; a question links to the particle lesson that teaches its particle (`linkingTo:`) (spec: `docs/superpowers/specs/2026-10-29-particle-blanks-design.md`) |
 | `GrammarTopic`, `GrammarPoint.particles` / `particles(forUsage:)`, `particleLessons(in:)`, `GrammarHighlight.range(of:patterns:particles:)` | Particle lessons (`"topic": "particles"`): the Particles chip's list, a lesson's particles from its title, and underlining a lesson's own marked particle (spec: `docs/superpowers/specs/2026-11-29-particle-lessons-design.md`) |
+| `GivingScene` | The giving and receiving lessons' diagram: for a verb (あげる/くれる/もらう) and a person, the direction, subject, particles, sentence, and when くれる can't be used; `Kind(lessonID:)` picks the lessons that show it |
 | `QuizScript`, `QuizQuestion.verb(of:)` | How the verb quiz writes verb forms (kana, kanji with furigana, kanji only; `quizScript` App Group key) and which verb a choice is a form of |
 | `DataSyncStatus` | Per-file sync status shown in Settings |
 | `DataFileSync` (internal) | Shared persist → confirm → record-status flow for `WordsStore`, `FuriganaStore`, `CountersStore` and `CourseCatalogueStore` |
@@ -165,6 +166,7 @@ Run `make` for the full list. Common ones:
 | `Path(svg:)` | A SwiftUI `Path` from `SVGPathData.parse` elements (the seal and the kanji strokes) |
 | `SearchTab` | The Search tab (`Tab(role: .search)` in `MainTabView`): `GlobalSearch` over all four parts, scope chips, recents (`search.recentQueries`), the hidden-levels row |
 | `LessonHeader`, `FormulaCard`, `LessonUsages`, `ExampleList`, `FormsTable`, `WrongForm(text:candidates:)`, `RightForm` | Grammar lesson pieces: header with formula and Practise; numbered usages; examples on a ruled card with the pattern underlined; Polite/Casual table; a wrong form marking only its wrong part |
+| `GivingDiagram` | "Who gives to whom" card: verb and person chips over the picture and its sentence, drawn from `GivingScene`; the subject is the filled name |
 | `ThemeSwatch` | A theme's swatch (its half that is showing, ink ring when selected), for Settings › Theme and onboarding |
 | `OnboardingOption` | A selectable onboarding card: 2 pt ink border and `.isSelected` when chosen |
 | `RowChevron` | Disclosure chevron at the end of an opening row |
