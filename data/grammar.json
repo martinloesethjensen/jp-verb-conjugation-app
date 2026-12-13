@@ -2672,7 +2672,7 @@
           ]
         }
       ],
-      "related": ["nai-te", "te-kara"]
+      "related": ["nai-te", "te-kara", "te-giving-receiving"]
     },
     {
       "id": "te-kara",
@@ -3836,6 +3836,252 @@
       "related": ["particle-no"]
     },
     {
+      "id": "giving-receiving",
+      "title": "あげる・くれる・もらう",
+      "summary": "Which verb you pick depends on which way the gift goes: あげる gives away from me, くれる gives to me or my family, and もらう receives.",
+      "keywords": ["give", "receive", "get", "gift", "present", "giving and receiving", "give me"],
+      "jlpt": "N5",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 14, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "4wwndg",
+          "heading": "あげる: giving away from me",
+          "explanation": "Use あげる when I give to anyone, my family included, or when someone gives to a person who isn't on my side. The receiver takes に.",
+          "examples": [
+            { "id": "ut93aa", "jp": "私は友だちに花をあげました。", "en": "I gave my friend flowers.", "particle_blanks": [{ "particle": "に", "at": 5 }, { "particle": "を", "at": 7 }] },
+            { "id": "9sj7rz", "jp": "田中さんは先生に写真をあげました。", "en": "Tanaka gave the teacher a photo.", "particle_blanks": [{ "particle": "に", "at": 7 }, { "particle": "を", "at": 10 }] }
+          ]
+        },
+        {
+          "id": "x856xb",
+          "heading": "くれる: giving to me or my side",
+          "explanation": "Use くれる when someone gives to me, or to my family or close group. The giver is the subject, and 私に is usually left out.",
+          "examples": [
+            { "id": "r8232q", "jp": "友だちが誕生日に時計をくれました。", "en": "A friend gave me a watch for my birthday.", "particle_blanks": [{ "particle": "を", "at": 10 }] },
+            { "id": "95sx9k", "jp": "田中さんが妹に辞書をくれました。", "en": "Tanaka gave my little sister a dictionary.", "particle_blanks": [{ "particle": "に", "at": 6 }, { "particle": "を", "at": 9 }] }
+          ]
+        },
+        {
+          "id": "wk9uj5",
+          "heading": "もらう: receiving",
+          "explanation": "With もらう the receiver is the subject, and the giver takes に or から. When the giver is a school or a company, use から.",
+          "examples": [
+            { "id": "ifcw4z", "jp": "私は母に時計をもらいました。", "en": "I got a watch from my mother.", "particle_blanks": [{ "particle": "に", "at": 3, "accept_also": ["から"] }, { "particle": "を", "at": 6 }] },
+            { "id": "5n8m7b", "jp": "学校から手紙をもらいました。", "en": "I got a letter from the school.", "particle_blanks": [{ "particle": "から", "at": 2 }, { "particle": "を", "at": 6 }] }
+          ]
+        },
+        {
+          "id": "nezm2c",
+          "heading": "One gift, two ways to say it",
+          "explanation": "くれる and もらう can describe the same gift. くれる makes the giver the subject; もらう makes it the receiver.",
+          "examples": [
+            { "id": "tzdvvf", "jp": "姉が私に傘をくれました。", "en": "My older sister gave me an umbrella.", "particle_blanks": [{ "particle": "に", "at": 3 }, { "particle": "を", "at": 5 }] },
+            { "id": "7ity25", "jp": "私は姉に傘をもらいました。", "en": "I got an umbrella from my older sister.", "particle_blanks": [{ "particle": "に", "at": 3, "accept_also": ["から"] }, { "particle": "を", "at": 5 }] }
+          ]
+        },
+        {
+          "id": "pmx73a",
+          "heading": "やる, くださる and いただく",
+          "jlpt": "N4",
+          "explanation": "The verb also shows respect. くださる is くれる when the giver is above you, such as a teacher, and いただく is the humble もらう. やる is あげる for plants and animals, though many people say あげる there too.",
+          "examples": [
+            { "id": "kg9bkk", "jp": "先生が本をくださいました。", "en": "My teacher gave me a book.", "particle_blanks": [{ "particle": "を", "at": 4 }] },
+            { "id": "ifvd9k", "jp": "先生に本をいただきました。", "en": "I received a book from my teacher.", "particle_blanks": [{ "particle": "に", "at": 2, "accept_also": ["から"] }, { "particle": "を", "at": 4 }] },
+            { "id": "w5kz3b", "jp": "毎朝、花に水をやります。", "en": "I water the flowers every morning.", "particle_blanks": [{ "particle": "に", "at": 4 }, { "particle": "を", "at": 6 }] }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "noun",
+          "pattern": "giver は + receiver に + thing を + あげる",
+          "example": "花 → 私は友だちに花をあげる",
+          "note": "The receiver is never me. If it is my family, the giver has to be me or someone in the family."
+        },
+        {
+          "word_class": "noun",
+          "pattern": "giver が + 私に + thing を + くれる",
+          "example": "花 → 友だちが私に花をくれる",
+          "note": "私に is usually left out."
+        },
+        {
+          "word_class": "noun",
+          "pattern": "receiver は + giver に / から + thing を + もらう",
+          "example": "花 → 私は友だちに花をもらう",
+          "note": "Here に means \"from\"."
+        }
+      ],
+      "conjugations": [
+        { "form": "あげます / あげました", "register": "polite" },
+        { "form": "くれます / くれました", "register": "polite" },
+        { "form": "もらいます / もらいました", "register": "polite" },
+        { "form": "あげる / あげた", "register": "casual" },
+        { "form": "くれる / くれた", "register": "casual" },
+        { "form": "もらう / もらった", "register": "casual" }
+      ],
+      "pitfalls": [
+        {
+          "id": "qfvh8q",
+          "heading": "Never あげる when the gift comes to me",
+          "explanation": "English uses \"give\" both ways, but あげる only goes away from me. When someone gives to me, or someone outside the family gives to my family, it must be くれる: 先生が私に本をくれました.",
+          "wrong": "先生が私に本をあげました",
+          "examples": [
+            { "id": "r5yer6", "jp": "先生が私に本をくれました。", "en": "The teacher gave me a book." }
+          ]
+        },
+        {
+          "id": "3y64rg",
+          "heading": "Never くれる for what I give",
+          "explanation": "くれる always comes towards me, so I can't be the giver. When I give, use あげる: 私は友だちに本をあげました.",
+          "wrong": "私は友だちに本をくれました",
+          "examples": [
+            { "id": "5djbi6", "jp": "私は友だちに本をあげました。", "en": "I gave my friend a book." }
+          ]
+        },
+        {
+          "id": "ft4k6t",
+          "heading": "With もらう, に means \"from\"",
+          "explanation": "With あげる and くれる, に marks the person who receives. With もらう it marks the person who gives, so 母にもらいました is \"I got it from my mother\", not \"to my mother\".",
+          "examples": [
+            { "id": "ritz95", "jp": "母に花をあげました。", "en": "I gave my mother flowers." },
+            { "id": "d4g3rc", "jp": "母に花をもらいました。", "en": "I got flowers from my mother." }
+          ]
+        }
+      ],
+      "related": ["te-giving-receiving", "particle-kara-made"]
+    },
+    {
+      "id": "te-giving-receiving",
+      "title": "〜てあげる・〜てくれる・〜てもらう",
+      "summary": "The て-form plus a giving verb makes the action a favour: 〜てくれる is done for me, 〜てもらう is what I have someone do, and 〜てあげる is done for someone else.",
+      "keywords": ["favour", "favor", "do for me", "do for someone", "have someone do", "get someone to", "kindness", "thank you for"],
+      "jlpt": "N4",
+      "taught_in": [
+        { "book": "genki-2", "lesson": 16, "reviewed": false }
+      ],
+      "usages": [
+        {
+          "id": "iz9bgi",
+          "heading": "〜てくれる: someone does it for me",
+          "explanation": "The person who helps is the subject. It shows that I was glad of the help, or that my family was.",
+          "examples": [
+            { "id": "jwkf6p", "jp": "友だちが宿題を手伝ってくれました。", "en": "A friend helped me with my homework." },
+            { "id": "iimrdn", "jp": "兄が自転車を直してくれました。", "en": "My older brother fixed my bike for me." }
+          ]
+        },
+        {
+          "id": "u2nepr",
+          "heading": "〜てもらう: I have someone do it",
+          "explanation": "Now I am the subject, and the person who helps takes に. It often means that I asked for the favour.",
+          "examples": [
+            { "id": "tanyhv", "jp": "兄に自転車を直してもらいました。", "en": "I had my older brother fix my bike.", "particle_blanks": [{ "particle": "に", "at": 1 }] },
+            { "id": "6fp4jd", "jp": "友だちに写真を撮ってもらいました。", "en": "I had a friend take a photo for me.", "particle_blanks": [{ "particle": "に", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "pgk59s",
+          "heading": "〜てあげる: I do it for someone",
+          "explanation": "The other person keeps the particle the main verb gives them: 妹に読む, so 妹に読んであげる; 友だちを送る, so 友だちを送ってあげる.",
+          "examples": [
+            { "id": "kbn86f", "jp": "妹に本を読んであげました。", "en": "I read a book to my little sister.", "particle_blanks": [{ "particle": "に", "at": 1 }] },
+            { "id": "86t8xp", "jp": "友だちを駅まで送ってあげました。", "en": "I took my friend to the station.", "particle_blanks": [{ "particle": "を", "at": 3 }] }
+          ]
+        },
+        {
+          "id": "mrcv34",
+          "heading": "Asking a favour: 〜てくれませんか, 〜てもらえませんか",
+          "explanation": "As negative questions, these ask for help. 〜てもらえませんか is a little softer than 〜てくれませんか. With friends, use 〜てくれない or 〜てもらえない with rising intonation.",
+          "examples": [
+            { "id": "5fvpkn", "jp": "ちょっと手伝ってくれませんか。", "en": "Could you help me for a moment?" },
+            { "id": "uhwa5y", "jp": "すみません、写真を撮ってもらえませんか。", "en": "Excuse me, could you take a photo for me?" }
+          ]
+        },
+        {
+          "id": "f6kvt6",
+          "heading": "Thanking: 〜てくれてありがとう",
+          "explanation": "To thank someone for doing something, put 〜てくれて before ありがとう.",
+          "examples": [
+            { "id": "dkm7h2", "jp": "手伝ってくれてありがとう。", "en": "Thank you for helping me." },
+            { "id": "hq5u7u", "jp": "来てくれてありがとう。", "en": "Thank you for coming." }
+          ]
+        }
+      ],
+      "attachment": [
+        {
+          "word_class": "verb",
+          "slots": ["te"],
+          "then": "あげる",
+          "pattern": "て-form + あげる",
+          "example": "読む → 読んであげる / 送る → 送ってあげる / 作る → 作ってあげる"
+        },
+        {
+          "word_class": "verb",
+          "slots": ["te"],
+          "then": "くれる",
+          "pattern": "て-form + くれる",
+          "example": "手伝う → 手伝ってくれる / 待つ → 待ってくれる / 来る → 来てくれる"
+        },
+        {
+          "word_class": "verb",
+          "slots": ["te"],
+          "then": "もらう",
+          "pattern": "て-form + もらう",
+          "example": "直す → 直してもらう / 教える → 教えてもらう / 撮る → 撮ってもらう"
+        }
+      ],
+      "conjugations": [
+        { "form": "〜てあげます / 〜てあげました", "register": "polite" },
+        { "form": "〜てくれます / 〜てくれました", "register": "polite" },
+        { "form": "〜てもらいます / 〜てもらいました", "register": "polite" },
+        { "form": "〜てくれませんか / 〜てもらえませんか", "register": "polite", "note": "Asking a favour." },
+        { "form": "〜てあげる / 〜てあげた", "register": "casual" },
+        { "form": "〜てくれる / 〜てくれた", "register": "casual" },
+        { "form": "〜てもらう / 〜てもらった", "register": "casual" }
+      ],
+      "pitfalls": [
+        {
+          "id": "yx9pk2",
+          "heading": "Don't offer 〜てあげる to someone above you",
+          "explanation": "〜てあげる points out that you are doing a favour, so it sounds condescending to a teacher or a boss, and often to anyone you say it to directly. Offer with 〜ましょうか instead: 荷物を持ちましょうか.",
+          "wrong": "先生、荷物を持ってあげましょうか",
+          "examples": [
+            { "id": "jdjd66", "jp": "先生、荷物を持ちましょうか。", "en": "Shall I carry your bags?" }
+          ]
+        },
+        {
+          "id": "gzske7",
+          "heading": "Done for me: くれる, not あげる",
+          "explanation": "As with gifts, あげる only goes away from me. When someone does something for me, use 〜てくれる: 教えてくれました.",
+          "wrong": "友だちが私に日本語を教えてあげました",
+          "examples": [
+            { "id": "yj6h2u", "jp": "友だちが私に日本語を教えてくれました。", "en": "A friend taught me Japanese." }
+          ]
+        },
+        {
+          "id": "5ikhh9",
+          "heading": "Who does it: が with くれる, に with もらう",
+          "explanation": "Both sentences below are about the same favour, but the person who helps is marked differently. 友だちが手伝ってもらいました would mean that my friend was the one who got help.",
+          "examples": [
+            { "id": "q8377k", "jp": "友だちが手伝ってくれました。", "en": "A friend helped me." },
+            { "id": "2zs6xv", "jp": "友だちに手伝ってもらいました。", "en": "I got a friend to help me." }
+          ]
+        }
+      ],
+      "contrasts": [
+        {
+          "pattern": "the plain verb (手伝いました)",
+          "explanation": "The plain verb only reports what happened. When someone did it for you, leaving out くれる can sound cold, as if you weren't grateful.",
+          "examples": [
+            { "id": "vvjju3", "jp": "友だちが手伝ってくれました。", "en": "A friend helped me. (and I'm grateful)" },
+            { "id": "xuu7kb", "jp": "友だちが手伝いました。", "en": "A friend helped. (just a fact)" }
+          ]
+        }
+      ],
+      "related": ["giving-receiving", "te-kudasai"]
+    },
+    {
       "id": "particle-wa-ga",
       "title": "は・が",
       "summary": "は (read わ) marks the topic, what the sentence is about: 私は学生です. が marks the subject, often new information: だれが来ましたか. Some words, like ある, 好き and わかる, always take が.",
@@ -4320,7 +4566,7 @@
           ]
         }
       ],
-      "related": ["particle-he", "node"]
+      "related": ["particle-he", "node", "giving-receiving"]
     },
     {
       "id": "particle-no",

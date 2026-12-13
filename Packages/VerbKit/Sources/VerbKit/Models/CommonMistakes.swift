@@ -87,6 +87,8 @@ public enum CommonMistakes {
         "adverb-ku-ni#0": .joining, "adverb-ku-ni#1": .joining,
         "to-omou#0": .joining, "to-omou#1": .joining, "to-omou#2": .meaningAndRegister,
         "relative-clauses#0": .joining, "relative-clauses#1": .joining, "relative-clauses#2": .joining,
+        "giving-receiving#0": .meaningAndRegister, "giving-receiving#1": .meaningAndRegister, "giving-receiving#2": .meaningAndRegister,
+        "te-giving-receiving#0": .meaningAndRegister, "te-giving-receiving#1": .meaningAndRegister, "te-giving-receiving#2": .lookAlike,
         "particle-wa-ga#0": .lookAlike, "particle-wa-ga#1": .joining, "particle-wa-ga#2": .lookAlike,
         "particle-wo#0": .lookAlike, "particle-wo#1": .joining, "particle-wo#2": .lookAlike,
         "particle-ni-de#0": .lookAlike, "particle-ni-de#1": .joining,
