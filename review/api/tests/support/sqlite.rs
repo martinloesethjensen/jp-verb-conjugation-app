@@ -1839,6 +1839,52 @@ impl CourseStore for SqliteStore {
         Ok(())
     }
 
+    async fn move_proposal(
+        &self,
+        course_id: &str,
+        lesson_id: &str,
+        target: &Target,
+        (old_id, new_id): (i64, i64),
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let mut conn = self.conn.borrow_mut();
+        let tx = conn.transaction().map_err(backend)?;
+        tx.execute(
+            MOVE_PROPOSAL_ITEM,
+            params![
+                course_id,
+                lesson_id,
+                target.dataset,
+                target.kind,
+                target.item_id,
+                old_id,
+                new_id
+            ],
+        )
+        .map_err(backend)?;
+        let n = tx
+            .execute(TOUCH_AFTER_WRITE, params![course_id, now])
+            .map_err(backend)?;
+        require_written(n, CourseError::Conflict)?;
+        tx.execute(
+            AUDIT_AFTER_WRITE,
+            params![
+                now,
+                by,
+                "course.propose",
+                audit_target(course_id),
+                format!(
+                    "lesson={lesson_id} item={} proposal={new_id} replaces={old_id}",
+                    target.audit_name()
+                )
+            ],
+        )
+        .map_err(backend)?;
+        tx.commit().map_err(backend)?;
+        Ok(())
+    }
+
     async fn proposal_courses(&self, ids: &[i64]) -> Result<Vec<ProposalCourse>, CourseError> {
         if ids.is_empty() {
             return Ok(Vec::new());

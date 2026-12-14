@@ -118,10 +118,10 @@ pub fn run(course: &Course, book: Book) -> Checks {
         "No grammar proposal was declined or withdrawn",
         ids(&|l| proposal_in(l, &|s| matches!(s, "declined" | "withdrawn"))),
     ));
-    // Open proposals wait for a teacher or the owner: a course can be sent for review meanwhile.
+    // Open proposals wait for a teacher or Martin: a course can be sent for review meanwhile.
     let mut waiting = check(
         "proposals_accepted",
-        "No grammar proposal is still waiting for a teacher or the owner",
+        "No grammar proposal is still waiting for a teacher or Martin",
         ids(&|l| proposal_in(l, &|s| s == "open")),
     );
     waiting.blocks_send = false;

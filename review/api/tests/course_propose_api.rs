@@ -149,9 +149,13 @@ async fn proposal_lands_in_inbox_and_lesson() {
         open[0]["course"],
         json!({"id": id, "title": "Secret title", "lesson": 1, "visible": false})
     );
-    // The owner may open any draft.
+    // The owner may open any draft: then it says whose it is and where it stands, never an email.
     let open = inbox(&s, MARTIN).await;
-    assert_eq!(open[0]["course"]["visible"], true);
+    assert_eq!(
+        open[0]["course"],
+        json!({"id": id, "title": "Secret title", "lesson": 1, "visible": true,
+               "mine": false, "status": "draft"})
+    );
     // The audit rows: the suggestion's and the course's.
     assert_eq!(
         count(
@@ -167,6 +171,23 @@ async fn proposal_lands_in_inbox_and_lesson() {
         ),
         1
     );
+    // The author, a teacher, sees it as theirs.
+    let (own, own_lesson) = draft(&s, KEIKO, verbs(&s, 1)).await;
+    let r = propose(&s, KEIKO, &own, &own_lesson, {
+        let mut f = point("other");
+        f["title"] = json!("ながら");
+        f
+    })
+    .await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    let mine = inbox(&s, KEIKO).await;
+    let theirs = mine
+        .iter()
+        .find(|x| x["course"]["id"] == json!(own))
+        .unwrap();
+    assert_eq!(theirs["course"]["mine"], true);
+    assert_eq!(theirs["course"]["status"], "draft");
+    assert!(!json!(mine).to_string().contains('@'));
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -741,4 +762,135 @@ async fn the_inbox_shows_the_course_to_deciders_and_nowhere_else() {
         "UPDATE courses SET status = 'in_review' WHERE id = '{id}'"
     ));
     assert_eq!(inbox(&s, KEIKO).await[0]["course"]["visible"], true);
+}
+
+/// The item of a point in a lesson (by position in the course JSON).
+fn item_of(c: &Value, lesson: usize, i: usize) -> Value {
+    c["lessons"][lesson]["items"][i].clone()
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn proposing_again_after_a_decline_or_withdrawal_moves_the_item() {
+    for dead in ["declined", "withdrawn"] {
+        let s = seeded().await;
+        let (id, lesson) = draft(&s, AIKO, verbs(&s, 2)).await;
+        let first = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+        let old = item_of(&first.body, 0, 2)["proposal"]["id"].clone();
+        // Another point after it, so the item has a neighbour to keep its place against.
+        let mut other = point("another");
+        other["title"] = json!("ながら");
+        let after = propose(&s, AIKO, &id, &lesson, other).await;
+        assert_eq!(after.status, 201, "{}", after.body);
+        s.execute(&format!(
+            "UPDATE suggestions SET status = '{dead}' WHERE id = {old}"
+        ));
+        let r = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+        assert_eq!(r.status, 201, "{dead}: {}", r.body);
+        let item = item_of(&r.body, 0, 2);
+        assert_eq!(item["item_id"], "miteiru", "same position");
+        assert_eq!(item["proposal"]["status"], "open", "{dead}");
+        assert_ne!(item["proposal"]["id"], old);
+        assert_eq!(r.body["lessons"][0]["items"].as_array().unwrap().len(), 4);
+        assert_eq!(
+            count(
+                &s,
+                "SELECT COUNT(*) FROM audit_log WHERE action = 'course.propose'"
+            ),
+            3,
+            "one audit row for the move"
+        );
+        let rows = inbox(&s, KEIKO).await;
+        let mine = rows
+            .iter()
+            .find(|x| x["id"] == item["proposal"]["id"])
+            .unwrap();
+        assert_eq!(mine["course"]["id"], json!(id));
+        assert_eq!(mine["course"]["lesson"], 1);
+        // Once it is open again, a repeat changes nothing.
+        let again = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+        assert_eq!(again.status, 200, "{}", again.body);
+        assert_eq!(
+            item_of(&again.body, 0, 2)["proposal"]["id"],
+            item["proposal"]["id"]
+        );
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn moving_the_proposal_works_in_a_full_lesson() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let first = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    let old = item_of(&first.body, 0, 1)["proposal"]["id"].clone();
+    s.execute(&format!(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 78) \
+         INSERT INTO course_items (course_id, lesson_id, position, dataset, kind, item_id) \
+         SELECT '{id}', '{lesson}', i + 10, 'verbs', 'entry', 'filler' || i FROM n"
+    ));
+    s.execute(&format!(
+        "UPDATE suggestions SET status = 'declined' WHERE id = {old}"
+    ));
+    let r = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    assert_eq!(course_items(&s, &id), 80);
+    assert_eq!(item_of(&r.body, 0, 1)["proposal"]["status"], "open");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn only_the_lesson_proposed_from_moves() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let c = course(&s, &id, AIKO).await;
+    let mut lessons = c["lessons"].as_array().unwrap().clone();
+    lessons.push(json!({"title": "Drink", "goal": "Order a drink", "note": "", "items": []}));
+    let saved = post(
+        &s,
+        "/api/course/save",
+        json!({"id": id, "title": "Secret title", "lessons": lessons}),
+        AIKO,
+    )
+    .await;
+    let second = saved.body["lessons"][1]["id"].as_str().unwrap().to_string();
+    let first = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    let old = item_of(&first.body, 0, 1)["proposal"]["id"].clone();
+    assert_eq!(
+        propose(&s, AIKO, &id, &second, point("miteiru"))
+            .await
+            .status,
+        200
+    );
+    s.execute(&format!(
+        "UPDATE suggestions SET status = 'declined' WHERE id = {old}"
+    ));
+    let r = propose(&s, AIKO, &id, &second, point("miteiru")).await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    assert_eq!(
+        item_of(&r.body, 0, 1)["proposal"]["id"],
+        old,
+        "lesson 1 is left alone"
+    );
+    assert_eq!(item_of(&r.body, 0, 1)["proposal"]["status"], "declined");
+    assert_eq!(item_of(&r.body, 1, 0)["proposal"]["status"], "open");
+    assert_ne!(item_of(&r.body, 1, 0)["proposal"]["id"], old);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_failed_move_withdraws_the_new_suggestion() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let first = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    let old = item_of(&first.body, 0, 1)["proposal"]["id"].clone();
+    s.execute(&format!(
+        "UPDATE suggestions SET status = 'declined' WHERE id = {old}"
+    ));
+    s.execute(&format!(
+        "CREATE TRIGGER race AFTER INSERT ON suggestions BEGIN \
+         UPDATE courses SET status = 'in_review' WHERE id = '{id}'; END"
+    ));
+    let r = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert_eq!(
+        count(&s, "SELECT COUNT(*) FROM suggestions WHERE status = 'open'"),
+        0
+    );
 }

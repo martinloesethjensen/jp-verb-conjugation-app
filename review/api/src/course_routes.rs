@@ -847,22 +847,48 @@ pub async fn propose<S: Store + ReviewStore + CourseStore>(
         kind: "entry".into(),
         item_id,
     };
-    let there = |c: &Course| {
+    // The item of this point in this lesson, if the lesson has it, with its proposal.
+    let held = |c: &Course| {
         c.lessons
             .iter()
             .filter(|l| l.id == body.lesson)
             .flat_map(|l| l.items.iter())
-            .any(|i| {
+            .find(|i| {
                 i.dataset == target.dataset && i.kind == target.kind && i.item_id == target.item_id
             })
+            .cloned()
     };
-    if there(&course) {
-        return course_json(200, &course);
-    }
-    match store
-        .link_proposal(&body.course, &body.lesson, &target, id, &by.email, now)
-        .await
-    {
+    // The item is there. If its proposal is dead (declined or withdrawn) the new suggestion replaces it in
+    // place; otherwise nothing is written.
+    let moved_from = match held(&course) {
+        Some(item) => match item.proposal {
+            Some(p) if p.id != id && matches!(p.status.as_str(), "declined" | "withdrawn") => {
+                Some(p.id)
+            }
+            _ => return course_json(200, &course),
+        },
+        None => None,
+    };
+    let written = match moved_from {
+        Some(old) => {
+            store
+                .move_proposal(
+                    &body.course,
+                    &body.lesson,
+                    &target,
+                    (old, id),
+                    &by.email,
+                    now,
+                )
+                .await
+        }
+        None => {
+            store
+                .link_proposal(&body.course, &body.lesson, &target, id, &by.email, now)
+                .await
+        }
+    };
+    match written {
         Ok(()) => {
             let saved = tri!(visible_course(store, &body.course, by).await);
             course_json(if created { 201 } else { 200 }, &saved)
@@ -877,7 +903,7 @@ pub async fn propose<S: Store + ReviewStore + CourseStore>(
                 }
             } else if let Ok(saved) = visible_course(store, &body.course, by).await {
                 // A repeat that raced the first one: the item is there now.
-                if there(&saved) {
+                if held(&saved).is_some_and(|i| i.proposal.is_some_and(|p| p.id == id)) {
                     return course_json(200, &saved);
                 }
             }

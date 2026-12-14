@@ -797,6 +797,14 @@ pub const INSERT_PROPOSAL_ITEM: &str = "INSERT INTO course_items (course_id, les
      AND NOT EXISTS (SELECT 1 FROM course_items WHERE course_id = ?1 AND lesson_id = ?2 \
        AND dataset = ?3 AND kind = ?4 AND item_id = ?5)";
 
+/// ?1 course, ?2 lesson, ?3 dataset, ?4 kind, ?5 item id, ?6 old proposal id, ?7 new proposal id: the item in that
+/// lesson keeps its place and points at the new suggestion, if the course is still a draft and the old one was
+/// declined or withdrawn.
+pub const MOVE_PROPOSAL_ITEM: &str = "UPDATE course_items SET proposal_id = ?7 \
+     WHERE course_id = ?1 AND lesson_id = ?2 AND dataset = ?3 AND kind = ?4 AND item_id = ?5 AND proposal_id = ?6 \
+     AND (SELECT status FROM suggestions WHERE id = ?6) IN ('declined', 'withdrawn') \
+     AND (SELECT status FROM courses WHERE id = ?1) = 'draft'";
+
 /// ?1 course, ?2 now: the link touches the course, after `INSERT_PROPOSAL_ITEM` wrote its row.
 pub const TOUCH_AFTER_WRITE: &str =
     "UPDATE courses SET updated_at = ?2 WHERE id = ?1 AND status = 'draft' AND changes() > 0";
@@ -1003,6 +1011,19 @@ pub trait CourseStore {
         lesson_id: &str,
         target: &Target,
         proposal_id: i64,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError>;
+
+    /// Points a lesson's item at a new suggestion in place of its declined or withdrawn one, touching the course
+    /// with its audit row in one batch (`proposals` are the old and the new suggestion ids). `Conflict` when nothing was written (not a draft any more, or the old
+    /// proposal isn't dead or isn't the item's).
+    async fn move_proposal(
+        &self,
+        course_id: &str,
+        lesson_id: &str,
+        target: &Target,
+        proposals: (i64, i64),
         by: &str,
         now: &str,
     ) -> Result<(), CourseError>;

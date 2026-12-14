@@ -753,7 +753,14 @@ pub async fn inbox<S: Store + ReviewStore + CourseStore>(
             None if by.role.decides_all() => (mine().next()?, false),
             None => return None,
         };
-        Some(json!({ "id": c.course_id, "title": c.title, "lesson": c.lesson, "visible": visible }))
+        let mut course =
+            json!({ "id": c.course_id, "title": c.title, "lesson": c.lesson, "visible": visible });
+        // Who it belongs to and where it stands are for those who may open it; a private draft stays private.
+        if visible {
+            course["mine"] = json!(c.author == by.email);
+            course["status"] = json!(c.status);
+        }
+        Some(course)
     };
     let mut entries = BTreeMap::new();
     let mut out = Vec::with_capacity(suggestions.len());
