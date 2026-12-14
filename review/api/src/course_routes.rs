@@ -814,7 +814,19 @@ pub async fn propose<S: Store + ReviewStore + CourseStore>(
     let Some(lesson) = course.lessons.iter().find(|l| l.id == body.lesson) else {
         return error(400, "that course has no such lesson");
     };
-    if lesson.items.len() >= MAX_ITEMS {
+    // A full lesson takes no new point; the author's own point that is already in it passes (its id is the
+    // entry's id), and `add_one` then finds their identical suggestion and writes nothing.
+    let already = body
+        .fields
+        .get("id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| {
+            lesson
+                .items
+                .iter()
+                .any(|i| i.dataset == "grammar" && i.kind == "entry" && i.item_id == id)
+        });
+    if lesson.items.len() >= MAX_ITEMS && !already {
         return error(400, "a lesson holds at most 80 items");
     }
     let add = AddBody {
@@ -857,7 +869,12 @@ pub async fn propose<S: Store + ReviewStore + CourseStore>(
         }
         Err(e) => {
             if created {
-                let _ = store.withdraw(id, &by.email, now).await;
+                if store.withdraw(id, &by.email, now).await.is_err() {
+                    return error(
+                        500,
+                        "your suggestion was sent but not added to the lesson, and it could not be withdrawn; withdraw it from your suggestions and try again",
+                    );
+                }
             } else if let Ok(saved) = visible_course(store, &body.course, by).await {
                 // A repeat that raced the first one: the item is there now.
                 if there(&saved) {

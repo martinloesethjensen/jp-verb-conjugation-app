@@ -134,8 +134,13 @@ async fn proposal_lands_in_inbox_and_lesson() {
     assert_eq!(item["jlpt"], Value::Null);
     assert_eq!(item["proposal"]["status"], "open");
 
+    assert!(!r.body.to_string().contains('@'), "no email in {}", r.body);
     // A teacher sees the proposal in the inbox, with the draft's title, lesson number and no link.
     let open = inbox(&s, KEIKO).await;
+    assert!(
+        !json!(open).to_string().contains('@'),
+        "no email in the inbox"
+    );
     assert_eq!(open.len(), 1);
     assert_eq!(open[0]["id"], item["proposal"]["id"]);
     assert_eq!(open[0]["action"], "add");
@@ -344,6 +349,107 @@ async fn the_same_point_in_a_second_lesson_links_the_open_suggestion() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn a_lost_race_leaves_no_open_suggestion() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    // The course leaves draft after the route's checks, as the suggestion row is written.
+    s.execute(&format!(
+        "CREATE TRIGGER race AFTER INSERT ON suggestions BEGIN \
+         UPDATE courses SET status = 'in_review' WHERE id = '{id}'; END"
+    ));
+    let r = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert_eq!(suggestions(&s), 1);
+    assert_eq!(
+        count(&s, "SELECT COUNT(*) FROM suggestions WHERE status = 'open'"),
+        0,
+        "no open suggestion"
+    );
+    assert_eq!(
+        count(
+            &s,
+            "SELECT COUNT(*) FROM suggestions WHERE status = 'withdrawn'"
+        ),
+        1
+    );
+    assert_eq!(course_items(&s, &id), 1, "no course item");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_failed_withdraw_is_not_silent() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    s.execute(&format!(
+        "CREATE TRIGGER race AFTER INSERT ON suggestions BEGIN \
+         UPDATE courses SET status = 'in_review' WHERE id = '{id}'; END"
+    ));
+    s.execute(
+        "CREATE TRIGGER stuck BEFORE UPDATE ON suggestions BEGIN SELECT RAISE(ABORT, 'no'); END",
+    );
+    let r = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(r.status, 500, "{}", r.body);
+    assert!(
+        r.body["error"]
+            .as_str()
+            .unwrap()
+            .contains("sent but not added to the lesson"),
+        "{}",
+        r.body
+    );
+    assert_eq!(course_items(&s, &id), 1);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_repeat_in_a_full_lesson_is_still_ok_and_a_new_point_is_not() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let first = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(first.status, 201);
+    s.execute(&format!(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 78) \
+         INSERT INTO course_items (course_id, lesson_id, position, dataset, kind, item_id) \
+         SELECT '{id}', '{lesson}', i + 10, 'verbs', 'entry', 'filler' || i FROM n"
+    ));
+    assert_eq!(course_items(&s, &id), 80);
+    let before = (suggestions(&s), course_items(&s, &id));
+    let again = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(again.status, 200, "{}", again.body);
+    assert_eq!((suggestions(&s), course_items(&s, &id)), before);
+    let other = propose(&s, AIKO, &id, &lesson, point("another")).await;
+    assert_eq!(other.status, 400, "{}", other.body);
+    assert_eq!((suggestions(&s), course_items(&s, &id)), before);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_inbox_prefers_a_course_the_viewer_may_open() {
+    let s = seeded().await;
+    let (a, lesson_a) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let (b, lesson_b) = draft(&s, AIKO, verbs(&s, 1)).await;
+    assert_eq!(
+        propose(&s, AIKO, &a, &lesson_a, point("miteiru"))
+            .await
+            .status,
+        201
+    );
+    assert_eq!(
+        propose(&s, AIKO, &b, &lesson_b, point("miteiru"))
+            .await
+            .status,
+        200
+    );
+    // One is a private draft, the other is in review: a teacher is pointed to the one she can open.
+    for (draft_id, open_id) in [(&a, &b), (&b, &a)] {
+        s.execute("UPDATE courses SET status = 'draft'");
+        s.execute(&format!(
+            "UPDATE courses SET status = 'in_review' WHERE id = '{open_id}'"
+        ));
+        let rows = inbox(&s, KEIKO).await;
+        assert_eq!(rows[0]["course"]["id"], json!(open_id), "not {draft_id}");
+        assert_eq!(rows[0]["course"]["visible"], true);
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_store_refuses_a_link_once_the_course_left_draft() {
     let s = seeded().await;
     let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
     // The status moves on between the route's checks and the link: the store refuses the link itself.

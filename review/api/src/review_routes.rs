@@ -742,12 +742,18 @@ pub async fn inbox<S: Store + ReviewStore + CourseStore>(
         .proposal_courses(&proposal_ids)
         .await
         .map_err(|_| error(500, "the database is unavailable")));
+    // A proposal may be in several courses: prefer one the viewer may open, else (deciders only) the earliest.
     let course_of = |id: i64| {
-        let c = in_courses.iter().find(|c| c.proposal_id == id)?;
-        let visible = crate::course_routes::can_see(&c.status, &c.author, by);
-        (by.role.decides_all() || visible).then(|| {
-            json!({ "id": c.course_id, "title": c.title, "lesson": c.lesson, "visible": visible })
-        })
+        let mine = || in_courses.iter().filter(|c| c.proposal_id == id);
+        let opens = |c: &&crate::course_store::ProposalCourse| {
+            crate::course_routes::can_see(&c.status, &c.author, by)
+        };
+        let (c, visible) = match mine().find(opens) {
+            Some(c) => (c, true),
+            None if by.role.decides_all() => (mine().next()?, false),
+            None => return None,
+        };
+        Some(json!({ "id": c.course_id, "title": c.title, "lesson": c.lesson, "visible": visible }))
     };
     let mut entries = BTreeMap::new();
     let mut out = Vec::with_capacity(suggestions.len());
