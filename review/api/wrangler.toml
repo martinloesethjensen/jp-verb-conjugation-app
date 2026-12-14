@@ -8,7 +8,7 @@ preview_urls = false
 routes = [{ pattern = "review.martinloeseth.dev/api/*", zone_name = "martinloeseth.dev" }]
 
 [build]
-command = "cargo install -q worker-build@0.8.7 --locked && worker-build --release"
+command = "./build.sh"
 
 [vars]
 SITE_ORIGIN = "https://review.martinloeseth.dev"
