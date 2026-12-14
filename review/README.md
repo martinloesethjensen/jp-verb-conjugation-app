@@ -32,8 +32,13 @@ Both halves deploy themselves when main changes; CI never holds Cloudflare crede
 - **Pages** (`review/web`) is connected to the repo: Cloudflare builds and deploys pushes that touch
   `review/web/`.
 - **Worker** (`review/api`) uses Workers Builds: Cloudflare builds and deploys pushes that touch `review/api/`.
-- **Database migrations** are manual. When a PR adds a file under `review/api/migrations/`, run
-  `npm run migrate` in `review/api` after it merges.
+  `review/api/build.sh` installs Rust there first, because their build image has none. Until December 2026 it
+  didn't, so every one of these builds failed and only deploys by hand reached the site.
+- **Check that a merge went live:** the merge commit's "Workers Builds: kotobatable-review-api" check is green on
+  GitHub, and `npx wrangler deployments list` in `review/api` shows a new deployment.
+- **Database migrations** are manual, and merging deploys the Worker within minutes. When a PR adds a file under
+  `review/api/migrations/`, check its note below for the order. If the migration only adds tables or columns, run
+  `npm run migrate` in `review/api` from the PR's branch before merging.
 - **Hash changes reset approvals.** Plan 7 (2026-11-08) made a verb's entry hash include its common phrases,
   so the first data load after that deploy gives every verb entry a new hash. Approvals of verb entries made
   before it stop counting (approve them again), and open or accepted-but-unexported changes to verb entries
