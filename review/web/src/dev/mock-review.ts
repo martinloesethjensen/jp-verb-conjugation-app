@@ -867,5 +867,29 @@ export function reviewMock(ctx: ReviewContext) {
 		};
 	}
 
-	return { handle, counts };
+	/** What the course mock uses to propose, withdraw and read a grammar proposal (course_routes.rs' `propose`). */
+	const proposals = {
+		add: (body: Json) => (handle('/add', 'POST', new URLSearchParams(), body) ?? [500, { error: 'no add' }]) as Reply,
+		withdraw: (id: number) => (handle('/suggest/withdraw', 'POST', new URLSearchParams(), { id }) ?? [500, { error: 'no withdraw' }]) as Reply,
+		info(id: number) {
+			const s = suggestions.find((x) => x.id === id);
+			if (!s) return undefined;
+			// An accepted point takes the wording the decider edited it to.
+			const accepted = s.status === 'accepted' ? (s.admin_edit ?? s.proposed) : null;
+			return { status: s.status, title: String(accepted?.title ?? s.item_title), jlpt: String((accepted ?? s.proposed)?.jlpt ?? '') || null };
+		},
+		seed(fields: Record<string, string>, author: string, status: string) {
+			const { item, id, title } = mockItem('grammar', 'entry', fields);
+			const decided = status === 'open' ? {} : { decided_at: '2026-11-21T09:00:00Z', decided_by: ctx.users.find((u) => u.role === 'admin')?.email };
+			suggestions.push({
+				id: nextId++, action: 'add', dataset: 'grammar', kind: 'entry', item_id: id, entry_id: id, item_title: title, author,
+				status, base_hash: '', proposed: item, furigana: null, dropped_blanks: 0, comment: '', admin_edit: null,
+				created_at: '2026-11-20T09:00:00Z', decided_at: null, parent_kind: null, parent_id: null, ...decided
+			});
+			markRead(author, nextId - 1, '2026-11-22T09:00:00Z');
+			return nextId - 1;
+		}
+	};
+
+	return { handle, counts, proposals };
 }

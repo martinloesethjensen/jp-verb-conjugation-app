@@ -12,10 +12,10 @@ const lessons = [
 const result = (over: Partial<Result> = {}): Result => ({
 	ok: false,
 	checks: [
-		{ id: 'has_lessons', ok: true, text: 'The course has at least one lesson', lessons: [] },
-		{ id: 'lesson_goals', ok: false, text: 'Every lesson says what learners can do after it', lessons: ['aaa111'] },
-		{ id: 'lesson_items', ok: false, text: 'Every lesson has at least one item', lessons: ['aaa111', 'bbb222'] },
-		{ id: 'own_words', ok: false, text: 'The author ticked that nothing is copied from a textbook', lessons: [] }
+		{ id: 'has_lessons', ok: true, text: 'The course has at least one lesson', lessons: [], blocks_send: true },
+		{ id: 'lesson_goals', ok: false, text: 'Every lesson says what learners can do after it', lessons: ['aaa111'], blocks_send: true },
+		{ id: 'lesson_items', ok: false, text: 'Every lesson has at least one item', lessons: ['aaa111', 'bbb222'], blocks_send: true },
+		{ id: 'own_words', ok: false, text: 'The author ticked that nothing is copied from a textbook', lessons: [], blocks_send: true }
 	],
 	info: [],
 	...over

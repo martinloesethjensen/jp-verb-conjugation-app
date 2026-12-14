@@ -376,7 +376,12 @@ export type QueueFilter = {
 
 export type QueuePreview = { count: number; items: QueueItem[]; unmatched: string[] };
 
+/** The course a grammar proposal was made from. `lesson` counts from 1; `visible` false means do not link. */
+export type ProposalCourse = { id: string; title: string; lesson: number; visible: boolean };
+
 export type InboxSuggestion = Suggestion & {
+	/** Set when the suggestion is a grammar point proposed from a course lesson; else null. */
+	course?: ProposalCourse | null;
 	/** The target's JSON now, or null when it left the data. */
 	current: Record<string, unknown> | null;
 	/** Set when accepting removes a whole verb or word. */
@@ -715,6 +720,19 @@ export const createCourse = (start: CourseStart) =>
 
 export const saveCourse = (course: CourseSave) => request<Course>('/api/course/save', course);
 
+/** What `POST /api/course/propose` takes: a new grammar point's fields (as `/api/add`), and the lesson it joins. */
+export type CourseProposal = {
+	course: string;
+	lesson: string;
+	fields: Record<string, string>;
+	furigana?: Record<string, string>;
+	comment?: string;
+};
+
+/** Suggests a new grammar point and puts it in the lesson as "Proposed"; answers the course with it last in the
+ * lesson. The author's own identical open suggestion is linked instead of failing. */
+export const proposeGrammar = (proposal: CourseProposal) => request<Course>('/api/course/propose', proposal);
+
 export const deleteCourse = (id: string) => request<{ deleted: string }>('/api/course/delete', { id });
 
 export const searchCourseItems = async (q: string, kind?: CourseKind) =>
@@ -729,7 +747,14 @@ export const getBooks = async () => (await request<{ books: Book[] }>('/api/book
 // --- Course review ------------------------------------------------------------------------------
 
 /** One approval check; `lessons` are the ids of the lessons that fail it (empty for a whole-course check). */
-export type CourseCheck = { id: string; ok: boolean; text: string; lessons: string[] };
+export type CourseCheck = {
+	id: string;
+	ok: boolean;
+	text: string;
+	lessons: string[];
+	/** Only a failing check with this stops "Send for review"; the others stop only Approve. */
+	blocks_send: boolean;
+};
 
 /** The answer of `GET /api/course/checks`: `info` lines never block. */
 export type CourseChecks = { ok: boolean; checks: CourseCheck[]; info: string[] };

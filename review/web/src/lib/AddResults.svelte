@@ -2,7 +2,7 @@
 	// The search results of "Add from the data": each with its Japanese (furigana), English, kind and level, and an
 	// Add button. On the phone page Add toggles (a pressed Add button); on the desktop panel an added item stays "Added".
 	import type { CourseItem } from './api.ts';
-	import { KIND_LABELS, MAX_LESSON_ITEMS, sameItem, suggestHref } from './courses.ts';
+	import { KIND_LABELS, MAX_LESSON_ITEMS, sameItem, showProposeOffer, suggestHref } from './courses.ts';
 	import Japanese from './Japanese.svelte';
 	import LevelPill from './LevelPill.svelte';
 
@@ -14,6 +14,8 @@
 		full,
 		query,
 		kind,
+		proposeHref,
+		onpropose = () => {},
 		onadd,
 		onremove
 	}: {
@@ -27,6 +29,10 @@
 		full: boolean;
 		query: string;
 		kind: string;
+		/** Where "Propose a new grammar point" goes (with the search text); none: the lesson can't take one. */
+		proposeHref?: string;
+		/** Clicking it: the page saves first, then goes. */
+		onpropose?: (href: string, event: MouseEvent) => void;
 		onadd: (item: CourseItem) => void;
 		onremove: (item: CourseItem) => void;
 	} = $props();
@@ -64,7 +70,13 @@
 			{/each}
 		</ul>
 	{/if}
-	<p class="suggest">Missing a word? <a href={suggestHref(kind)}>Suggest adding it</a></p>
+	<p class="suggest">
+		Missing a word? <a href={suggestHref(kind)}>Suggest adding it</a>
+		{#if proposeHref && showProposeOffer(kind, results)}
+			or
+			<a class="propose" href={proposeHref} onclick={(event) => onpropose(proposeHref, event)}>Propose a new grammar point</a>
+		{/if}
+	</p>
 </div>
 
 <style>
@@ -75,6 +87,12 @@
 	.results .suggest {
 		margin-top: 1rem;
 		color: var(--muted);
+	}
+
+	.suggest :global(a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 	}
 
 	ul {

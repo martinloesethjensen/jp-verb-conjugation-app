@@ -7,12 +7,16 @@
 		afterRemoveFocus,
 		KIND_LABELS,
 		MAX_TEXT,
+		mayWithdrawProposal,
 		moveItem,
 		moveTo,
+		PROPOSAL_OPEN_NOTE,
 		removeItem,
+		showsGone,
 		type EditorLesson
 	} from './courses.ts';
 	import Japanese from './Japanese.svelte';
+	import ProposalPill from './ProposalPill.svelte';
 
 	let {
 		lesson = $bindable(),
@@ -26,6 +30,7 @@
 		onremove,
 		onmove,
 		onadd,
+		onwithdraw = () => {},
 		onback
 	}: {
 		lesson: EditorLesson;
@@ -42,6 +47,8 @@
 		/** Move the whole lesson one place earlier (-1) or later (1). */
 		onmove: (direction: -1 | 1) => void;
 		onadd: (event: MouseEvent) => void;
+		/** "Withdraw the proposal" on an open one: withdraws it, removes the item and saves. */
+		onwithdraw?: (item: CourseItem) => void;
 		/** Phone: back to the list of lessons. */
 		onback: () => void;
 	} = $props();
@@ -156,8 +163,15 @@
 							</span>
 							{#if item.loaded}
 								{#if item.subtitle}<span class="en">{item.subtitle}</span>{/if}
-							{:else}
+							{:else if showsGone(item)}
 								<span class="gone">No longer in the data</span>
+							{/if}
+							<ProposalPill {item} />
+							{#if !item.loaded && item.proposal?.status === 'open'}
+								<span class="en">{PROPOSAL_OPEN_NOTE}</span>
+								{#if mayWithdrawProposal(item, !readonly)}
+									<button type="button" class="link withdraw" onclick={() => onwithdraw(item)}>Withdraw the proposal</button>
+								{/if}
 							{/if}
 						</span>
 						<span class="row2">
@@ -379,6 +393,11 @@
 	.gone {
 		font-size: 0.9rem;
 		font-weight: 700;
+	}
+
+	.withdraw {
+		align-self: flex-start;
+		min-height: 44px;
 	}
 
 	.pill {

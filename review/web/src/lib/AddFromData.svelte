@@ -12,6 +12,8 @@
 		inLesson,
 		readings,
 		toggle = false,
+		proposeHref,
+		onpropose,
 		onadd,
 		onremove = () => {}
 	}: {
@@ -19,6 +21,10 @@
 		inLesson: CourseItem[];
 		readings: Record<string, string>;
 		toggle?: boolean;
+		/** The address of "Propose a new grammar point" for a search text; none: not offered. */
+		proposeHref?: (pattern: string) => string;
+		/** Clicking it: the page saves what is waiting, then goes (so the late save can't drop the new item). */
+		onpropose?: (href: string, event: MouseEvent) => void;
 		onadd: (item: CourseItem) => void;
 		onremove?: (item: CourseItem) => void;
 	} = $props();
@@ -56,7 +62,7 @@
 	<FilterChips label="Kind" options={SEARCH_KIND_OPTIONS} bind:value={kind} />
 	<ErrorLine message={failure} />
 	<p class="busy muted" role="status">{busy ? 'Searching…' : ''}</p>
-	<AddResults {results} {inLesson} {readings} {toggle} {full} {query} {kind}
+	<AddResults {results} {inLesson} {readings} {toggle} {full} {query} {kind} proposeHref={proposeHref?.(query)} {onpropose}
 		onadd={(item) => ((said = `Added ${item.title}`), onadd(item))}
 		onremove={(item) => ((said = `Removed ${item.title}`), onremove(item))}
 	/>

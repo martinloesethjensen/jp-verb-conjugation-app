@@ -14,6 +14,7 @@
 		saveCourse,
 		submitCourse,
 		unsubmitCourse,
+		withdrawSuggestion,
 		type Book,
 		type Course,
 		type CourseChecks,
@@ -26,6 +27,8 @@
 		copyCreditLine,
 		droppedNotice,
 		editApprovedConfirm,
+		goAfterSave,
+		proposeHref,
 		sinceApprovalNote,
 		MAX_TEXT,
 		textbookLabel,
@@ -34,6 +37,7 @@
 		createBuilder,
 		moveItem,
 		newKey,
+		withdrawProposal,
 		toEditorLessons,
 		type EditorLesson,
 		type SaveState
@@ -251,16 +255,46 @@
 		changed();
 	}
 
-	/** Save first so the add page finds this lesson (a new one has no id until then), then go there. */
-	async function addItems(event: MouseEvent) {
+	/** Save first, then go: the add and propose pages find this lesson (a new one has no id until saved), and the
+	 * Worker replaces the whole outline on a save, so a late save would drop what the next page adds. */
+	async function leaveAfterSave(event: MouseEvent, to: (lessonId: string) => string) {
 		event.preventDefault();
 		notice = addBlocker(title, lesson);
 		if (notice) return;
-		await builder.flush();
-		const saved = lessons[current]?.id;
-		if (saved && course && !builder.unsaved()) {
-			leaving = true;
-			await goto(`/courses/add?id=${course.id}&lesson=${saved}`);
+		await goAfterSave({
+			flush: () => builder.flush(),
+			lessonId: () => lessons[current]?.id,
+			go: async (id) => {
+				leaving = true;
+				await goto(to(id));
+			}
+		});
+	}
+	const addItems = (event: MouseEvent) => leaveAfterSave(event, (id) => `/courses/add?id=${course?.id}&lesson=${id}`);
+	/** The panel's "Propose a new grammar point" link (its address already carries the search text). */
+	const proposeFromPanel = (href: string, event: MouseEvent) =>
+		leaveAfterSave(event, (id) => proposeHref(course?.id ?? '', id, new URL(href, 'https://x.invalid').searchParams.get('pattern') ?? ''));
+	const proposeFor = (pattern: string) => proposeHref(course?.id ?? '', lesson?.id ?? '', pattern);
+
+	/** "Withdraw the proposal": withdraws it, takes the item out of the lesson and saves. */
+	async function withdrawItem(item: CourseItem) {
+		const target = lessons[current];
+		if (!target || busy) return;
+		notice = null;
+		try {
+			const result = await withdrawProposal({
+				item,
+				withdraw: () => withdrawSuggestion(item.proposal!.id),
+				items: () => target.items,
+				set: (items) => {
+					target.items = items;
+					changed();
+				},
+				save: () => builder.flush()
+			});
+			if (result === 'kept') notice = "The proposal is withdrawn, but it couldn't be removed from the lesson yet. Try again, or press × on it.";
+		} catch (error) {
+			notice = problem(error);
 		}
 	}
 
@@ -383,6 +417,7 @@
 					onremove={removeLesson}
 					onmove={moveLesson}
 					onadd={addItems}
+					onwithdraw={withdrawItem}
 					onback={() => (view = 'outline')}
 				/>
 				{/key}
@@ -393,7 +428,7 @@
 		<!-- The "Add from the data" panel: wide screens only (the phone uses /courses/add); empty, it takes no space. -->
 		<aside class="data-panel" id="add-from-data-slot">
 			{#if !inert && lesson}
-				<AddFromData inLesson={lesson.items} {readings} onadd={addFromPanel} />
+				<AddFromData inLesson={lesson.items} {readings} onadd={addFromPanel} proposeHref={proposeFor} onpropose={proposeFromPanel} />
 			{/if}
 		</aside>
 	</div>

@@ -261,9 +261,12 @@ export const reviewChecks = (result: CourseChecksResult): CourseChecksResult => 
 	checks: result.checks.filter((c) => c.id !== 'own_words')
 });
 
-/** Send for review is allowed when every other check passes and the own-words box is ticked. */
+/** A failing check that doesn't stop sending, only approval (an open proposal waits for a teacher's ruling). */
+export const stillNeeded = (check: Pick<CourseCheck, 'ok' | 'blocks_send'>) => !check.ok && check.blocks_send === false;
+
+/** Send for review is allowed when no failing check blocks sending and the own-words box is ticked. */
 export const canSend = (result: CourseChecksResult, ownWords: boolean): boolean =>
-	ownWords && reviewChecks(result).checks.every((c) => c.ok);
+	ownWords && reviewChecks(result).checks.every((c) => c.ok || stillNeeded(c));
 
 export const OWN_WORDS_LABEL =
 	'Nothing here is copied from a textbook: titles, goals and notes are my own words.';
@@ -287,6 +290,21 @@ export const itemCountLabel = (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 
 /** The header's credit: "by Keiko, Teacher". */
 export const byLine = (name: string, role: string) =>
 	name ? `by ${name}, ${ROLE_NAMES[role] ?? role}` : '';
+
+/** Runs `go` once what is on screen is saved, and says whether it did. It doesn't go when the save failed or the
+ * lesson has no id yet: the Worker replaces the whole outline on a save, so a late save would drop whatever the
+ * next page added. `flush` resolves true when the server holds everything on screen. */
+export async function goAfterSave(options: {
+	flush: () => Promise<boolean>;
+	lessonId: () => string | undefined;
+	go: (lessonId: string) => Promise<void> | void;
+}): Promise<boolean> {
+	const saved = await options.flush();
+	const id = options.lessonId();
+	if (!saved || !id) return false;
+	await options.go(id);
+	return true;
+}
 
 /** Why "Add from the data" can't go to the add page yet (a new lesson must be saved first, and a save needs titles). */
 export function addBlocker(courseTitle: string, lesson: { title: string; id?: string }): string | null {
@@ -411,6 +429,88 @@ const SUGGEST_DATASETS: Record<string, string> = { verb: 'verbs', word: 'words',
 
 /** "Missing a word? Suggest adding it": the suggest page for the chosen kind (words when none, or examples). */
 export const suggestHref = (kind: string) => `/add?dataset=${SUGGEST_DATASETS[kind] ?? 'words'}`;
+
+/** The page that proposes a new grammar point into a lesson, with the search text as its starting pattern. */
+export function proposeHref(courseId: string, lessonId: string, pattern = ''): string {
+	const query = new URLSearchParams({ id: courseId, lesson: lessonId });
+	if (pattern.trim()) query.set('pattern', pattern.trim());
+	return `/courses/propose?${query}`;
+}
+
+/** "Propose a new grammar point" is offered when Grammar is the chosen kind, or the search found nothing. */
+export const showProposeOffer = (kind: string, results: unknown[] | null) =>
+	kind === 'grammar' || (results !== null && results.length === 0);
+
+// --- Proposals ----------------------------------------------------------------------------------
+
+export type ProposalPillInfo = { text: string; /** drawn dashed: still waiting */ open: boolean };
+
+const PROPOSAL_PILLS: Record<string, ProposalPillInfo> = {
+	open: { text: 'Proposed · waiting for a teacher', open: true },
+	accepted: { text: 'Accepted · in the data with a later release', open: false },
+	declined: { text: 'Declined · remove it', open: false },
+	withdrawn: { text: 'Withdrawn · remove it', open: false }
+};
+
+/** The pill on a lesson item that was proposed from the course. Once the point is in the loaded data it is a
+ * normal item, whatever its proposal says, so it has none. */
+export const proposalPill = (item: Pick<CourseItem, 'loaded' | 'proposal'>): ProposalPillInfo | null =>
+	!item.loaded && item.proposal ? (PROPOSAL_PILLS[item.proposal.status] ?? null) : null;
+
+/** "No longer in the data" says an item left the data; a proposal that isn't in yet hasn't. */
+export const showsGone = (item: Pick<CourseItem, 'loaded' | 'proposal'>) => !item.loaded && !item.proposal;
+
+export const PROPOSAL_OPEN_NOTE =
+	"New grammar point. The course can't be approved until a teacher or Martin accepts it, or you remove it.";
+
+/** The author withdraws an open proposal of a draft; the item goes with it. */
+export const mayWithdrawProposal = (item: Pick<CourseItem, 'loaded' | 'proposal'>, canEdit: boolean) =>
+	canEdit && !item.loaded && item.proposal?.status === 'open';
+
+/**
+ * "Withdraw the proposal" in the builder: withdraws it, takes the item out of the lesson and saves. If the save
+ * then fails the item comes back, now marked withdrawn (the suggestion is), so its pill never claims it is still
+ * waiting. A failed withdraw throws and changes nothing.
+ */
+export async function withdrawProposal(options: {
+	item: CourseItem;
+	withdraw: () => Promise<unknown>;
+	items: () => CourseItem[];
+	set: (items: CourseItem[]) => void;
+	save: () => Promise<boolean>;
+}): Promise<'removed' | 'kept'> {
+	await options.withdraw();
+	const withdrawn: CourseItem = options.item.proposal
+		? { ...options.item, proposal: { ...options.item.proposal, status: 'withdrawn' } }
+		: options.item;
+	const before = options.items();
+	const at = before.findIndex((i) => sameItem(i, options.item));
+	if (at < 0) return 'removed';
+	options.set(removeItem(before, at));
+	if (await options.save()) return 'removed';
+	const now = options.items();
+	options.set([...now.slice(0, at), withdrawn, ...now.slice(at)]);
+	return 'kept';
+}
+
+/** The save body for a course without one item in one lesson (the propose page's Withdraw). */
+export function outlineWithout(course: Course, lessonId: string, item: CourseItemRef): CourseSave {
+	const lessons = toEditorLessons(course).map((l) =>
+		l.id === lessonId ? { ...l, items: l.items.filter((i) => !sameItem(i, item)) } : l
+	);
+	return toSave(course.id, course.title, course.summary, lessons);
+}
+
+/** Why someone can't propose into this course, or null: only the author of a draft changes a lesson. */
+export function proposeBlocked(course: Pick<Course, 'mine' | 'status'>): string | null {
+	if (!course.mine) return 'Only the author of a course can propose a grammar point from it.';
+	if (course.status !== 'draft') return 'Only a draft can be changed. Take the course back to edit it first.';
+	return null;
+}
+
+/** The inbox card's line for a proposal made from a course lesson. */
+export const inboxCourseLine = (course: { title: string; lesson: number }) =>
+	`For the course “${course.title}”, lesson ${course.lesson}`;
 
 /** Where the lesson with this id sits, or null (no id, or it isn't in the course). */
 export const lessonIndexById = (lessons: { id?: string }[], id: string | null): number | null => {

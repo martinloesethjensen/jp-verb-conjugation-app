@@ -228,7 +228,7 @@ and II.
   It must stay free of Apple-only assumptions (see AGENTS.md, Android). The app's course picker
   and "start from this course" in My course get their own iOS design; *Course review* only sketches it.
 
-**As built (step 7, 7A–7C, 2026-12-13):** migration 0013 adds `courses`, `course_lessons`, `course_items` and
+**As built (step 7, 7A–7D, 2026-12-14):** migration 0013 adds `courses`, `course_lessons`, `course_items` and
 `course_comments`; 0014 adds `course_reads` and `course_comments.kind`. Anyone signed in may write a course, and
 only its author edits it, while it is a draft; drafts are seen by their author and the owner, everything else by
 everyone. Status goes draft → in review → approved. The author can take a course in review back, and a teacher or
@@ -242,7 +242,19 @@ while the author edits the course again. The board's second check (Yumi) is opti
 course in review or approved, and one teacher's approval is enough. The bell tells the author of comments, approval
 and requests for changes, and a commenter of later comments; the events come from `course_comments` and
 `courses.approved_at` against `course_reads`. The inbox lists the courses waiting for a teacher, and the builder
-shows the author what was said. Proposing a new grammar point from a lesson waits for 7D; exporting to
+shows the author what was said. **7D, proposing from a lesson:** the author of a draft proposes a new grammar point
+from "Add from the data" (the desktop panel and `/courses/add`, offered for Grammar or when a search finds
+nothing; the builder saves first, so the whole-outline save can't drop the new item). `/courses/propose` shows the
+suggest form from the grammar entry fields and `POST /api/course/propose` writes the same suggestion as `/api/add`
+and the lesson item in one go; the author's own identical open suggestion is linked instead of failing, and a
+failed link leaves no orphan suggestion. A lesson item with a proposal that isn't in the data yet carries a pill
+(proposed, accepted, declined, withdrawn); once the point is loaded it is a normal item and the proposal is
+ignored. Checks gained `blocks_send`: a declined or withdrawn proposal blocks sending and approving
+(`proposals_kept`), an open one blocks approving only (`proposals_accepted`), so a course can be sent while a
+teacher still decides. "Withdraw the proposal" withdraws and removes the item; removing it with × leaves the
+suggestion open. The inbox shows "For the course “…”, lesson n" to teachers and the owner even for a private
+draft (a draft's title is seen by them), with a link only when the viewer may open the course. An accepted point
+that isn't loaded takes its title and level from the accepted JSON; copies still drop it. Exporting to
 `data/courses.json`, withdrawing a published course and `exported_at` wait for 7E, so no course reaches the app yet.
 The "How it looks in the app" sketch isn't built.
 

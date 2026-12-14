@@ -17,10 +17,11 @@
 	import CourseChecks from '#lib/CourseChecks.svelte';
 	import CourseDecision from '#lib/CourseDecision.svelte';
 	import CourseThread from '#lib/CourseThread.svelte';
-	import { decisionProblem, ownWordsLine, reviewMetaLine, reviewSteps, STEP_NOTES } from '#lib/courses.ts';
+	import { decisionProblem, ownWordsLine, reviewMetaLine, reviewSteps, showsGone, STEP_NOTES } from '#lib/courses.ts';
 	import { shortDate } from '#lib/dates.ts';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import Japanese from '#lib/Japanese.svelte';
+	import ProposalPill from '#lib/ProposalPill.svelte';
 	import { loadReference } from '#lib/reference.ts';
 	import { replies } from '#lib/replies.svelte.ts';
 	import { decidesAll } from '#lib/roles.ts';
@@ -167,9 +168,13 @@
 							{#if lesson.items.length}
 								<ul class="chips">
 									{#each lesson.items as item (`${item.dataset}/${item.kind}/${item.item_id}`)}
-										<li class={['chip', { gone: !item.loaded }]}>
+										<li class={['chip', { gone: showsGone(item) }]}>
 											<Japanese text={item.title} {readings} />
-											{#if !item.loaded}<span class="gone-note">No longer in the data</span>{/if}
+											{#if showsGone(item)}<span class="gone-note">No longer in the data</span>{/if}
+											<ProposalPill {item} />
+											{#if !item.loaded && item.proposal?.status === 'open' && decidesAll(me().role)}
+												<a class="inbox-link" href="/inbox">Open it in the inbox</a>
+											{/if}
 										</li>
 									{/each}
 								</ul>
@@ -355,10 +360,10 @@
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: 0.4rem;
-		align-items: baseline;
+		align-items: center;
 		padding: 0.25rem 0.7rem;
 		border: 1px solid var(--ink);
-		border-radius: 999px;
+		border-radius: 1.2rem;
 		overflow-wrap: anywhere;
 	}
 
@@ -370,6 +375,13 @@
 
 	.gone-note {
 		font-size: 0.8rem;
+	}
+
+	.inbox-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-size: 0.9rem;
 	}
 
 	@media (max-width: 720px) {

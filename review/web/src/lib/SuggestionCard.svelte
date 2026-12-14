@@ -1,8 +1,9 @@
 <script lang="ts">
 	// One suggestion: who made it, what it changes (as a red-pen correction), its state, and its thread.
 	import { onMount, type Snippet } from 'svelte';
-	import { problem, type Suggestion } from './api.ts';
+	import { problem, type ProposalCourse, type Suggestion } from './api.ts';
 	import { shortDate } from './dates.ts';
+	import Japanese from './Japanese.svelte';
 	import ErrorLine from './ErrorLine.svelte';
 	import PartView from './PartView.svelte';
 	import RedPen from './RedPen.svelte';
@@ -19,7 +20,8 @@
 		oncomment,
 		actions,
 		readings = {},
-		forms = {}
+		forms = {},
+		course = null
 	}: {
 		suggestion: Suggestion;
 		/** The target as it is now; null when it left the data. */
@@ -34,6 +36,9 @@
 		/** Furigana and form labels, for previewing an addition. */
 		readings?: Record<string, string>;
 		forms?: Record<string, string>;
+		/** The course lesson a grammar proposal was made from (the Worker sends it to deciders, and to others
+		 * only when they may open the course); `visible` false: name it, no link. */
+		course?: ProposalCourse | null;
 	} = $props();
 
 	const uid = $props.id();
@@ -98,6 +103,12 @@
 		{#if s.gone}<span class="flag">No longer in the data</span>
 		{:else if s.stale}<span class="flag">Changed since</span>{/if}
 	</header>
+
+	{#if course}
+		<p class="course">
+			For the course “{#if course.visible}<a href="/courses/edit?id={course.id}"><Japanese text={course.title} {readings} prose /></a>{:else}<Japanese text={course.title} {readings} prose />{/if}”, lesson {course.lesson}
+		</p>
+	{/if}
 
 	{#if adding && s.proposed}
 		<div class="added">
@@ -229,6 +240,12 @@
 		background: var(--paper);
 		border-left: 2px solid var(--green);
 		border-radius: var(--radius-input);
+	}
+
+	.course {
+		margin: 0 0 0.5rem;
+		font-size: 0.9rem;
+		overflow-wrap: anywhere;
 	}
 
 	.remove {

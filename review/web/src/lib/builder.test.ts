@@ -188,8 +188,8 @@ describe('sending for review', () => {
 	const checks = (over: Record<string, boolean> = {}) => ({
 		ok: false,
 		checks: [
-			{ id: 'has_lessons', ok: over.has_lessons ?? true, text: 'a', lessons: [] },
-			{ id: 'own_words', ok: false, text: 'b', lessons: [] }
+			{ id: 'has_lessons', ok: over.has_lessons ?? true, text: 'a', lessons: [], blocks_send: true },
+			{ id: 'own_words', ok: false, text: 'b', lessons: [], blocks_send: true }
 		],
 		info: []
 	});
