@@ -377,7 +377,15 @@ export type QueueFilter = {
 export type QueuePreview = { count: number; items: QueueItem[]; unmatched: string[] };
 
 /** The course a grammar proposal was made from. `lesson` counts from 1; `visible` false means do not link. */
-export type ProposalCourse = { id: string; title: string; lesson: number; visible: boolean };
+export type ProposalCourse = {
+	id: string;
+	title: string;
+	lesson: number;
+	visible: boolean;
+	/** Only when `visible`: the viewer wrote it, and where it stands. */
+	mine?: boolean;
+	status?: CourseStatus;
+};
 
 export type InboxSuggestion = Suggestion & {
 	/** Set when the suggestion is a grammar point proposed from a course lesson; else null. */

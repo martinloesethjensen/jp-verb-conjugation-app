@@ -448,8 +448,8 @@ export type ProposalPillInfo = { text: string; /** drawn dashed: still waiting *
 const PROPOSAL_PILLS: Record<string, ProposalPillInfo> = {
 	open: { text: 'Proposed · waiting for a teacher', open: true },
 	accepted: { text: 'Accepted · in the data with a later release', open: false },
-	declined: { text: 'Declined · remove it', open: false },
-	withdrawn: { text: 'Withdrawn · remove it', open: false }
+	declined: { text: 'Declined · remove it or propose again', open: false },
+	withdrawn: { text: 'Withdrawn · remove it or propose again', open: false }
 };
 
 /** The pill on a lesson item that was proposed from the course. Once the point is in the loaded data it is a
@@ -507,6 +507,17 @@ export function proposeBlocked(course: Pick<Course, 'mine' | 'status'>): string 
 	if (course.status !== 'draft') return 'Only a draft can be changed. Take the course back to edit it first.';
 	return null;
 }
+
+/** What the page says when it stayed because the save failed (or the lesson has no id yet). */
+export const LEAVE_REFUSED = 'Not saved yet, so this page stayed open.';
+
+/** The items of one lesson (none when the lesson isn't there). */
+export const lessonItems = (course: Pick<Course, 'lessons'>, lessonId: string): CourseItem[] =>
+	course.lessons.find((l) => l.id === lessonId)?.items ?? [];
+
+/** The same items with this one's proposal marked withdrawn. */
+export const markWithdrawn = (items: CourseItem[], ref: CourseItemRef): CourseItem[] =>
+	items.map((i) => (sameItem(i, ref) && i.proposal ? { ...i, proposal: { ...i.proposal, status: 'withdrawn' } } : i));
 
 /** The inbox card's line for a proposal made from a course lesson. */
 export const inboxCourseLine = (course: { title: string; lesson: number }) =>

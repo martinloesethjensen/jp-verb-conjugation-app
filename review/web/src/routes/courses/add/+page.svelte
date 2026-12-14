@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { ApiError, getCourse, saveCourse, type Course, type CourseItem } from '#lib/api.ts';
 	import AddFromData from '#lib/AddFromData.svelte';
-	import { createBuilder, goAfterSave, proposeHref, toEditorLessons, toggleInLesson, type EditorLesson, type SaveState } from '#lib/courses.ts';
+	import { createBuilder, goAfterSave, LEAVE_REFUSED, proposeHref, toEditorLessons, toggleInLesson, type EditorLesson, type SaveState } from '#lib/courses.ts';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import Japanese from '#lib/Japanese.svelte';
 	import { loadReference } from '#lib/reference.ts';
@@ -19,6 +19,7 @@
 	let saveState = $state<SaveState>({ kind: 'idle' });
 	let leaving = false;
 	let finishing = false;
+	let leaveNote = $state<string | null>(null);
 
 	const index = $derived(lessons.findIndex((l) => l.id === lessonId));
 	const lesson = $derived(index >= 0 ? lessons[index] : undefined);
@@ -78,7 +79,8 @@
 		event.preventDefault();
 		if (finishing) return;
 		finishing = true;
-		await goAfterSave({
+		leaveNote = null;
+		const went = await goAfterSave({
 			flush: () => builder.flush(),
 			lessonId: () => lessons[index]?.id,
 			go: async () => {
@@ -86,6 +88,7 @@
 				await goto(href);
 			}
 		});
+		if (!went) leaveNote = LEAVE_REFUSED;
 		finishing = false;
 	}
 
@@ -132,6 +135,7 @@
 			onremove={toggle}
 			proposeHref={(pattern) => proposeHref(course?.id ?? '', lessonId, pattern)}
 			onpropose={propose}
+			blocked={leaveNote}
 		/>
 		<div class="addbar">
 			<p class="count" role="status">

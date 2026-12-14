@@ -283,7 +283,7 @@ test("propose: the Worker's refusals, in its order", () => {
 	expect(propose(m, AIKO, { course: 'nope' })[0]).toBe(404);
 	expect(propose(m, AIKO, { course: 'revw01', lesson: 'x' })[0]).toBe(403);
 	expect(propose(m, AIKO, { course: 'mine02', lesson: 'x' })[0]).toBe(409);
-	expect(propose(m, AIKO, { lesson: 'nope' })[0]).toBe(400);
+	expect(propose(m, AIKO, { lesson: 'nope' })).toEqual([400, { error: 'that course has no such lesson' }]);
 	const taken = propose(m, AIKO, {}, { ...FIELDS, id: 'たべる' });
 	expect(taken).toEqual([409, { error: 'たべる is already in the data' }]);
 	expect(itemOf(m, 'たべる')).toBeDefined();
@@ -291,6 +291,26 @@ test("propose: the Worker's refusals, in its order", () => {
 	expect(m.as(AIKO, '/course', 'GET', {}, 'id=mine01')[1].lessons[0].items.some((i: any) => i.proposal && i.item_id === 'たべる')).toBe(false);
 	// Unknown keys and another dataset's fields are not accepted.
 	expect(propose(m, AIKO, { dataset: 'verbs' })[0]).toBe(400);
+});
+
+test('proposing the same id again replaces a declined or withdrawn proposal in place', () => {
+	const m = mock();
+	const first = propose(m, AIKO)[1];
+	const placed = first.lessons[0].items.at(-1);
+	const at = first.lessons[0].items.length - 1;
+	// An open or accepted one is left alone: 200, nothing new.
+	expect(propose(m, AIKO)[0]).toBe(200);
+	for (const status of ['declined', 'withdrawn']) {
+		m.suggestions.rows.get(placed.proposal.id)!.status = status;
+		const [code, again] = propose(m, AIKO);
+		expect(code).toBe(201);
+		const items = again.lessons[0].items;
+		expect(items.filter((i: any) => i.item_id === 'temiru-2')).toHaveLength(1);
+		expect(items[at].item_id).toBe('temiru-2');
+		expect(items[at].proposal.status).toBe('open');
+		expect(items[at].proposal.id).not.toBe(placed.proposal.id);
+		placed.proposal.id = items[at].proposal.id;
+	}
 });
 
 test('an accepted, declined or withdrawn proposal changes the item; a loaded one ignores it', () => {
@@ -332,6 +352,7 @@ test('the checks: blocks_send on each; an open proposal blocks approval only', (
 	expect(waiting.checks.every((c: any) => typeof c.blocks_send === 'boolean')).toBe(true);
 	const failing = waiting.checks.filter((c: any) => !c.ok).map((c: any) => [c.id, c.blocks_send]);
 	expect(failing).toEqual([['proposals_accepted', false]]);
+	expect(waiting.checks.find((c: any) => c.id === 'proposals_accepted').text).toBe('No grammar proposal is still waiting for a teacher or Martin');
 	expect(waiting.ok).toBe(false);
 	// Approve is refused with the checks; Ask for changes still works.
 	const v = version(m, 'revw02');
@@ -360,9 +381,9 @@ test('the inbox line: deciders always, a native only when the course is visible'
 	const m = mock();
 	const placed = propose(m, AIKO)[1].lessons[0].items.at(-1);
 	const course = (as: string, id: number) => m.proposalCourse(id, as);
-	expect(course('owner@example.com', placed.proposal.id)).toEqual({ id: 'mine01', title: 'Eating out', lesson: 1, visible: true });
+	expect(course('owner@example.com', placed.proposal.id)).toEqual({ id: 'mine01', title: 'Eating out', lesson: 1, visible: true, mine: false, status: 'draft' });
 	expect(course(KEIKO, placed.proposal.id)).toEqual({ id: 'mine01', title: 'Eating out', lesson: 1, visible: false });
 	expect(course('hana@example.com', placed.proposal.id)).toBeNull();
-	expect(course(AIKO, placed.proposal.id)).toMatchObject({ visible: true });
+	expect(course(AIKO, placed.proposal.id)).toMatchObject({ visible: true, mine: true, status: 'draft' });
 	expect(course(KEIKO, 9999)).toBeNull();
 });

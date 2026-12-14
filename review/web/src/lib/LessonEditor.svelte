@@ -31,6 +31,7 @@
 		onmove,
 		onadd,
 		onwithdraw = () => {},
+		addNote = null,
 		onback
 	}: {
 		lesson: EditorLesson;
@@ -49,6 +50,8 @@
 		onadd: (event: MouseEvent) => void;
 		/** "Withdraw the proposal" on an open one: withdraws it, removes the item and saves. */
 		onwithdraw?: (item: CourseItem) => void;
+		/** Said under "Add from the data" when leaving for it was refused (the save failed). */
+		addNote?: string | null;
 		/** Phone: back to the list of lessons. */
 		onback: () => void;
 	} = $props();
@@ -204,6 +207,7 @@
 		{/if}
 		{#if !readonly}
 			<a class="add" href={addHref} onclick={onadd}>Add from the data</a>
+			{#if addNote}<p class="note-refused" role="alert">{addNote}</p>{/if}
 		{/if}
 	</div>
 
@@ -458,6 +462,11 @@
 		color: var(--ink);
 		font-weight: 500;
 		text-decoration: none;
+	}
+
+	.note-refused {
+		margin: 0.5rem 0 0;
+		color: var(--red);
 	}
 
 	.confirm {

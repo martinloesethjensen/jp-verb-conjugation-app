@@ -13,6 +13,9 @@ import { addition } from './fixtures.ts';
 import {
 	canSend,
 	goAfterSave,
+	lessonItems,
+	markWithdrawn,
+	LEAVE_REFUSED,
 	inboxCourseLine,
 	mayWithdrawProposal,
 	outlineWithout,
@@ -46,8 +49,8 @@ describe('the proposal pill', () => {
 			text: 'Accepted · in the data with a later release',
 			open: false
 		});
-		expect(proposalPill(item('a', { proposal: { id: 7, status: 'declined' } }))).toEqual({ text: 'Declined · remove it', open: false });
-		expect(proposalPill(item('a', { proposal: { id: 7, status: 'withdrawn' } }))).toEqual({ text: 'Withdrawn · remove it', open: false });
+		expect(proposalPill(item('a', { proposal: { id: 7, status: 'declined' } }))).toEqual({ text: 'Declined · remove it or propose again', open: false });
+		expect(proposalPill(item('a', { proposal: { id: 7, status: 'withdrawn' } }))).toEqual({ text: 'Withdrawn · remove it or propose again', open: false });
 	});
 	test('a loaded item, or one without a proposal, has none', () => {
 		expect(proposalPill(item('a', { loaded: true }))).toBeNull();
@@ -100,8 +103,8 @@ describe('the lesson items', () => {
 			item('b', { proposal: { id: 2, status: 'withdrawn' } }),
 			item('c', { proposal: { id: 3, status: 'accepted' } })
 		]);
-		expect(body).toContain('Declined · remove it');
-		expect(body).toContain('Withdrawn · remove it');
+		expect(body).toContain('Declined · remove it or propose again');
+		expect(body).toContain('Withdrawn · remove it or propose again');
 		expect(body).toContain('Accepted · in the data with a later release');
 		expect(body).not.toContain('New grammar point.');
 		expect(body).not.toContain('Withdraw the proposal');
@@ -150,7 +153,7 @@ describe('withdrawing from the lesson', () => {
 		expect(await s.run()).toBe('kept');
 		expect(s.items().map((i) => i.item_id)).toEqual(['x', 'a', 'y']);
 		expect(s.items()[1].proposal).toEqual({ id: 7, status: 'withdrawn' });
-		expect(proposalPill(s.items()[1])?.text).toBe('Withdrawn · remove it');
+		expect(proposalPill(s.items()[1])?.text).toBe('Withdrawn · remove it or propose again');
 	});
 	test('if the withdraw itself fails nothing changes and the error comes through', async () => {
 		const s = setup({ withdraw: async () => Promise.reject(new Error('already decided')) });
@@ -224,6 +227,14 @@ describe('the way in', () => {
 		expect(await goAfterSave({ flush: async () => true, lessonId: () => undefined, go })).toBe(false);
 		expect(go).not.toHaveBeenCalled();
 	});
+	test('a refused leave says so next to the link', () => {
+		expect(LEAVE_REFUSED).toBe('Not saved yet, so this page stayed open.');
+		const body = results({ blocked: LEAVE_REFUSED });
+		expect(body).toContain('Not saved yet, so this page stayed open.');
+		expect(results()).not.toContain('Not saved yet');
+		expect(readFileSync('src/routes/courses/edit/+page.svelte', 'utf8')).toContain('LEAVE_REFUSED');
+		expect(readFileSync('src/routes/courses/add/+page.svelte', 'utf8')).toContain('LEAVE_REFUSED');
+	});
 	test('the builder and the phone page both go through it, for Propose as for Add', () => {
 		const edit = readFileSync('src/routes/courses/edit/+page.svelte', 'utf8');
 		expect(edit).toContain('goAfterSave');
@@ -291,17 +302,23 @@ describe('the checks', () => {
 
 describe('the inbox card', () => {
 	const props = (course: ProposalCourse | null) => ({ suggestion: addition, current: null, names: [], course });
-	test('names the course and lesson, linking only when the viewer may open it', () => {
+	const card = (course: ProposalCourse | null) => render(SuggestionCard, { props: props(course) }).body;
+	test('names the course and lesson', () => {
 		expect(inboxCourseLine({ title: 'Eating out', lesson: 2 })).toBe('For the course “Eating out”, lesson 2');
-		const open = render(SuggestionCard, { props: props({ id: 'c00001', title: 'Eating out', lesson: 2, visible: true }) }).body;
-		expect(open).toContain('For the course');
-		expect(open).toContain('lesson 2');
-		expect(open).toMatch(/<a href="\/courses\/edit\?id=c00001"/);
-		const hidden = render(SuggestionCard, { props: props({ id: 'c00001', title: 'Secret', lesson: 1, visible: false }) }).body;
-		expect(hidden).toContain('For the course');
-		expect(hidden).toContain('Secret');
-		expect(hidden).not.toContain('/courses/edit?id=c00001');
-		expect(render(SuggestionCard, { props: props(null) }).body).not.toContain('For the course');
+		expect(card({ id: 'c1', title: 'Eating out', lesson: 2, visible: false })).toContain('For the course');
+		expect(card(null)).not.toContain('For the course');
+	});
+	test('no link when the viewer may not open it', () => {
+		expect(card({ id: 'c00001', title: 'Secret', lesson: 1, visible: false })).not.toContain('/courses/');
+	});
+	test("someone else's course in review or approved goes to the review page; my own to the builder; a draft to the read-only view", () => {
+		const link = (mine: boolean, status: ProposalCourse['status']) =>
+			card({ id: 'c00001', title: 'T', lesson: 1, visible: true, mine, status });
+		expect(link(false, 'in_review')).toContain('href="/courses/review?id=c00001"');
+		expect(link(false, 'approved')).toContain('href="/courses/review?id=c00001"');
+		expect(link(true, 'in_review')).toContain('href="/courses/edit?id=c00001"');
+		expect(link(true, 'draft')).toContain('href="/courses/edit?id=c00001"');
+		expect(link(false, 'draft')).toContain('href="/courses/edit?id=c00001"');
 	});
 });
 
@@ -364,6 +381,9 @@ describe('the propose page', () => {
 		expect(body).toContain("Write your own explanation and example. Don't copy them from a textbook.");
 		expect(body).toContain("Teachers and Martin see this course's title and lesson number with the proposal, even while it's a draft.");
 		expect(body).toContain('Propose and add to lesson');
+		// Read before sending: the visibility line comes before the buttons.
+		expect(body.indexOf("Teachers and Martin see")).toBeLessThan(body.indexOf('Propose and add to lesson'));
+		expect(body.indexOf("Don't copy them")).toBeLessThan(body.indexOf('Propose and add to lesson'));
 		expect(body).toContain('Cancel');
 		expect(body).toContain('href="/courses/edit?id=c00001&amp;lesson=les001"');
 	});
@@ -375,15 +395,47 @@ describe('the propose page', () => {
 		expect(body).toContain("That lesson isn't in this course any more.");
 	});
 
+	const sentProps = (over: Record<string, unknown> = {}) => ({
+		pattern: 'てみる',
+		lessonNumber: 1,
+		readings: {},
+		backHref: '/courses/edit?id=c00001&lesson=les001',
+		state: 'idle' as 'idle' | 'kept' | 'removed',
+		busy: false,
+		failure: null,
+		onwithdraw: () => {},
+		...over
+	});
 	test('after sending: the confirmation, the way back and Withdraw', () => {
-		const body = render(ProposalSent, {
-			props: { pattern: 'てみる', lessonNumber: 1, readings: {}, backHref: '/courses/edit?id=c00001&lesson=les001', onwithdraw: async () => {} }
-		}).body;
+		const body = render(ProposalSent, { props: sentProps() }).body;
 		expect(body).toContain('Sent for review');
 		expect(body).toContain('is in lesson 1 as “Proposed”.');
 		expect(body).toContain("You'll see the answer under Replies. Once a teacher or Martin accepts it, it becomes a normal grammar point that any course can use.");
 		expect(body).toContain('Back to the lesson');
 		expect(body).toContain('Withdraw the proposal');
+	});
+	test('withdrawn but still in the lesson: no Withdraw to press, and it says why', () => {
+		const body = render(ProposalSent, { props: sentProps({ state: 'kept', failure: 'The proposal is withdrawn, but it is still in the lesson. Remove it there.' }) }).body;
+		expect(body).not.toContain('Withdraw the proposal');
+		expect(body).toContain('still in the lesson');
+		expect(body).toContain('Back to the lesson');
+	});
+	test('withdrawn and removed: the lesson page is the only way on', () => {
+		const body = render(ProposalSent, { props: sentProps({ state: 'removed' }) }).body;
+		expect(body).not.toContain('Withdraw the proposal');
+		expect(body).toContain('Withdrawn');
+	});
+	test('the lesson list follows the answers: sent adds the point, a withdraw takes it out or marks it', () => {
+		const lesson = { id: 'l1', items: [item('a', { proposal: null, loaded: true })] };
+		const c = (items: CourseItem[]) => ({ lessons: [{ ...lesson, items }, { id: 'l2', items: [] }] }) as unknown as Course;
+		expect(lessonItems(c([item('a'), item('b')]), 'l1').map((i) => i.item_id)).toEqual(['a', 'b']);
+		expect(lessonItems(c([]), 'zzz')).toEqual([]);
+		const marked = markWithdrawn([item('a'), item('b', { proposal: { id: 9, status: 'open' } })], { dataset: 'grammar', kind: 'entry', item_id: 'b' });
+		expect(marked[1].proposal).toEqual({ id: 9, status: 'withdrawn' });
+		expect(marked[0].proposal?.status).toBe('open');
+		const source = readFileSync('src/lib/ProposeLesson.svelte', 'utf8');
+		expect(source).toContain('lessonItems(');
+		expect(source).toContain('markWithdrawn(');
 	});
 
 	test('chrome: the page is in the CSP list, has no inline style and 44 px targets', () => {

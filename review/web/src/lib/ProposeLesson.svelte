@@ -7,9 +7,10 @@
 		saveCourse,
 		withdrawSuggestion,
 		type Course,
+		type CourseItem,
 		type Field
 	} from './api.ts';
-	import { outlineWithout } from './courses.ts';
+	import { lessonItems, markWithdrawn, outlineWithout } from './courses.ts';
 	import ErrorLine from './ErrorLine.svelte';
 	import Japanese from './Japanese.svelte';
 	import ProposalPill from './ProposalPill.svelte';
@@ -38,9 +39,15 @@
 
 	type Sent = { pattern: string; proposal: number; item: { dataset: string; kind: string; item_id: string }; furigana: Record<string, string> };
 	let sent = $state<Sent | null>(null);
+	/** The lesson's items as the last answer had them, so the list beside the form follows what was sent or withdrawn. */
+	let items = $state<CourseItem[] | null>(null);
+	let withdrawState = $state<'idle' | 'kept' | 'removed'>('idle');
+	let withdrawBusy = $state(false);
+	let withdrawFailure = $state<string | null>(null);
 
 	const at = $derived(course.lessons.findIndex((l) => l.id === lessonId));
 	const lesson = $derived(at >= 0 ? course.lessons[at] : undefined);
+	const shown = $derived(items ?? lessonItems(course, lessonId));
 	const backHref = $derived(`/courses/edit?id=${course.id}&lesson=${lessonId}`);
 	const initial = $derived(
 		Object.fromEntries([
@@ -57,20 +64,34 @@
 			...(Object.keys(furigana).length ? { furigana } : {})
 		});
 		// The new item is last in its lesson (or, for a repeat, already there).
+		items = lessonItems(answer, lessonId);
 		const placed = answer.lessons.find((l) => l.id === lessonId)?.items.findLast((i) => i.proposal);
 		if (!placed?.proposal) throw new Error("It was sent, but the lesson doesn't show it yet. Reload the lesson to check.");
 		sent = { pattern: values.title ?? values.id ?? placed.title, proposal: placed.proposal.id, item: placed, furigana };
 	}
 
-	/** Withdraws the suggestion, then takes its item out of the lesson (the lesson as the server has it now). */
+	/** Withdraws the suggestion, then takes its item out of the lesson (the lesson as the server has it now). If
+	 * that save fails the proposal is still withdrawn: Withdraw goes away and the list says so. */
 	async function withdraw() {
-		if (!sent) return;
-		await withdrawSuggestion(sent.proposal);
+		if (!sent || withdrawBusy) return;
+		withdrawBusy = true;
+		withdrawFailure = null;
 		try {
-			await saveCourse(outlineWithout(await getCourse(course.id), lessonId, sent.item));
-		} catch {
-			throw new Error('The proposal is withdrawn, but it is still in the lesson. Remove it there.');
+			await withdrawSuggestion(sent.proposal);
+		} catch (error) {
+			withdrawFailure = error instanceof Error ? error.message : 'Something went wrong. Try again in a minute.';
+			withdrawBusy = false;
+			return;
 		}
+		try {
+			items = lessonItems(await saveCourse(outlineWithout(await getCourse(course.id), lessonId, sent.item)), lessonId);
+			withdrawState = 'removed';
+		} catch {
+			items = markWithdrawn(items ?? [], sent.item);
+			withdrawState = 'kept';
+			withdrawFailure = 'The proposal is withdrawn, but it is still in the lesson. Remove it there.';
+		}
+		withdrawBusy = false;
 	}
 </script>
 
@@ -87,11 +108,11 @@
 	<div class="layout">
 		<section class="lesson" aria-labelledby="in-lesson">
 			<h2 id="in-lesson">In this lesson</h2>
-			{#if lesson.items.length === 0}
+			{#if shown.length === 0}
 				<p class="muted">Nothing in this lesson yet.</p>
 			{:else}
 				<ol>
-					{#each lesson.items as item (`${item.dataset}/${item.kind}/${item.item_id}`)}
+					{#each shown as item (`${item.dataset}/${item.kind}/${item.item_id}`)}
 						<li>
 							<span class="jp"><Japanese text={item.title} {readings} /></span>
 							<ProposalPill {item} />
@@ -103,7 +124,7 @@
 
 		<section class="form" aria-labelledby="propose-heading">
 			{#if sent}
-				<ProposalSent pattern={sent.pattern} lessonNumber={at + 1} readings={{ ...readings, ...sent.furigana }} {backHref} onwithdraw={withdraw} />
+				<ProposalSent pattern={sent.pattern} lessonNumber={at + 1} readings={{ ...readings, ...sent.furigana }} {backHref} state={withdrawState} busy={withdrawBusy} failure={withdrawFailure} onwithdraw={withdraw} />
 			{:else}
 				<h2 id="propose-heading">Propose a new grammar point</h2>
 				<p class="muted">It goes to the inbox like any suggestion, and into this lesson as “Proposed”.</p>
@@ -114,12 +135,11 @@
 					{readings}
 					{forms}
 					submitLabel="Propose and add to lesson"
-					hint="Write your own explanation and example. Don't copy them from a textbook."
+					hint="Write your own explanation and example. Don't copy them from a textbook. Teachers and Martin see this course's title and lesson number with the proposal, even while it's a draft."
 					conflictIsStale={false}
 					onsubmit={propose}
 					{oncancel}
 				/>
-				<p class="muted">Teachers and Martin see this course's title and lesson number with the proposal, even while it's a draft.</p>
 			{/if}
 		</section>
 	</div>

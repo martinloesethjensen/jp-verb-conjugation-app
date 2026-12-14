@@ -282,13 +282,15 @@ that has no reading yet). The search text becomes the title. Write your own expl
 textbook's. **Propose and add to lesson** sends it to the inbox like any suggestion and puts it in the lesson as
 "Proposed"; the page then offers **Back to the lesson** and **Withdraw the proposal**. Errors, for example an id
 that is taken, show the Worker's own message and keep what you typed. The builder saves what is waiting before it
-leaves for the form, and stays if that save failed.
+leaves for the form, and stays if that save failed, saying "Not saved yet, so this page stayed open." next to the
+link. The lesson list beside the form shows the new point once it is sent, and follows a withdraw.
 
 The pill on the item says where it is: **Proposed · waiting for a teacher** (dashed), **Accepted · in the data with
-a later release**, **Declined · remove it**, **Withdrawn · remove it**. Once a release has put the point in the app
+a later release**, **Declined · remove it or propose again**, **Withdrawn · remove it or propose again** (proposing the same id again from the lesson puts the new suggestion in the same place). Once a release has put the point in the app
 it is a normal item and has no pill. **Withdraw the proposal** (while it is open) withdraws the suggestion and takes
 the item out; pressing × only removes the item and leaves the suggestion open in the inbox. A teacher or Martin
-who looks at the course from the review page gets a link to the inbox from an open one. Teachers and Martin see the
+who looks at the course from the review page gets a link to the inbox from an open one, and the inbox card
+links to the course (its review page when it is someone else's, in review or approved). Teachers and Martin see the
 course's title and lesson number on the proposal in the inbox, even while the course is a private draft; that is
 the only place a draft's title is shown to them.
 

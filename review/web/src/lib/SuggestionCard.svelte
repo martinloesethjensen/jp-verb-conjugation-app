@@ -3,6 +3,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { problem, type ProposalCourse, type Suggestion } from './api.ts';
 	import { shortDate } from './dates.ts';
+	import { courseHref } from './courses.ts';
 	import Japanese from './Japanese.svelte';
 	import ErrorLine from './ErrorLine.svelte';
 	import PartView from './PartView.svelte';
@@ -106,7 +107,7 @@
 
 	{#if course}
 		<p class="course">
-			For the course “{#if course.visible}<a href="/courses/edit?id={course.id}"><Japanese text={course.title} {readings} prose /></a>{:else}<Japanese text={course.title} {readings} prose />{/if}”, lesson {course.lesson}
+			For the course “{#if course.visible}<a href={courseHref({ id: course.id, mine: course.mine ?? false, status: course.status ?? 'draft' })}><Japanese text={course.title} {readings} prose /></a>{:else}<Japanese text={course.title} {readings} prose />{/if}”, lesson {course.lesson}
 		</p>
 	{/if}
 

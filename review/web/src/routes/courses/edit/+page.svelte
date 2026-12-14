@@ -28,6 +28,7 @@
 		droppedNotice,
 		editApprovedConfirm,
 		goAfterSave,
+		LEAVE_REFUSED,
 		proposeHref,
 		sinceApprovalNote,
 		MAX_TEXT,
@@ -74,6 +75,8 @@
 	let busy = $state(false);
 	let reviewError = $state<string | null>(null);
 	let confirmingEdit = $state(false);
+	/** Shown next to the Add and Propose links when the save failed and the page stayed. */
+	let leaveNote = $state<{ where: 'lesson' | 'panel'; text: string } | null>(null);
 
 	const editable = $derived(course !== null && course.mine && course.status === 'draft');
 	/** Inputs are inert while a send, take-back or edit request runs, so nothing typed then is lost. */
@@ -257,11 +260,12 @@
 
 	/** Save first, then go: the add and propose pages find this lesson (a new one has no id until saved), and the
 	 * Worker replaces the whole outline on a save, so a late save would drop what the next page adds. */
-	async function leaveAfterSave(event: MouseEvent, to: (lessonId: string) => string) {
+	async function leaveAfterSave(event: MouseEvent, where: 'lesson' | 'panel', to: (lessonId: string) => string) {
 		event.preventDefault();
 		notice = addBlocker(title, lesson);
+		leaveNote = null;
 		if (notice) return;
-		await goAfterSave({
+		const went = await goAfterSave({
 			flush: () => builder.flush(),
 			lessonId: () => lessons[current]?.id,
 			go: async (id) => {
@@ -269,11 +273,12 @@
 				await goto(to(id));
 			}
 		});
+		if (!went) leaveNote = { where, text: LEAVE_REFUSED };
 	}
-	const addItems = (event: MouseEvent) => leaveAfterSave(event, (id) => `/courses/add?id=${course?.id}&lesson=${id}`);
+	const addItems = (event: MouseEvent) => leaveAfterSave(event, 'lesson', (id) => `/courses/add?id=${course?.id}&lesson=${id}`);
 	/** The panel's "Propose a new grammar point" link (its address already carries the search text). */
 	const proposeFromPanel = (href: string, event: MouseEvent) =>
-		leaveAfterSave(event, (id) => proposeHref(course?.id ?? '', id, new URL(href, 'https://x.invalid').searchParams.get('pattern') ?? ''));
+		leaveAfterSave(event, 'panel', (id) => proposeHref(course?.id ?? '', id, new URL(href, 'https://x.invalid').searchParams.get('pattern') ?? ''));
 	const proposeFor = (pattern: string) => proposeHref(course?.id ?? '', lesson?.id ?? '', pattern);
 
 	/** "Withdraw the proposal": withdraws it, takes the item out of the lesson and saves. */
@@ -417,6 +422,7 @@
 					onremove={removeLesson}
 					onmove={moveLesson}
 					onadd={addItems}
+					addNote={leaveNote?.where === 'lesson' ? leaveNote.text : null}
 					onwithdraw={withdrawItem}
 					onback={() => (view = 'outline')}
 				/>
@@ -428,7 +434,7 @@
 		<!-- The "Add from the data" panel: wide screens only (the phone uses /courses/add); empty, it takes no space. -->
 		<aside class="data-panel" id="add-from-data-slot">
 			{#if !inert && lesson}
-				<AddFromData inLesson={lesson.items} {readings} onadd={addFromPanel} proposeHref={proposeFor} onpropose={proposeFromPanel} />
+				<AddFromData inLesson={lesson.items} {readings} onadd={addFromPanel} proposeHref={proposeFor} onpropose={proposeFromPanel} blocked={leaveNote?.where === 'panel' ? leaveNote.text : null} />
 			{/if}
 		</aside>
 	</div>

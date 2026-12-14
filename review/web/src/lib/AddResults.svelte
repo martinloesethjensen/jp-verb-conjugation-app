@@ -16,6 +16,7 @@
 		kind,
 		proposeHref,
 		onpropose = () => {},
+		blocked = null,
 		onadd,
 		onremove
 	}: {
@@ -33,6 +34,8 @@
 		proposeHref?: string;
 		/** Clicking it: the page saves first, then goes. */
 		onpropose?: (href: string, event: MouseEvent) => void;
+		/** Why the page stayed when the link was pressed (the save failed). */
+		blocked?: string | null;
 		onadd: (item: CourseItem) => void;
 		onremove: (item: CourseItem) => void;
 	} = $props();
@@ -77,6 +80,7 @@
 			<a class="propose" href={proposeHref} onclick={(event) => onpropose(proposeHref, event)}>Propose a new grammar point</a>
 		{/if}
 	</p>
+	{#if blocked}<p class="blocked" role="alert">{blocked}</p>{/if}
 </div>
 
 <style>
@@ -93,6 +97,11 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
+	}
+
+	.results .blocked {
+		margin-top: 0;
+		color: var(--red);
 	}
 
 	ul {

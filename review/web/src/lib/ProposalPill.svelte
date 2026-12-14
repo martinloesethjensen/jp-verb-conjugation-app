@@ -17,8 +17,10 @@
 		align-self: flex-start;
 		padding: 0.1rem 0.6rem;
 		border: 1px solid var(--ink);
-		border-radius: 999px;
+		max-width: 100%;
+		border-radius: 1rem;
 		font-size: 0.8rem;
+		overflow-wrap: anywhere;
 		font-weight: 500;
 	}
 

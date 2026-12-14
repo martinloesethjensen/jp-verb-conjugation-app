@@ -350,7 +350,7 @@ export function courseMock(ctx: CourseContext) {
 		const summary = text(body.summary);
 		if (!title) return bad('a course needs a title');
 		if (summary === undefined) return bad(`the summary is at most ${MAX_TEXT} characters`);
-		if (!Array.isArray(body.lessons) || body.lessons.length > MAX_LESSONS) return bad(`a course has at most ${MAX_LESSONS} lessons`);
+		if (!Array.isArray(body.lessons) || body.lessons.length > MAX_LESSONS) return bad(`a course holds at most ${MAX_LESSONS} lessons`);
 		const ids: string[] = [];
 		const lessons: Lesson[] = [];
 		for (const l of body.lessons as Json[]) {
@@ -358,7 +358,7 @@ export function courseMock(ctx: CourseContext) {
 			const goal = text(l.goal);
 			const note = text(l.note);
 			if (t === undefined || goal === undefined || note === undefined) return bad(`text is at most ${MAX_TEXT} characters`);
-			if (!Array.isArray(l.items) || l.items.length > MAX_ITEMS) return bad(`a lesson has at most ${MAX_ITEMS} items`);
+			if (!Array.isArray(l.items) || l.items.length > MAX_ITEMS) return bad(`a lesson holds at most ${MAX_ITEMS} items`);
 			const items: Item[] = [];
 			// A proposal is kept only for an item that stays in the lesson it was proposed in.
 			const before = typeof l.id === 'string' ? c.lessons.find((x) => x.id === l.id) : undefined;
@@ -425,7 +425,7 @@ export function courseMock(ctx: CourseContext) {
 			make('items_loaded', 'Every item is in the data, or is a grammar point proposed from this course', failing((l) => l.items.some((r) => !entryOf(r) && !proposalOf(r)))),
 			make('proposals_kept', 'No grammar proposal was declined or withdrawn', failing((l) => l.items.some((r) => ['declined', 'withdrawn'].includes(status(r) ?? '')))),
 			// An open proposal waits for a teacher: the course can be sent, not approved.
-			make('proposals_accepted', 'No grammar proposal is still waiting for a teacher or the owner', failing((l) => l.items.some((r) => status(r) === 'open')), false),
+			make('proposals_accepted', 'No grammar proposal is still waiting for a teacher or Martin', failing((l) => l.items.some((r) => status(r) === 'open')), false),
 			c.follows_book && !book
 				? { id: 'textbook_range', ok: false, text: TEXTBOOK_RANGE, lessons: [] as string[], blocks_send: true }
 				: make('textbook_range', TEXTBOOK_RANGE, failing((l) => l.textbook_lesson !== null && (!book || l.textbook_lesson < first || l.textbook_lesson > book.lessons))),
@@ -510,25 +510,32 @@ export function courseMock(ctx: CourseContext) {
 		if (c.author !== ctx.me.email) return [403, { error: 'only the author can change a course' }];
 		if (c.status !== 'draft') return [409, { error: 'only a draft can be changed' }];
 		const target = c.lessons.find((l) => l.id === body.lesson);
-		if (!target) return bad('no such lesson');
+		if (!target) return bad('that course has no such lesson');
 		const id = String(body.fields.id ?? '').trim();
 		const there = target.items.some((i) => i.dataset === 'grammar' && i.kind === 'entry' && i.item_id === id);
-		if (!there && target.items.length >= MAX_ITEMS) return bad(`a lesson has at most ${MAX_ITEMS} items`);
+		if (!there && target.items.length >= MAX_ITEMS) return bad(`a lesson holds at most ${MAX_ITEMS} items`);
+		const held = target.items.find((i) => i.dataset === 'grammar' && i.kind === 'entry' && i.item_id === id);
 		const [status, answer] = ctx.proposals.add({ dataset: 'grammar', kind: 'entry', fields: body.fields, furigana: body.furigana, comment: body.comment });
 		if (status >= 400) return [status, answer];
-		if (!there) {
-			target.items.push({ dataset: 'grammar', kind: 'entry', item_id: id, proposal: (answer as { id: number }).id });
-			c.updated_at = now();
-		}
-		return [status === 201 && !there ? 201 : 200, courseJson(c)];
+		const proposal = (answer as { id: number }).id;
+		if (held) {
+			// Proposing it again replaces a dead (declined or withdrawn) proposal in place; otherwise nothing is written.
+			const old = held.proposal !== undefined ? ctx.proposals.info(held.proposal)?.status : undefined;
+			if (held.proposal === proposal || !['declined', 'withdrawn'].includes(old ?? '')) return [200, courseJson(c)];
+			held.proposal = proposal;
+		} else target.items.push({ dataset: 'grammar', kind: 'entry', item_id: id, proposal });
+		c.updated_at = now();
+		return [status === 201 ? 201 : 200, courseJson(c)];
 	}
 
 	/** The course a proposal was made from, as the inbox shows it: deciders always (a draft's title included),
 	 * anyone else only when they may open the course; `visible` false means no link. */
-	function proposalCourse(proposal: number): { id: string; title: string; lesson: number; visible: boolean } | null {
+	function proposalCourse(proposal: number): Json | null {
 		const homes = courses.flatMap((c) => c.lessons.flatMap((l, i) => (l.items.some((x) => x.proposal === proposal) ? [{ c, lesson: i + 1 }] : [])));
 		const home = homes.find((h) => visible(h.c)) ?? (decides() ? homes[0] : undefined);
-		return home ? { id: home.c.id, title: home.c.title, lesson: home.lesson, visible: visible(home.c) } : null;
+		if (!home) return null;
+		const shown = { id: home.c.id, title: home.c.title, lesson: home.lesson };
+		return visible(home.c) ? { ...shown, visible: true, mine: home.c.author === ctx.me.email, status: home.c.status } : { ...shown, visible: false };
 	}
 
 	/** The courses in review that someone else wrote: the inbox's "Courses waiting for a teacher". */
