@@ -519,9 +519,31 @@ export const lessonItems = (course: Pick<Course, 'lessons'>, lessonId: string): 
 export const markWithdrawn = (items: CourseItem[], ref: CourseItemRef): CourseItem[] =>
 	items.map((i) => (sameItem(i, ref) && i.proposal ? { ...i, proposal: { ...i.proposal, status: 'withdrawn' } } : i));
 
-/** The inbox card's line for a proposal made from a course lesson. */
-export const inboxCourseLine = (course: { title: string; lesson: number }) =>
-	`For the course “${course.title}”, lesson ${course.lesson}`;
+/** The item of a lesson tied to this suggestion (the one the propose answer names), or undefined. Never a guess:
+ * another open proposal in the lesson is not it. */
+export const itemOfProposal = (course: Pick<Course, 'lessons'>, lessonId: string, proposal: number | undefined): CourseItem | undefined =>
+	proposal === undefined ? undefined : lessonItems(course, lessonId).find((i) => i.proposal?.id === proposal);
+
+/** What the lesson-removal confirm adds when the lesson holds open grammar proposals (they stay in the inbox). */
+export function openProposalsNote(items: Pick<CourseItem, 'loaded' | 'proposal'>[]): string {
+	const n = items.filter((i) => !i.loaded && i.proposal?.status === 'open').length;
+	if (n === 0) return '';
+	return n === 1 ? 'Its open grammar proposal stays in the inbox.' : `Its ${n} open grammar proposals stay in the inbox.`;
+}
+
+/** Runs `fn` unless a run is still pending: a double tap sends one request, not two. */
+export function singleFlight<A extends unknown[]>(fn: (...args: A) => Promise<void>): (...args: A) => Promise<void> {
+	let pending = false;
+	return async (...args) => {
+		if (pending) return;
+		pending = true;
+		try {
+			await fn(...args);
+		} finally {
+			pending = false;
+		}
+	};
+}
 
 /** Where the lesson with this id sits, or null (no id, or it isn't in the course). */
 export const lessonIndexById = (lessons: { id?: string }[], id: string | null): number | null => {

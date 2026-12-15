@@ -737,9 +737,11 @@ export type CourseProposal = {
 	comment?: string;
 };
 
-/** Suggests a new grammar point and puts it in the lesson as "Proposed"; answers the course with it last in the
- * lesson. The author's own identical open suggestion is linked instead of failing. */
-export const proposeGrammar = (proposal: CourseProposal) => request<Course>('/api/course/propose', proposal);
+/** Suggests a new grammar point and puts it in the lesson as "Proposed"; answers the course, with `proposed`: the
+ * suggestion the lesson now holds for this point (a re-proposed point keeps its place, so find the item by this id,
+ * not by position). The author's own identical open suggestion is linked instead of failing. */
+export const proposeGrammar = (proposal: CourseProposal) =>
+	request<Course & { proposed?: number }>('/api/course/propose', proposal);
 
 export const deleteCourse = (id: string) => request<{ deleted: string }>('/api/course/delete', { id });
 

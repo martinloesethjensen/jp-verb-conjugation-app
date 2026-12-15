@@ -9,6 +9,7 @@
 		lessonNumber,
 		readings,
 		backHref,
+		withdrawable = true,
 		state,
 		busy,
 		failure,
@@ -18,6 +19,8 @@
 		lessonNumber: number;
 		readings: Record<string, string>;
 		backHref: string;
+		/** False when the lesson's item for this proposal couldn't be found: no Withdraw rather than a guess. */
+		withdrawable?: boolean;
 		/** idle: waiting; kept: withdrawn but the lesson still holds it; removed: withdrawn and out of the lesson. */
 		state: 'idle' | 'kept' | 'removed';
 		busy: boolean;
@@ -38,7 +41,7 @@
 		</p>{/if}
 		<p class="links">
 			<a class={['button', { primary: state === 'idle' }]} href={backHref}>Back to the lesson</a>
-			{#if state === 'idle'}<button type="button" disabled={busy} onclick={onwithdraw}>Withdraw the proposal</button>{/if}
+			{#if state === 'idle' && withdrawable}<button type="button" disabled={busy} onclick={onwithdraw}>Withdraw the proposal</button>{/if}
 		</p>
 		<ErrorLine message={failure} />
 	{/if}

@@ -10,6 +10,7 @@
 		mayWithdrawProposal,
 		moveItem,
 		moveTo,
+		openProposalsNote,
 		PROPOSAL_OPEN_NOTE,
 		removeItem,
 		showsGone,
@@ -223,7 +224,7 @@
 
 		{#if confirming}
 			<div class="confirm" role="alert">
-				<p>Remove this lesson and its {lesson.items.length} {lesson.items.length === 1 ? 'item' : 'items'}?</p>
+				<p>Remove this lesson and its {lesson.items.length} {lesson.items.length === 1 ? 'item' : 'items'}? {openProposalsNote(lesson.items)}</p>
 				<button type="button" class="danger" onclick={onremove}>Remove lesson</button>
 				<button type="button" onclick={() => (confirming = false)}>Keep it</button>
 			</div>

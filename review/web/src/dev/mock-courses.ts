@@ -519,13 +519,17 @@ export function courseMock(ctx: CourseContext) {
 		if (status >= 400) return [status, answer];
 		const proposal = (answer as { id: number }).id;
 		if (held) {
-			// Proposing it again replaces a dead (declined or withdrawn) proposal in place; otherwise nothing is written.
+			// Proposing it again replaces a dead (declined or withdrawn) proposal in place, and ties an item that left
+			// the data to the new suggestion; otherwise nothing is written (and a suggestion just made is withdrawn).
 			const old = held.proposal !== undefined ? ctx.proposals.info(held.proposal)?.status : undefined;
-			if (held.proposal === proposal || !['declined', 'withdrawn'].includes(old ?? '')) return [200, courseJson(c)];
+			const leftData = held.proposal === undefined && !entryOf(held);
+			if (!leftData && (held.proposal === proposal || !['declined', 'withdrawn'].includes(old ?? ''))) {
+				return [200, { ...courseJson(c), proposed: held.proposal ?? proposal }];
+			}
 			held.proposal = proposal;
 		} else target.items.push({ dataset: 'grammar', kind: 'entry', item_id: id, proposal });
 		c.updated_at = now();
-		return [status === 201 ? 201 : 200, courseJson(c)];
+		return [status === 201 ? 201 : 200, { ...courseJson(c), proposed: proposal }];
 	}
 
 	/** The course a proposal was made from, as the inbox shows it: deciders always (a draft's title included),

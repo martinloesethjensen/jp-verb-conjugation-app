@@ -10,7 +10,7 @@
 		type CourseItem,
 		type Field
 	} from './api.ts';
-	import { lessonItems, markWithdrawn, outlineWithout } from './courses.ts';
+	import { itemOfProposal, lessonItems, markWithdrawn, outlineWithout } from './courses.ts';
 	import ErrorLine from './ErrorLine.svelte';
 	import Japanese from './Japanese.svelte';
 	import ProposalPill from './ProposalPill.svelte';
@@ -37,7 +37,8 @@
 		oncancel?: () => void;
 	} = $props();
 
-	type Sent = { pattern: string; proposal: number; item: { dataset: string; kind: string; item_id: string }; furigana: Record<string, string> };
+	/** `item` is null when the answer didn't show the proposal's item: then there is nothing safe to take out. */
+	type Sent = { pattern: string; proposal: number; item: { dataset: string; kind: string; item_id: string } | null; furigana: Record<string, string> };
 	let sent = $state<Sent | null>(null);
 	/** The lesson's items as the last answer had them, so the list beside the form follows what was sent or withdrawn. */
 	let items = $state<CourseItem[] | null>(null);
@@ -63,31 +64,32 @@
 			fields: values,
 			...(Object.keys(furigana).length ? { furigana } : {})
 		});
-		// The new item is last in its lesson (or, for a repeat, already there).
 		items = lessonItems(answer, lessonId);
-		const placed = answer.lessons.find((l) => l.id === lessonId)?.items.findLast((i) => i.proposal);
-		if (!placed?.proposal) throw new Error("It was sent, but the lesson doesn't show it yet. Reload the lesson to check.");
-		sent = { pattern: values.title ?? values.id ?? placed.title, proposal: placed.proposal.id, item: placed, furigana };
+		// The answer names the suggestion the lesson holds for this point: a re-proposed point keeps its place.
+		const placed = itemOfProposal(answer, lessonId, answer.proposed);
+		if (answer.proposed === undefined) throw new Error("It was sent, but the lesson doesn't show it yet. Reload the lesson to check.");
+		sent = { pattern: values.title ?? values.id ?? placed?.title ?? '', proposal: answer.proposed, item: placed ?? null, furigana };
 	}
 
 	/** Withdraws the suggestion, then takes its item out of the lesson (the lesson as the server has it now). If
 	 * that save fails the proposal is still withdrawn: Withdraw goes away and the list says so. */
 	async function withdraw() {
-		if (!sent || withdrawBusy) return;
+		if (!sent?.item || withdrawBusy) return;
+		const { proposal, item } = sent;
 		withdrawBusy = true;
 		withdrawFailure = null;
 		try {
-			await withdrawSuggestion(sent.proposal);
+			await withdrawSuggestion(proposal);
 		} catch (error) {
 			withdrawFailure = error instanceof Error ? error.message : 'Something went wrong. Try again in a minute.';
 			withdrawBusy = false;
 			return;
 		}
 		try {
-			items = lessonItems(await saveCourse(outlineWithout(await getCourse(course.id), lessonId, sent.item)), lessonId);
+			items = lessonItems(await saveCourse(outlineWithout(await getCourse(course.id), lessonId, item)), lessonId);
 			withdrawState = 'removed';
 		} catch {
-			items = markWithdrawn(items ?? [], sent.item);
+			items = markWithdrawn(items ?? [], item);
 			withdrawState = 'kept';
 			withdrawFailure = 'The proposal is withdrawn, but it is still in the lesson. Remove it there.';
 		}
@@ -124,7 +126,7 @@
 
 		<section class="form" aria-labelledby="propose-heading">
 			{#if sent}
-				<ProposalSent pattern={sent.pattern} lessonNumber={at + 1} readings={{ ...readings, ...sent.furigana }} {backHref} state={withdrawState} busy={withdrawBusy} failure={withdrawFailure} onwithdraw={withdraw} />
+				<ProposalSent pattern={sent.pattern} lessonNumber={at + 1} readings={{ ...readings, ...sent.furigana }} {backHref} withdrawable={sent.item !== null} state={withdrawState} busy={withdrawBusy} failure={withdrawFailure} onwithdraw={withdraw} />
 			{:else}
 				<h2 id="propose-heading">Propose a new grammar point</h2>
 				<p class="muted">It goes to the inbox like any suggestion, and into this lesson as “Proposed”.</p>

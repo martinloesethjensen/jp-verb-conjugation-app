@@ -59,6 +59,32 @@ fn course_json(status: u16, course: &Course) -> ApiResponse {
     ok(status, json!(course))
 }
 
+/// The course with `"proposed"`: the suggestion the proposal page's Withdraw acts on.
+fn proposed_json(status: u16, course: &Course, suggestion: i64) -> ApiResponse {
+    let mut body = json!(course);
+    body["proposed"] = json!(suggestion);
+    ok(status, body)
+}
+
+/// A suggestion `propose` just wrote that no item took: withdrawn, and the proposal refused.
+async fn unlinked<S: Store + ReviewStore>(
+    store: &S,
+    id: i64,
+    by: &Principal,
+    now: &str,
+) -> ApiResponse {
+    if store.withdraw(id, &by.email, now).await.is_err() {
+        return error(
+            500,
+            "your suggestion was sent but not added to the lesson, and it could not be withdrawn; withdraw it from your suggestions and try again",
+        );
+    }
+    error(
+        409,
+        "the lesson changed while you were sending; check it and try again",
+    )
+}
+
 /// The text of `name` in the query, or 400.
 fn required(value: Option<String>, what: &str) -> Result<String, ApiResponse> {
     value
@@ -544,7 +570,8 @@ struct SubmitBody {
 }
 
 /// `POST /api/course/submit {id, own_words}`: the author sends a draft for review. It has to pass the checks that
-/// block sending (all but those waiting for a teacher's ruling); the own-words one is judged by the tick sent with it, not an earlier one.
+/// block sending (all but those waiting for a teacher's ruling); the own-words one is judged by the tick sent
+/// with it, not an earlier one.
 pub async fn submit<S: Store + CourseStore>(
     body: &[u8],
     by: &Principal,
@@ -858,14 +885,28 @@ pub async fn propose<S: Store + ReviewStore + CourseStore>(
             })
             .cloned()
     };
+    // The course as it is now: a suggestion just written may have raced a decision or an edit.
+    let course = if created {
+        tri!(visible_course(store, &body.course, by).await)
+    } else {
+        course
+    };
     // The item is there. If its proposal is dead (declined or withdrawn) the new suggestion replaces it in
-    // place; otherwise nothing is written.
+    // place, and so for an item that left the data and has none; otherwise nothing is written.
     let moved_from = match held(&course) {
         Some(item) => match item.proposal {
             Some(p) if p.id != id && matches!(p.status.as_str(), "declined" | "withdrawn") => {
-                Some(p.id)
+                Some(Some(p.id))
             }
-            _ => return course_json(200, &course),
+            None if !item.loaded => Some(None),
+            other => {
+                if created {
+                    // A suggestion was written and nothing links it: it must not stay open.
+                    return unlinked(store, id, by, now).await;
+                }
+                let linked = other.map_or(id, |p| p.id);
+                return proposed_json(200, &course, linked);
+            }
         },
         None => None,
     };
@@ -891,7 +932,7 @@ pub async fn propose<S: Store + ReviewStore + CourseStore>(
     match written {
         Ok(()) => {
             let saved = tri!(visible_course(store, &body.course, by).await);
-            course_json(if created { 201 } else { 200 }, &saved)
+            proposed_json(if created { 201 } else { 200 }, &saved, id)
         }
         Err(e) => {
             if created {
@@ -904,7 +945,7 @@ pub async fn propose<S: Store + ReviewStore + CourseStore>(
             } else if let Ok(saved) = visible_course(store, &body.course, by).await {
                 // A repeat that raced the first one: the item is there now.
                 if held(&saved).is_some_and(|i| i.proposal.is_some_and(|p| p.id == id)) {
-                    return course_json(200, &saved);
+                    return proposed_json(200, &saved, id);
                 }
             }
             course_error(e)

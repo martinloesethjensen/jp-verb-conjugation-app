@@ -894,3 +894,155 @@ async fn a_failed_move_withdraws_the_new_suggestion() {
         0
     );
 }
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_answer_names_the_linked_suggestion() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    // New: the point just sent.
+    let a = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(a.status, 201, "{}", a.body);
+    let a_id = item_of(&a.body, 0, 1)["proposal"]["id"].clone();
+    assert_eq!(a.body["proposed"], a_id);
+    let mut other = point("another");
+    other["title"] = json!("ながら");
+    let b = propose(&s, AIKO, &id, &lesson, other).await;
+    let b_id = item_of(&b.body, 0, 2)["proposal"]["id"].clone();
+    assert_eq!(b.body["proposed"], b_id);
+    // A repeat of the first, with the second after it: the first's.
+    let again = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(again.status, 200, "{}", again.body);
+    assert_eq!(again.body["proposed"], a_id, "not the last open one");
+    // The same content under another id finds the same suggestion.
+    let mut renamed = point("miteiru-two");
+    renamed["title"] = json!("てみる");
+    let twin = propose(&s, AIKO, &id, &lesson, renamed).await;
+    assert_eq!(
+        (twin.status, twin.body["proposed"].clone()),
+        (200, a_id.clone()),
+        "{}",
+        twin.body
+    );
+    // Moved: after a decline, the new suggestion, in the first's place.
+    s.execute(&format!(
+        "UPDATE suggestions SET status = 'declined' WHERE id = {a_id}"
+    ));
+    let moved = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(moved.status, 201, "{}", moved.body);
+    assert_eq!(
+        moved.body["proposed"],
+        item_of(&moved.body, 0, 1)["proposal"]["id"]
+    );
+    assert_ne!(moved.body["proposed"], a_id);
+    assert_ne!(moved.body["proposed"], b_id);
+    assert!(!moved.body.to_string().contains('@'));
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn an_item_that_left_the_data_is_tied_to_the_new_suggestion() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    // The lesson holds a grammar point that isn't in the data (and has no proposal).
+    s.execute(&format!(
+        "INSERT INTO course_items (course_id, lesson_id, position, dataset, kind, item_id) \
+         VALUES ('{id}', '{lesson}', 5, 'grammar', 'entry', 'miteiru')"
+    ));
+    let r = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    assert_eq!(course_items(&s, &id), 2, "no second item");
+    let item = item_of(&r.body, 0, 1);
+    assert_eq!(item["item_id"], "miteiru");
+    assert_eq!(item["proposal"]["status"], "open");
+    assert_eq!(r.body["proposed"], item["proposal"]["id"]);
+    assert_eq!(
+        count(
+            &s,
+            "SELECT COUNT(*) FROM audit_log WHERE action = 'course.propose'"
+        ),
+        1
+    );
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_new_suggestion_that_links_nothing_is_withdrawn() {
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let first = propose(&s, AIKO, &id, &lesson, point("other")).await;
+    let held = item_of(&first.body, 0, 1)["proposal"]["id"].clone();
+    // As the suggestion is written, the lesson gets the point tied to another open suggestion.
+    s.execute(&format!(
+        "CREATE TRIGGER late AFTER INSERT ON suggestions WHEN NEW.item_id = 'miteiru' BEGIN \
+         INSERT INTO course_items (course_id, lesson_id, position, dataset, kind, item_id, proposal_id) \
+         VALUES ('{id}', '{lesson}', 9, 'grammar', 'entry', 'miteiru', {held}); END"
+    ));
+    let mut fresh = point("miteiru");
+    fresh["title"] = json!("ながら");
+    let r = propose(&s, AIKO, &id, &lesson, fresh).await;
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert_eq!(
+        count(&s, "SELECT COUNT(*) FROM suggestions WHERE status = 'open'"),
+        1,
+        "only the first stays open"
+    );
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_native_never_sees_a_private_drafts_title() {
+    let s = seeded().await;
+    s.execute(&format!(
+        "UPDATE users SET role = 'native' WHERE email = '{BEN}'"
+    ));
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let r = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    let rows = inbox(&s, BEN).await;
+    let row = rows.iter().find(|x| x["item_title"] == "てみる").unwrap();
+    assert_eq!(row["course"], Value::Null);
+    assert!(!json!(rows).to_string().contains("Secret title"));
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn tying_without_an_old_proposal_needs_a_proposal_less_item_that_is_not_loaded() {
+    use review_api::course_store::{CourseError, CourseStore};
+    use review_api::review_store::Target;
+    let s = seeded().await;
+    let (id, lesson) = draft(&s, AIKO, verbs(&s, 1)).await;
+    let first = propose(&s, AIKO, &id, &lesson, point("miteiru")).await;
+    assert_eq!(first.status, 201);
+    let target = |item_id: &str| Target {
+        dataset: "grammar".into(),
+        kind: "entry".into(),
+        item_id: item_id.into(),
+    };
+    // It has a proposal.
+    let r = s
+        .move_proposal(&id, &lesson, &target("miteiru"), (None, 99), AIKO, T1)
+        .await;
+    assert_eq!(r, Err(CourseError::Conflict));
+    // It has none, but the point is in the data.
+    let loaded: String = s
+        .conn
+        .borrow()
+        .query_row(
+            "SELECT item_id FROM items WHERE dataset = 'grammar' AND kind = 'entry' LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    s.execute(&format!(
+        "INSERT INTO course_items (course_id, lesson_id, position, dataset, kind, item_id) \
+         VALUES ('{id}', '{lesson}', 7, 'grammar', 'entry', '{loaded}')"
+    ));
+    let r = s
+        .move_proposal(&id, &lesson, &target(&loaded), (None, 99), AIKO, T1)
+        .await;
+    assert_eq!(r, Err(CourseError::Conflict));
+    assert_eq!(
+        count(
+            &s,
+            "SELECT COUNT(*) FROM audit_log WHERE action = 'course.propose'"
+        ),
+        1,
+        "only the first proposal's row"
+    );
+}

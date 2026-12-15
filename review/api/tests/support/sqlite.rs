@@ -1844,7 +1844,7 @@ impl CourseStore for SqliteStore {
         course_id: &str,
         lesson_id: &str,
         target: &Target,
-        (old_id, new_id): (i64, i64),
+        (old_id, new_id): (Option<i64>, i64),
         by: &str,
         now: &str,
     ) -> Result<(), CourseError> {
@@ -1875,8 +1875,11 @@ impl CourseStore for SqliteStore {
                 "course.propose",
                 audit_target(course_id),
                 format!(
-                    "lesson={lesson_id} item={} proposal={new_id} replaces={old_id}",
-                    target.audit_name()
+                    "lesson={lesson_id} item={} proposal={new_id}{}",
+                    target.audit_name(),
+                    old_id
+                        .map(|old| format!(" replaces={old}"))
+                        .unwrap_or_default()
                 )
             ],
         )

@@ -38,6 +38,7 @@
 		createBuilder,
 		moveItem,
 		newKey,
+		singleFlight,
 		withdrawProposal,
 		toEditorLessons,
 		type EditorLesson,
@@ -282,7 +283,7 @@
 	const proposeFor = (pattern: string) => proposeHref(course?.id ?? '', lesson?.id ?? '', pattern);
 
 	/** "Withdraw the proposal": withdraws it, takes the item out of the lesson and saves. */
-	async function withdrawItem(item: CourseItem) {
+	const withdrawItem = singleFlight(async (item: CourseItem) => {
 		const target = lessons[current];
 		if (!target || busy) return;
 		notice = null;
@@ -301,7 +302,7 @@
 		} catch (error) {
 			notice = problem(error);
 		}
-	}
+	});
 
 	/** The panel's "+ Add": through the same edit path as the lesson's own buttons, so the one autosave sees it. */
 	function addFromPanel(item: CourseItem) {

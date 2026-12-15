@@ -387,3 +387,21 @@ test('the inbox line: deciders always, a native only when the course is visible'
 	expect(course(AIKO, placed.proposal.id)).toMatchObject({ visible: true, mine: true, status: 'draft' });
 	expect(course(KEIKO, 9999)).toBeNull();
 });
+
+test('propose: the answer names the suggestion the lesson holds, as the Worker does', () => {
+	const m = mock();
+	const first = propose(m, AIKO);
+	const a = first[1].lessons[0].items.at(-1).proposal.id;
+	expect(first[1].proposed).toBe(a);
+	// Another point after it, then the first again: still the first's.
+	const second = propose(m, AIKO, {}, { ...FIELDS, id: 'nagara-2', title: 'ながら' });
+	expect(second[1].proposed).toBe(second[1].lessons[0].items.at(-1).proposal.id);
+	const repeat = propose(m, AIKO);
+	expect([repeat[0], repeat[1].proposed]).toEqual([200, a]);
+	// Declined and proposed again: the new suggestion, in the first's place.
+	m.suggestions.rows.get(a)!.status = 'declined';
+	const moved = propose(m, AIKO);
+	const item = moved[1].lessons[0].items.find((i: any) => i.item_id === 'temiru-2');
+	expect(moved[1].proposed).toBe(item.proposal.id);
+	expect(moved[1].proposed).not.toBe(a);
+});

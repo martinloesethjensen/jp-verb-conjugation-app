@@ -16,7 +16,9 @@ import {
 	lessonItems,
 	markWithdrawn,
 	LEAVE_REFUSED,
-	inboxCourseLine,
+	itemOfProposal,
+	openProposalsNote,
+	singleFlight,
 	mayWithdrawProposal,
 	outlineWithout,
 	proposalPill,
@@ -163,6 +165,32 @@ describe('withdrawing from the lesson', () => {
 	});
 });
 
+describe('removing a lesson and double taps', () => {
+	test('the confirm mentions open proposals only when there are any', () => {
+		const declined = item('d', { proposal: { id: 2, status: 'declined' } });
+		expect(openProposalsNote([item('a', { proposal: null, loaded: true }), declined])).toBe('');
+		expect(openProposalsNote([item('a'), declined])).toBe('Its open grammar proposal stays in the inbox.');
+		expect(openProposalsNote([item('a'), item('b', { proposal: { id: 3, status: 'open' } })])).toBe('Its 2 open grammar proposals stay in the inbox.');
+		// The note shows in the lesson's remove confirm: it is wired in the editor.
+		expect(readFileSync('src/lib/LessonEditor.svelte', 'utf8')).toContain('openProposalsNote(lesson.items)');
+	});
+	test('a second tap while the first is pending does nothing', async () => {
+		let release = () => {};
+		const run = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
+		const once = singleFlight(run);
+		const first = once();
+		await once();
+		expect(run).toHaveBeenCalledOnce();
+		release();
+		await first;
+		const again = once();
+		release();
+		await again;
+		expect(run).toHaveBeenCalledTimes(2);
+		expect(readFileSync('src/routes/courses/edit/+page.svelte', 'utf8')).toContain('singleFlight(async (item');
+	});
+});
+
 describe('the way in', () => {
 	test('the link carries the course, the lesson and the search text', () => {
 		expect(proposeHref('abc123', 'les001', '  te miru ')).toBe('/courses/propose?id=abc123&lesson=les001&pattern=te+miru');
@@ -304,8 +332,8 @@ describe('the inbox card', () => {
 	const props = (course: ProposalCourse | null) => ({ suggestion: addition, current: null, names: [], course });
 	const card = (course: ProposalCourse | null) => render(SuggestionCard, { props: props(course) }).body;
 	test('names the course and lesson', () => {
-		expect(inboxCourseLine({ title: 'Eating out', lesson: 2 })).toBe('For the course “Eating out”, lesson 2');
-		expect(card({ id: 'c1', title: 'Eating out', lesson: 2, visible: false })).toContain('For the course');
+		const body = card({ id: 'c1', title: 'Eating out', lesson: 2, visible: false });
+		expect(body).toMatch(/For the course “[\s\S]*Eating out[\s\S]*”, lesson 2/);
 		expect(card(null)).not.toContain('For the course');
 	});
 	test('no link when the viewer may not open it', () => {
@@ -436,6 +464,22 @@ describe('the propose page', () => {
 		const source = readFileSync('src/lib/ProposeLesson.svelte', 'utf8');
 		expect(source).toContain('lessonItems(');
 		expect(source).toContain('markWithdrawn(');
+	});
+
+	test('the item of a proposal is found by its id, never by position', () => {
+		// A re-proposed point keeps its place: a later open proposal must not be taken for it.
+		const c = {
+			lessons: [{ id: 'l1', items: [item('a', { proposal: { id: 5, status: 'open' } }), item('b', { proposal: { id: 6, status: 'open' } })] }]
+		} as unknown as Course;
+		expect(itemOfProposal(c, 'l1', 5)?.item_id).toBe('a');
+		expect(itemOfProposal(c, 'l1', 6)?.item_id).toBe('b');
+		expect(itemOfProposal(c, 'l1', 99)).toBeUndefined();
+		expect(itemOfProposal(c, 'l1', undefined)).toBeUndefined();
+		expect(itemOfProposal(c, 'other', 5)).toBeUndefined();
+	});
+	test('no Withdraw when the proposal item could not be found', () => {
+		expect(render(ProposalSent, { props: sentProps({ withdrawable: false }) }).body).not.toContain('Withdraw the proposal');
+		expect(readFileSync('src/lib/ProposeLesson.svelte', 'utf8')).not.toContain('findLast');
 	});
 
 	test('chrome: the page is in the CSP list, has no inline style and 44 px targets', () => {
