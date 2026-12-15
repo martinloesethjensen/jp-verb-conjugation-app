@@ -111,7 +111,7 @@
 </script>
 
 <svelte:head>
-	<title>{course ? `${course.title} · ` : ''}Course review · Kotoba Table review</title>
+	<title>{course ? `${course.title} · ` : ''}Course review · Kotobako review</title>
 </svelte:head>
 
 <a class="back" href="/courses">← Courses</a>

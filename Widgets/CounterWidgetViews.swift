@@ -20,7 +20,7 @@ struct CounterWidgetView: View {
             if let counter = entry.counter {
                 content(counter).widgetURL(Route.counter(counter.id).url)
             } else {
-                WidgetEmptyState(message: "Open Verb Table to load counters", isHome: true)
+                WidgetEmptyState(message: "Open Kotobako to load counters", isHome: true)
             }
         }
         .containerBackground(for: .widget) {

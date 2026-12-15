@@ -200,7 +200,7 @@ struct KanjiWatchView: View {
                     if !entry.on.isEmpty || !entry.kun.isEmpty {
                         Divider().overlay(palette.rule)
                     }
-                    Text("In Verb Table")
+                    Text("In Kotobako")
                         .font(.footnote)
                         .foregroundStyle(palette.muted)
                     ForEach(verbs) { verb in

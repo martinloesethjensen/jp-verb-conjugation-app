@@ -98,7 +98,7 @@ struct VerbTableWidget: Widget {
             VerbWidgetView(entry: entry)
                 .widgetThemed(date: entry.date)
         }
-        .configurationDisplayName("Verb Table")
+        .configurationDisplayName("Kotobako")
         .description("A verb and its key forms, from your Home or Lock Screen.")
         .supportedFamilies(Self.families)
     }

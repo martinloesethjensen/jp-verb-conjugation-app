@@ -78,7 +78,7 @@
 </script>
 
 <svelte:head>
-	<title>Settings · Kotoba Table review</title>
+	<title>Settings · Kotobako review</title>
 </svelte:head>
 
 <h1 class="page-title">Settings</h1>

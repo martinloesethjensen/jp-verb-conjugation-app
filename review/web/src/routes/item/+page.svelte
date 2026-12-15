@@ -75,7 +75,7 @@
 </script>
 
 <svelte:head>
-	<title>{title || 'Item'} · Kotoba Table review</title>
+	<title>{title || 'Item'} · Kotobako review</title>
 </svelte:head>
 
 {#snippet bar(kind: string, id: string, value: Json, extra: Record<string, string> = {})}

@@ -48,7 +48,7 @@ enum WidgetTheme {
     }
 }
 
-/// "Open Verb Table to load verbs" and the like, shown until the first sync.
+/// "Open Kotobako to load verbs" and the like, shown until the first sync.
 /// Inline (above the clock) can only draw plain text.
 struct WidgetEmptyState: View {
     @Environment(\.palette) private var palette

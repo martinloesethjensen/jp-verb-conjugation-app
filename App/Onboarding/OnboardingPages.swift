@@ -11,7 +11,7 @@ struct WelcomePage: View {
                 .font(.headword(.largeTitle, scale: 2.1))
                 .foregroundStyle(palette.ink)
                 .accessibilityHidden(true)
-            Text("Verb Table")
+            Text("Kotobako")
                 .font(.title.bold())
                 .foregroundStyle(palette.ink)
                 .accessibilityAddTraits(.isHeader)

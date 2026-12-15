@@ -85,7 +85,7 @@
 </script>
 
 <svelte:head>
-	<title>Add to a lesson · Kotoba Table review</title>
+	<title>Add to a lesson · Kotobako review</title>
 </svelte:head>
 
 <ErrorLine message={failure} />

@@ -11,7 +11,7 @@
 </script>
 
 <dialog class="welcome" bind:this={dialog} aria-labelledby="welcome-title" oncancel={(e) => (e.preventDefault(), onskip())}>
-	<h2 id="welcome-title">Welcome to Kotoba Table review</h2>
+	<h2 id="welcome-title">Welcome to Kotobako review</h2>
 	<p>You help make the app's Japanese right. A short tour shows you around the first time you open a queue.</p>
 	<div class="actions">
 		<button type="button" class="primary" onclick={onstart}>Start</button>

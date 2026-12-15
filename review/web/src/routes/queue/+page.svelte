@@ -177,7 +177,7 @@
 <KeyboardHelp open={helpOpen} onclose={() => (helpOpen = false)} />
 
 <svelte:head>
-	<title>{data?.queue.title ?? 'Queue'} · Kotoba Table review</title>
+	<title>{data?.queue.title ?? 'Queue'} · Kotobako review</title>
 </svelte:head>
 
 {#if failure}

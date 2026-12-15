@@ -104,7 +104,7 @@ struct GrammarRuleWidget: Widget {
                 .widgetThemed(date: entry.date)
         }
         .configurationDisplayName("Grammar Rule")
-        .description("A grammar lesson from Verb Table, on your Home or Lock Screen.")
+        .description("A grammar lesson from Kotobako, on your Home or Lock Screen.")
         .supportedFamilies(Self.families)
     }
 }

@@ -15,7 +15,7 @@
 </script>
 
 <svelte:head>
-	<title>Replies · Kotoba Table review</title>
+	<title>Replies · Kotobako review</title>
 </svelte:head>
 
 <h1>Replies</h1>

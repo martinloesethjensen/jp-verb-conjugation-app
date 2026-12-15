@@ -78,7 +78,7 @@ struct DataLoadingView: View {
         case .offline:
             return (
                 "wifi.slash", "No Internet Connection",
-                "JP Verb Conjugation needs to download verb data the first time it runs. Connect to the internet and try again."
+                "Kotobako needs to download verb data the first time it runs. Connect to the internet and try again."
             )
         case .serverUnreachable:
             return (

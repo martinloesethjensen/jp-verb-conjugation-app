@@ -27,7 +27,7 @@ struct GrammarWidgetView: View {
     }
 
     @ViewBuilder private var empty: some View {
-        WidgetEmptyState(message: "Open Verb Table to load verbs", isHome: isHome, isInline: isInline)
+        WidgetEmptyState(message: "Open Kotobako to load verbs", isHome: isHome, isInline: isInline)
     }
 
     private var isHome: Bool { family == .systemSmall || family == .systemMedium }

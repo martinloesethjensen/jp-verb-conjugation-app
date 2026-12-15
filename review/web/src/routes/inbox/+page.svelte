@@ -141,7 +141,7 @@
 </script>
 
 <svelte:head>
-	<title>Suggestions · Kotoba Table review</title>
+	<title>Suggestions · Kotobako review</title>
 </svelte:head>
 
 <h1>Suggestions</h1>

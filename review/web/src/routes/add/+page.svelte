@@ -41,7 +41,7 @@
 </script>
 
 <svelte:head>
-	<title>{heading} · Kotoba Table review</title>
+	<title>{heading} · Kotobako review</title>
 </svelte:head>
 
 {#if failure}
