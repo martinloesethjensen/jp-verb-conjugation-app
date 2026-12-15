@@ -10,7 +10,7 @@ const reviewer: Me = { ...admin, display_name: 'Aiko', role: 'reviewer', public_
 test('the mark has furigana and the name', () => {
 	const { body } = render(SiteHeader, { props: { me: null } });
 	expect(body).toContain('<ruby>添削<rt>てんさく</rt></ruby>');
-	expect(body).toContain('Kotoba Table');
+	expect(body).toContain('Kotobako');
 	expect(body).not.toContain('Sign out');
 });
 

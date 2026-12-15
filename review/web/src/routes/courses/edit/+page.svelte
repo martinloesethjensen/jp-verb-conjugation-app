@@ -277,7 +277,7 @@
 </script>
 
 <svelte:head>
-	<title>{course ? course.title : 'Course'} · Kotoba Table review</title>
+	<title>{course ? course.title : 'Course'} · Kotobako review</title>
 </svelte:head>
 
 <ErrorLine message={failure} />

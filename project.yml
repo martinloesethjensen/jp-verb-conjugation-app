@@ -22,7 +22,8 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: "Verb Table"
+        CFBundleDisplayName: "Kotobako"
+        CFBundleName: "Kotobako"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -93,7 +94,7 @@ targets:
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: "Verb Table"
+        CFBundleDisplayName: "Kotobako"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

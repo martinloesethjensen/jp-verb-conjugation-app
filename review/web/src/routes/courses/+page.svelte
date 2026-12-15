@@ -107,7 +107,7 @@
 </script>
 
 <svelte:head>
-	<title>Courses · Kotoba Table review</title>
+	<title>Courses · Kotobako review</title>
 </svelte:head>
 
 <header class="top">

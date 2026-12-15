@@ -70,7 +70,7 @@ struct CounterOfTheDayWidget: Widget {
                 .widgetThemed(date: entry.date)
         }
         .configurationDisplayName("Counter of the Day")
-        .description("A counter and all its readings, from Verb Table.")
+        .description("A counter and all its readings, from Kotobako.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

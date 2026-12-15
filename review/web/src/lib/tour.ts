@@ -53,7 +53,7 @@ export function shouldTour(s: UserSettings, loaded: boolean, phone: boolean): bo
 
 /** On a phone, four cards instead of the welcome and the highlighted tour. */
 export const PHONE_CARDS: { title: string; text: string }[] = [
-	{ title: 'Welcome to Kotoba Table review', text: "You help make the app's Japanese right. Thank you for being here." },
+	{ title: 'Welcome to Kotobako review', text: "You help make the app's Japanese right. Thank you for being here." },
 	{
 		title: 'Read it like a teacher',
 		text: 'Each item is a word, a sentence or a grammar point. Check the Japanese, the reading and the English.'

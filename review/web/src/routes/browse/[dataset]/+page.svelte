@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>{DATASET_TITLES[data.dataset]} · Kotoba Table review</title>
+	<title>{DATASET_TITLES[data.dataset]} · Kotobako review</title>
 </svelte:head>
 
 {#key data.dataset}

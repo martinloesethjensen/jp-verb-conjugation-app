@@ -44,7 +44,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Kotoba Table review</title>
+	<title>Kotobako review</title>
 </svelte:head>
 
 <SiteHeader {me} path={page.url.pathname} />

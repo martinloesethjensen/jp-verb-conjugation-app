@@ -65,7 +65,7 @@
 </script>
 
 <svelte:head>
-	<title>Your contributions · Kotoba Table review</title>
+	<title>Your contributions · Kotobako review</title>
 </svelte:head>
 
 <header class="top">

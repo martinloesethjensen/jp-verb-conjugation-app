@@ -41,7 +41,7 @@ describe('when the tour shows', () => {
 describe('the pieces', () => {
 	test('the welcome dialog offers Start and Skip the tour', () => {
 		const { body } = render(WelcomeDialog, { props: { open: true, onstart: () => {}, onskip: () => {} } });
-		expect(body).toContain('Welcome to Kotoba Table review');
+		expect(body).toContain('Welcome to Kotobako review');
 		expect(body).toContain('>Start<');
 		expect(body).toContain('Skip the tour');
 	});

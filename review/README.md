@@ -1,4 +1,4 @@
-# Kotoba Table review
+# Kotobako review
 
 A small site where a Japanese teacher and native-speaker friends review the app's data. Design:
 `docs/superpowers/specs/2026-10-27-data-review-site-design.md`.

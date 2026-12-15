@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>Settings · Kotoba Table review</title>
+	<title>Settings · Kotobako review</title>
 </svelte:head>
 
 <p>Your name and credit are in <a href="/settings">Settings</a> now.</p>

@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-	<title>Export · Kotoba Table review</title>
+	<title>Export · Kotobako review</title>
 </svelte:head>
 
 <p class="back"><a href="/admin">Back to admin</a></p>

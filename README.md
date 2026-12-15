@@ -1,4 +1,4 @@
-# Verb Table
+# Kotobako
 
 A Japanese verb conjugation app for iOS and macOS (SwiftUI, iOS 26 / macOS 26), with home screen
 widgets, grammar lessons and a quiz.

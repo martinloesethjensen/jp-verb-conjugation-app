@@ -31,7 +31,7 @@
 		<!-- Full page loads between the reviewer and admin pages: they sit behind different Access sign-ins. -->
 		<a class="name" href="/" data-sveltekit-reload>
 			<span class="mark" lang="ja"><ruby>添削<rt>てんさく</rt></ruby></span>
-			<span class="title">Kotoba Table <span class="sub">review</span></span>
+			<span class="title">Kotobako <span class="sub">review</span></span>
 		</a>
 		{#if me}
 			<RepliesBell />

@@ -76,7 +76,7 @@ struct OnboardingView: View {
     }
 
     private var primaryButton: some View {
-        Button(step == .welcome ? "Get started" : step == .firstVerb ? "Open Verb Table" : "Continue") {
+        Button(step == .welcome ? "Get started" : step == .firstVerb ? "Open Kotobako" : "Continue") {
             if step == .firstVerb { finish(opening: nil) } else { go(1) }
         }
         .buttonStyle(.paper)

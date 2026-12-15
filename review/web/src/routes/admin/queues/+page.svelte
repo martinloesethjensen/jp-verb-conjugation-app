@@ -131,7 +131,7 @@
 </script>
 
 <svelte:head>
-	<title>Queues · Kotoba Table review</title>
+	<title>Queues · Kotobako review</title>
 </svelte:head>
 
 <p class="back"><a href="/admin">Back to admin</a></p>
