@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { ApiError, getCourse, saveCourse, type Course, type CourseItem } from '#lib/api.ts';
 	import AddFromData from '#lib/AddFromData.svelte';
-	import { createBuilder, toEditorLessons, toggleInLesson, type EditorLesson, type SaveState } from '#lib/courses.ts';
+	import { createBuilder, goAfterSave, LEAVE_REFUSED, proposeHref, toEditorLessons, toggleInLesson, type EditorLesson, type SaveState } from '#lib/courses.ts';
 	import ErrorLine from '#lib/ErrorLine.svelte';
 	import Japanese from '#lib/Japanese.svelte';
 	import { loadReference } from '#lib/reference.ts';
@@ -19,6 +19,7 @@
 	let saveState = $state<SaveState>({ kind: 'idle' });
 	let leaving = false;
 	let finishing = false;
+	let leaveNote = $state<string | null>(null);
 
 	const index = $derived(lessons.findIndex((l) => l.id === lessonId));
 	const lesson = $derived(index >= 0 ? lessons[index] : undefined);
@@ -72,6 +73,25 @@
 	};
 	const toggle = (item: CourseItem) => lesson && set(toggleInLesson(lesson.items, item));
 
+	/** "Propose a new grammar point": what is waiting is saved first (the Worker replaces the whole outline on a
+	 * save), and the page stays if that fails. */
+	async function propose(href: string, event: MouseEvent) {
+		event.preventDefault();
+		if (finishing) return;
+		finishing = true;
+		leaveNote = null;
+		const went = await goAfterSave({
+			flush: () => builder.flush(),
+			lessonId: () => lessons[index]?.id,
+			go: async () => {
+				leaving = true;
+				await goto(href);
+			}
+		});
+		if (!went) leaveNote = LEAVE_REFUSED;
+		finishing = false;
+	}
+
 	async function done() {
 		if (finishing) return;
 		finishing = true;
@@ -107,7 +127,16 @@
 			<ErrorLine message={saveState.message} />
 			{#if saveState.retryable !== false}<button type="button" class="small" onclick={() => builder.retry()}>Try again</button>{/if}
 		{/if}
-		<AddFromData inLesson={lesson.items} {readings} toggle onadd={toggle} onremove={toggle} />
+		<AddFromData
+			inLesson={lesson.items}
+			{readings}
+			toggle
+			onadd={toggle}
+			onremove={toggle}
+			proposeHref={(pattern) => proposeHref(course?.id ?? '', lessonId, pattern)}
+			onpropose={propose}
+			blocked={leaveNote}
+		/>
 		<div class="addbar">
 			<p class="count" role="status">
 				{lesson.items.length} {lesson.items.length === 1 ? 'item' : 'items'} in this lesson

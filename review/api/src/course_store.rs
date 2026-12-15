@@ -297,6 +297,7 @@ pub struct CourseItemRow {
 
 impl From<CourseItemRow> for CourseItem {
     fn from(r: CourseItemRow) -> Self {
+        let loaded = r.loaded != 0;
         CourseItem {
             course_kind: course_kind(&r.dataset, &r.kind).unwrap_or("other").into(),
             dataset: r.dataset,
@@ -305,9 +306,10 @@ impl From<CourseItemRow> for CourseItem {
             title: r.title,
             subtitle: r.subtitle,
             jlpt: r.jlpt,
-            loaded: r.loaded != 0,
-            proposal: match (r.proposal_id, r.proposal_status) {
-                (Some(id), Some(status)) => Some(ProposalState { id, status }),
+            loaded,
+            // Once the point is in the data it is a normal item, whatever became of its proposal.
+            proposal: match (r.proposal_id, r.proposal_status, loaded) {
+                (Some(id), Some(status), false) => Some(ProposalState { id, status }),
                 _ => None,
             },
         }
@@ -671,14 +673,30 @@ pub const SELECT_LESSONS: &str =
     "SELECT id, title, goal, note, textbook_lesson FROM course_lessons \
      WHERE course_id = ?1 ORDER BY position";
 
-/// ?1 course id: its items in lesson and item order, with the loaded item (if any) and proposal status.
-pub const SELECT_COURSE_ITEMS: &str = "SELECT ci.lesson_id, ci.dataset, ci.kind, ci.item_id, ci.proposal_id, \
-     COALESCE(i.title, s.item_title, ci.item_id) AS title, IFNULL(i.subtitle, '') AS subtitle, i.jlpt AS jlpt, \
+/// The JSON of an accepted proposal: the owner's edit when there is one, else what was proposed.
+macro_rules! accepted_json {
+    () => {
+        "CASE WHEN s.status = 'accepted' AND i.item_id IS NULL \
+         THEN IFNULL(s.admin_edit_json, s.proposed_json) END"
+    };
+}
+
+/// ?1 course id: its items in lesson and item order, with the loaded item (if any) and proposal status. A
+/// proposal that was accepted but isn't loaded yet gives its title and level from the accepted JSON.
+pub const SELECT_COURSE_ITEMS: &str = concat!(
+    "SELECT ci.lesson_id, ci.dataset, ci.kind, ci.item_id, ci.proposal_id, \
+     COALESCE(i.title, json_extract(",
+    accepted_json!(),
+    ", '$.title'), s.item_title, ci.item_id) AS title, IFNULL(i.subtitle, '') AS subtitle, \
+     COALESCE(i.jlpt, json_extract(",
+    accepted_json!(),
+    ", '$.jlpt')) AS jlpt, \
      (i.item_id IS NOT NULL) AS loaded, s.status AS proposal_status \
      FROM course_items ci JOIN course_lessons l ON l.course_id = ci.course_id AND l.id = ci.lesson_id \
      LEFT JOIN items i ON i.dataset = ci.dataset AND i.kind = ci.kind AND i.item_id = ci.item_id \
      LEFT JOIN suggestions s ON s.id = ci.proposal_id \
-     WHERE ci.course_id = ?1 ORDER BY l.position, ci.position";
+     WHERE ci.course_id = ?1 ORDER BY l.position, ci.position"
+);
 
 /// ?1 viewer, ?2 course id: the course's comments, oldest first.
 pub const SELECT_COURSE_COMMENTS: &str = "SELECT c.id, c.lesson_id, IFNULL(u.display_name, '') AS author_name, \
@@ -763,6 +781,57 @@ pub const INSERT_COURSE_ITEMS: &str = when_draft!(
      json_extract(value, '$.kind'), json_extract(value, '$.item_id'), json_extract(value, '$.proposal_id') \
      FROM json_each(?2) WHERE"
 );
+
+/// The most items a lesson holds.
+pub const MAX_LESSON_ITEMS: i64 = 80;
+
+/// ?1 course, ?2 lesson, ?3 dataset, ?4 kind, ?5 item id, ?6 proposal id, ?7 limit: the proposal's item goes
+/// at the end of the lesson, if the course is still a draft, has the lesson, the lesson has room and the
+/// item isn't in it already.
+pub const INSERT_PROPOSAL_ITEM: &str = "INSERT INTO course_items (course_id, lesson_id, position, dataset, kind, item_id, proposal_id) \
+     SELECT ?1, ?2, (SELECT IFNULL(MAX(position) + 1, 0) FROM course_items WHERE course_id = ?1 AND lesson_id = ?2), \
+     ?3, ?4, ?5, ?6 \
+     WHERE (SELECT status FROM courses WHERE id = ?1) = 'draft' \
+     AND EXISTS (SELECT 1 FROM course_lessons WHERE course_id = ?1 AND id = ?2) \
+     AND (SELECT COUNT(*) FROM course_items WHERE course_id = ?1 AND lesson_id = ?2) < ?7 \
+     AND NOT EXISTS (SELECT 1 FROM course_items WHERE course_id = ?1 AND lesson_id = ?2 \
+       AND dataset = ?3 AND kind = ?4 AND item_id = ?5)";
+
+/// ?1 course, ?2 lesson, ?3 dataset, ?4 kind, ?5 item id, ?6 old proposal id or NULL, ?7 new proposal id: the item
+/// in that lesson keeps its place and points at the new suggestion, if the course is still a draft and either the
+/// old proposal was declined or withdrawn, or (?6 NULL) the item has no proposal and isn't in the data.
+pub const MOVE_PROPOSAL_ITEM: &str = "UPDATE course_items SET proposal_id = ?7 \
+     WHERE course_id = ?1 AND lesson_id = ?2 AND dataset = ?3 AND kind = ?4 AND item_id = ?5 \
+     AND ((?6 IS NOT NULL AND proposal_id = ?6 \
+           AND (SELECT status FROM suggestions WHERE id = ?6) IN ('declined', 'withdrawn')) \
+       OR (?6 IS NULL AND proposal_id IS NULL \
+           AND NOT EXISTS (SELECT 1 FROM items WHERE dataset = ?3 AND kind = ?4 AND item_id = ?5))) \
+     AND (SELECT status FROM courses WHERE id = ?1) = 'draft'";
+
+/// ?1 course, ?2 now: the link touches the course, after `INSERT_PROPOSAL_ITEM` wrote its row.
+pub const TOUCH_AFTER_WRITE: &str =
+    "UPDATE courses SET updated_at = ?2 WHERE id = ?1 AND status = 'draft' AND changes() > 0";
+
+/// ?1 JSON array of suggestion ids: the courses holding them, for the inbox. One row per (proposal, lesson);
+/// `lesson` counts from 1.
+pub const SELECT_PROPOSAL_COURSES: &str = "SELECT ci.proposal_id AS proposal_id, c.id AS course_id, c.title AS title, \
+     c.status AS status, c.author AS author, \
+     1 + (SELECT COUNT(*) FROM course_lessons l2 WHERE l2.course_id = c.id AND l2.position < l.position) AS lesson \
+     FROM course_items ci JOIN courses c ON c.id = ci.course_id \
+     JOIN course_lessons l ON l.course_id = ci.course_id AND l.id = ci.lesson_id \
+     WHERE ci.proposal_id IN (SELECT value FROM json_each(?1)) \
+     ORDER BY ci.proposal_id, c.created_at, c.id, l.position";
+
+/// A course holding a proposal, for the inbox. `author` is for the route's visibility check only.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct ProposalCourse {
+    pub proposal_id: i64,
+    pub course_id: String,
+    pub title: String,
+    pub status: String,
+    pub author: String,
+    pub lesson: i64,
+}
 
 /// ?1 id, ?2 from, ?3 to, ?4 now, ?5 1 to record "nothing is copied from a textbook" (`own_words_at`).
 pub const UPDATE_COURSE_STATUS: &str = "UPDATE courses SET status = ?3, updated_at = ?4, \
@@ -935,6 +1004,36 @@ pub trait CourseStore {
         by: &str,
         now: &str,
     ) -> Result<(), CourseError>;
+
+    /// Puts a grammar proposal's item at the end of a draft's lesson (`proposal_id` is its suggestion) and
+    /// touches the course, with its audit row, in one batch. `Conflict` when nothing was written: the course
+    /// isn't a draft any more, the lesson is gone or full, or the item is already in it.
+    async fn link_proposal(
+        &self,
+        course_id: &str,
+        lesson_id: &str,
+        target: &Target,
+        proposal_id: i64,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError>;
+
+    /// Points a lesson's item at a new suggestion in place of its declined or withdrawn one (or, with no old
+    /// one, of none, for an item that left the data), touching the course with its audit row in one batch
+    /// (`proposals` are the old and the new suggestion ids). `Conflict` when nothing was written: not a draft
+    /// any more, or the old proposal isn't dead or isn't the item's, or there was none and the item has one.
+    async fn move_proposal(
+        &self,
+        course_id: &str,
+        lesson_id: &str,
+        target: &Target,
+        proposals: (Option<i64>, i64),
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError>;
+
+    /// The courses (and lessons) holding these proposals, in one query.
+    async fn proposal_courses(&self, ids: &[i64]) -> Result<Vec<ProposalCourse>, CourseError>;
 
     /// Loaded items of the course kinds `kinds` (all when empty) whose title or subtitle contains any of
     /// `queries`, at most `limit`.

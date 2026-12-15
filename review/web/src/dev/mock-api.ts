@@ -147,6 +147,7 @@ function handler() {
 	});
 
 	const courses = courseMock({
+		proposals: review.proposals,
 		entries: data.entries,
 		isLoaded: data.isLoaded,
 		books: data.books,
@@ -193,7 +194,15 @@ function handler() {
 		const reviewed = review.handle(path ?? '', req.method ?? 'GET', params, body);
 		if (reviewed) {
 			// The inbox also lists the courses waiting for a teacher (the Worker's `courses_waiting`).
-			if (path === '/inbox' && reviewed[0] === 200) return send(200, { ...(reviewed[1] as object), courses_waiting: courses.waiting() });
+			if (path === '/inbox' && reviewed[0] === 200) {
+				// A grammar proposal made from a course lesson carries the course (the Worker's `course`).
+				const { suggestions, ...rest } = reviewed[1] as { suggestions: { id: number }[] };
+				return send(200, {
+					...rest,
+					suggestions: suggestions.map((s) => ({ ...s, course: courses.proposalCourse(s.id) })),
+					courses_waiting: courses.waiting()
+				});
+			}
 			return send(reviewed[0], reviewed[1]);
 		}
 		if (path?.startsWith('/admin/snapshot/') && req.method === 'POST') {

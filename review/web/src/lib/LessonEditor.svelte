@@ -7,12 +7,17 @@
 		afterRemoveFocus,
 		KIND_LABELS,
 		MAX_TEXT,
+		mayWithdrawProposal,
 		moveItem,
 		moveTo,
+		openProposalsNote,
+		PROPOSAL_OPEN_NOTE,
 		removeItem,
+		showsGone,
 		type EditorLesson
 	} from './courses.ts';
 	import Japanese from './Japanese.svelte';
+	import ProposalPill from './ProposalPill.svelte';
 
 	let {
 		lesson = $bindable(),
@@ -26,6 +31,8 @@
 		onremove,
 		onmove,
 		onadd,
+		onwithdraw = () => {},
+		addNote = null,
 		onback
 	}: {
 		lesson: EditorLesson;
@@ -42,6 +49,10 @@
 		/** Move the whole lesson one place earlier (-1) or later (1). */
 		onmove: (direction: -1 | 1) => void;
 		onadd: (event: MouseEvent) => void;
+		/** "Withdraw the proposal" on an open one: withdraws it, removes the item and saves. */
+		onwithdraw?: (item: CourseItem) => void;
+		/** Said under "Add from the data" when leaving for it was refused (the save failed). */
+		addNote?: string | null;
 		/** Phone: back to the list of lessons. */
 		onback: () => void;
 	} = $props();
@@ -156,8 +167,15 @@
 							</span>
 							{#if item.loaded}
 								{#if item.subtitle}<span class="en">{item.subtitle}</span>{/if}
-							{:else}
+							{:else if showsGone(item)}
 								<span class="gone">No longer in the data</span>
+							{/if}
+							<ProposalPill {item} />
+							{#if !item.loaded && item.proposal?.status === 'open'}
+								<span class="en">{PROPOSAL_OPEN_NOTE}</span>
+								{#if mayWithdrawProposal(item, !readonly)}
+									<button type="button" class="link withdraw" onclick={() => onwithdraw(item)}>Withdraw the proposal</button>
+								{/if}
 							{/if}
 						</span>
 						<span class="row2">
@@ -190,6 +208,7 @@
 		{/if}
 		{#if !readonly}
 			<a class="add" href={addHref} onclick={onadd}>Add from the data</a>
+			{#if addNote}<p class="note-refused" role="alert">{addNote}</p>{/if}
 		{/if}
 	</div>
 
@@ -205,7 +224,7 @@
 
 		{#if confirming}
 			<div class="confirm" role="alert">
-				<p>Remove this lesson and its {lesson.items.length} {lesson.items.length === 1 ? 'item' : 'items'}?</p>
+				<p>Remove this lesson and its {lesson.items.length} {lesson.items.length === 1 ? 'item' : 'items'}? {openProposalsNote(lesson.items)}</p>
 				<button type="button" class="danger" onclick={onremove}>Remove lesson</button>
 				<button type="button" onclick={() => (confirming = false)}>Keep it</button>
 			</div>
@@ -381,6 +400,11 @@
 		font-weight: 700;
 	}
 
+	.withdraw {
+		align-self: flex-start;
+		min-height: 44px;
+	}
+
 	.pill {
 		display: inline-flex;
 		flex: none;
@@ -439,6 +463,11 @@
 		color: var(--ink);
 		font-weight: 500;
 		text-decoration: none;
+	}
+
+	.note-refused {
+		margin: 0.5rem 0 0;
+		color: var(--red);
 	}
 
 	.confirm {

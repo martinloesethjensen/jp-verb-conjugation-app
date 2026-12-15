@@ -6,8 +6,8 @@ import type { CourseChecks } from './api.ts';
 const result = (ok: boolean): CourseChecks => ({
 	ok: false,
 	checks: [
-		{ id: 'lesson_goals', ok, text: 'Every lesson says what learners can do after it', lessons: ok ? [] : ['aaa111'] },
-		{ id: 'own_words', ok: false, text: 'The author ticked that nothing is copied from a textbook', lessons: [] }
+		{ id: 'lesson_goals', ok, text: 'Every lesson says what learners can do after it', lessons: ok ? [] : ['aaa111'], blocks_send: true },
+		{ id: 'own_words', ok: false, text: 'The author ticked that nothing is copied from a textbook', lessons: [], blocks_send: true }
 	],
 	info: []
 });

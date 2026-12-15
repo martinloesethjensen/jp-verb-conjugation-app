@@ -731,12 +731,44 @@ pub async fn inbox<S: Store + ReviewStore + CourseStore>(
             .find(|o| o.answered_at.is_none() && o.cancelled_at.is_none() && o.closed_at.is_none());
         open.or_else(|| of_item.find(|o| o.answered_at.is_some()))
     };
+    // The course each grammar proposal was made from, in one query for the whole list. Deciders see its title
+    // even while it is a private draft (that is what the proposal is for); a link only if they may open it.
+    let proposal_ids: Vec<i64> = suggestions
+        .iter()
+        .filter(|s| s.action == "add" && s.dataset == "grammar" && s.kind == "entry")
+        .map(|s| s.id)
+        .collect();
+    let in_courses = tri!(store
+        .proposal_courses(&proposal_ids)
+        .await
+        .map_err(|_| error(500, "the database is unavailable")));
+    // A proposal may be in several courses: prefer one the viewer may open, else (deciders only) the earliest.
+    let course_of = |id: i64| {
+        let mine = || in_courses.iter().filter(|c| c.proposal_id == id);
+        let opens = |c: &&crate::course_store::ProposalCourse| {
+            crate::course_routes::can_see(&c.status, &c.author, by)
+        };
+        let (c, visible) = match mine().find(opens) {
+            Some(c) => (c, true),
+            None if by.role.decides_all() => (mine().next()?, false),
+            None => return None,
+        };
+        let mut course =
+            json!({ "id": c.course_id, "title": c.title, "lesson": c.lesson, "visible": visible });
+        // Who it belongs to and where it stands are for those who may open it; a private draft stays private.
+        if visible {
+            course["mine"] = json!(c.author == by.email);
+            course["status"] = json!(c.status);
+        }
+        Some(course)
+    };
     let mut entries = BTreeMap::new();
     let mut out = Vec::with_capacity(suggestions.len());
     for s in suggestions {
         let current = current_json(store, &mut entries, &s).await;
         let japanese_only = japanese_change(&s, &current);
         let mut value = json!(s);
+        value["course"] = course_of(s.id).unwrap_or(Value::Null);
         value["current"] = current;
         value["japanese_only"] = json!(japanese_only);
         value["opinion"] = json!(opinion_of(&s));

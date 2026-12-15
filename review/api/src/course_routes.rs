@@ -2,6 +2,7 @@
 //! who may see or change a course (drafts belong to their author and the owner), the body and the limits.
 //! The store enforces what a course may hold (only drafts change, only loaded items go in).
 
+use crate::add_routes::{add_one, AddBody};
 use crate::app::{error, parse, ApiResponse};
 use crate::auth::Principal;
 use crate::course_checks::{self, Book, Checks};
@@ -14,8 +15,8 @@ use crate::review_store::{ReviewStore, Target};
 use crate::romaji;
 use crate::store::{Role, Store};
 use serde::Deserialize;
-use serde_json::{json, Value};
-use std::collections::BTreeSet;
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const MAX_LESSONS: usize = 60;
 pub const MAX_ITEMS: usize = 80;
@@ -38,7 +39,7 @@ fn course_error(e: CourseError) -> ApiResponse {
 }
 
 /// Drafts are for their author and the owner; every other status is for everyone.
-fn can_see(status: &str, author: &str, by: &Principal) -> bool {
+pub(crate) fn can_see(status: &str, author: &str, by: &Principal) -> bool {
     status != "draft" || author == by.email || by.role == Role::Admin
 }
 
@@ -56,6 +57,32 @@ async fn visible_course<S: CourseStore>(
 
 fn course_json(status: u16, course: &Course) -> ApiResponse {
     ok(status, json!(course))
+}
+
+/// The course with `"proposed"`: the suggestion the proposal page's Withdraw acts on.
+fn proposed_json(status: u16, course: &Course, suggestion: i64) -> ApiResponse {
+    let mut body = json!(course);
+    body["proposed"] = json!(suggestion);
+    ok(status, body)
+}
+
+/// A suggestion `propose` just wrote that no item took: withdrawn, and the proposal refused.
+async fn unlinked<S: Store + ReviewStore>(
+    store: &S,
+    id: i64,
+    by: &Principal,
+    now: &str,
+) -> ApiResponse {
+    if store.withdraw(id, &by.email, now).await.is_err() {
+        return error(
+            500,
+            "your suggestion was sent but not added to the lesson, and it could not be withdrawn; withdraw it from your suggestions and try again",
+        );
+    }
+    error(
+        409,
+        "the lesson changed while you were sending; check it and try again",
+    )
 }
 
 /// The text of `name` in the query, or 400.
@@ -542,8 +569,9 @@ struct SubmitBody {
     own_words: bool,
 }
 
-/// `POST /api/course/submit {id, own_words}`: the author sends a draft for review. It has to pass the same
-/// checks as approving does; the own-words one is judged by the tick sent with it, not an earlier one.
+/// `POST /api/course/submit {id, own_words}`: the author sends a draft for review. It has to pass the checks that
+/// block sending (all but those waiting for a teacher's ruling); the own-words one is judged by the tick sent
+/// with it, not an earlier one.
 pub async fn submit<S: Store + CourseStore>(
     body: &[u8],
     by: &Principal,
@@ -560,7 +588,7 @@ pub async fn submit<S: Store + CourseStore>(
     }
     course.own_words_at = body.own_words.then(|| now.to_string());
     let result = course_checks::run(&course, book_of(&course, store).await);
-    if !result.ok {
+    if result.blocks_send() {
         return checks_fail(&result);
     }
     tri!(store
@@ -775,4 +803,152 @@ pub async fn comment<S: CourseStore>(
         .map_err(course_error));
     let saved = tri!(visible_course(store, &body.id, by).await);
     course_json(201, &saved)
+}
+
+// --- POST /api/course/propose ---------------------------------------------------------------------
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProposeBody {
+    course: String,
+    lesson: String,
+    fields: Map<String, Value>,
+    #[serde(default)]
+    furigana: Option<BTreeMap<String, String>>,
+    #[serde(default)]
+    comment: Option<String>,
+}
+
+/// `POST /api/course/propose {course, lesson, fields, furigana?, comment?}`: the author suggests a new grammar
+/// point (the same code as `POST /api/add`) and puts it at the end of one of the draft's lessons. The course,
+/// lesson and room are all checked before the suggestion is written; if the link is lost to a race after a new
+/// suggestion was written, that suggestion is withdrawn so no proposal is left without its item. Answers the
+/// course: 201 for a new suggestion, 200 when the author's own identical one was linked or was already there.
+pub async fn propose<S: Store + ReviewStore + CourseStore>(
+    body: &[u8],
+    by: &Principal,
+    store: &S,
+    now: &str,
+) -> ApiResponse {
+    let body: ProposeBody = tri!(parse(body));
+    let course = tri!(visible_course(store, &body.course, by).await);
+    if course.author != by.email {
+        return error(403, "only the author can change a course");
+    }
+    if course.status != "draft" {
+        return error(409, NOT_DRAFT);
+    }
+    let Some(lesson) = course.lessons.iter().find(|l| l.id == body.lesson) else {
+        return error(400, "that course has no such lesson");
+    };
+    // A full lesson takes no new point; the author's own point that is already in it passes (its id is the
+    // entry's id), and `add_one` then finds their identical suggestion and writes nothing.
+    let already = body
+        .fields
+        .get("id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| {
+            lesson
+                .items
+                .iter()
+                .any(|i| i.dataset == "grammar" && i.kind == "entry" && i.item_id == id)
+        });
+    if lesson.items.len() >= MAX_ITEMS && !already {
+        return error(400, "a lesson holds at most 80 items");
+    }
+    let add = AddBody {
+        dataset: "grammar".into(),
+        kind: "entry".into(),
+        parent: None,
+        fields: body.fields,
+        furigana: body.furigana,
+        comment: body.comment,
+    };
+    let (id, created) = tri!(add_one(add, by, store, now).await);
+    let item_id = match store.suggestion(id, &by.email).await {
+        Ok(Some(s)) => s.item_id,
+        _ => return error(500, "the database is unavailable"),
+    };
+    let target = Target {
+        dataset: "grammar".into(),
+        kind: "entry".into(),
+        item_id,
+    };
+    // The item of this point in this lesson, if the lesson has it, with its proposal.
+    let held = |c: &Course| {
+        c.lessons
+            .iter()
+            .filter(|l| l.id == body.lesson)
+            .flat_map(|l| l.items.iter())
+            .find(|i| {
+                i.dataset == target.dataset && i.kind == target.kind && i.item_id == target.item_id
+            })
+            .cloned()
+    };
+    // The course as it is now: a suggestion just written may have raced a decision or an edit.
+    let course = if created {
+        tri!(visible_course(store, &body.course, by).await)
+    } else {
+        course
+    };
+    // The item is there. If its proposal is dead (declined or withdrawn) the new suggestion replaces it in
+    // place, and so for an item that left the data and has none; otherwise nothing is written.
+    let moved_from = match held(&course) {
+        Some(item) => match item.proposal {
+            Some(p) if p.id != id && matches!(p.status.as_str(), "declined" | "withdrawn") => {
+                Some(Some(p.id))
+            }
+            None if !item.loaded => Some(None),
+            other => {
+                if created {
+                    // A suggestion was written and nothing links it: it must not stay open.
+                    return unlinked(store, id, by, now).await;
+                }
+                let linked = other.map_or(id, |p| p.id);
+                return proposed_json(200, &course, linked);
+            }
+        },
+        None => None,
+    };
+    let written = match moved_from {
+        Some(old) => {
+            store
+                .move_proposal(
+                    &body.course,
+                    &body.lesson,
+                    &target,
+                    (old, id),
+                    &by.email,
+                    now,
+                )
+                .await
+        }
+        None => {
+            store
+                .link_proposal(&body.course, &body.lesson, &target, id, &by.email, now)
+                .await
+        }
+    };
+    match written {
+        Ok(()) => {
+            let saved = tri!(visible_course(store, &body.course, by).await);
+            proposed_json(if created { 201 } else { 200 }, &saved, id)
+        }
+        Err(e) => {
+            if created {
+                if store.withdraw(id, &by.email, now).await.is_err() {
+                    return error(
+                        500,
+                        "your suggestion was sent but not added to the lesson, and it could not be withdrawn; withdraw it from your suggestions and try again",
+                    );
+                }
+            } else if let Ok(saved) = visible_course(store, &body.course, by).await {
+                // A repeat that raced the first one: the item is there now.
+                if held(&saved).is_some_and(|i| i.proposal.is_some_and(|p| p.id == id)) {
+                    return proposed_json(200, &saved, id);
+                }
+            }
+            course_error(e)
+        }
+    }
 }

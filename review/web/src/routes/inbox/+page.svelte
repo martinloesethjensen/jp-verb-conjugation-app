@@ -193,6 +193,7 @@
 					names={fieldsOf(s).map((f) => f.name)}
 					{readings}
 					{forms}
+					course={s.course ?? null}
 					oncomment={(text) => reply(s, text)}
 				>
 					{#snippet actions({ draft, clear })}

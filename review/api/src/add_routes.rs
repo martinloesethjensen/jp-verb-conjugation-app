@@ -23,23 +23,23 @@ pub const PARENT_GONE: &str = "the place this was added to isn't in the loaded d
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ParentRef {
-    kind: String,
-    id: String,
+pub(crate) struct ParentRef {
+    pub(crate) kind: String,
+    pub(crate) id: String,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct AddBody {
-    dataset: String,
-    kind: String,
+pub(crate) struct AddBody {
+    pub(crate) dataset: String,
+    pub(crate) kind: String,
     #[serde(default)]
-    parent: Option<ParentRef>,
-    fields: Map<String, Value>,
+    pub(crate) parent: Option<ParentRef>,
+    pub(crate) fields: Map<String, Value>,
     #[serde(default)]
-    furigana: Option<BTreeMap<String, String>>,
+    pub(crate) furigana: Option<BTreeMap<String, String>>,
     #[serde(default)]
-    comment: Option<String>,
+    pub(crate) comment: Option<String>,
 }
 
 /// A loaded parent: its JSON, its kind and its entry's id. 404 when it isn't loaded.
@@ -146,18 +146,30 @@ pub async fn add<S: Store + ReviewStore>(
     now: &str,
 ) -> ApiResponse {
     let body: AddBody = tri!(parse(body));
-    let (file, kind, _) = tri!(target(&body.dataset, &body.kind, ""));
+    let (id, created) = tri!(add_one(body, by, store, now).await);
+    suggestion_response(store, id, &by.email, if created { 201 } else { 200 }).await
+}
+
+/// What `POST /api/add` does with a parsed body: writes the suggestion (or finds the reviewer's own
+/// identical one) and returns its id and whether it is new. Course proposals run the same code.
+pub(crate) async fn add_one<S: Store + ReviewStore>(
+    body: AddBody,
+    by: &Principal,
+    store: &S,
+    now: &str,
+) -> Result<(i64, bool), ApiResponse> {
+    let (file, kind, _) = target(&body.dataset, &body.kind, "")?;
     let parent = match &body.parent {
-        Some(p) => Some(tri!(parent_of(store, &body.dataset, &p.kind, &p.id).await)),
+        Some(p) => Some(parent_of(store, &body.dataset, &p.kind, &p.id).await?),
         None => None,
     };
-    let (loaded, suggested) = tri!(store.ids_taken(&body.dataset).await.map_err(unavailable));
-    if let Some(e) = tri!(loaded_twin(store, &body, file, kind, &loaded).await) {
-        return add_error(e);
+    let (loaded, suggested) = store.ids_taken(&body.dataset).await.map_err(unavailable)?;
+    if let Some(e) = loaded_twin(store, &body, file, kind, &loaded).await? {
+        return Err(add_error(e));
     }
-    let (form_ids, readings) = tri!(reference_sets(store).await);
-    let furigana_json = tri!(readings_json(body.furigana.as_ref(), &readings));
-    let comment = tri!(text_field(body.comment.as_deref().unwrap_or(""), "comment"));
+    let (form_ids, readings) = reference_sets(store).await?;
+    let furigana_json = readings_json(body.furigana.as_ref(), &readings)?;
+    let comment = text_field(body.comment.as_deref().unwrap_or(""), "comment")?;
     let build = |own: &[String]| {
         build_add(
             file,
@@ -177,11 +189,11 @@ pub async fn add<S: Store + ReviewStore>(
             let mine = match store.open_add_for(&body.dataset, kind.as_str(), &id).await {
                 Ok(Some(existing)) => match store.suggestion(existing, &by.email).await {
                     Ok(Some(s)) if s.mine => s,
-                    _ => return error(409, &message),
+                    _ => return Err(error(409, &message)),
                 },
-                _ => return error(409, &message),
+                _ => return Err(error(409, &message)),
             };
-            let again = tri!(build(std::slice::from_ref(&id)).map_err(add_error));
+            let again = build(std::slice::from_ref(&id)).map_err(add_error)?;
             let furigana = furigana_json
                 .as_deref()
                 .and_then(|f| serde_json::from_str(f).ok());
@@ -189,17 +201,17 @@ pub async fn add<S: Store + ReviewStore>(
                 && mine.furigana == furigana
                 && mine.comment == comment;
             return if same {
-                ok(200, json!(mine))
+                Ok((mine.id, false))
             } else {
-                error(
+                Err(error(
                     409,
                     &format!(
                         "you already suggested adding {id}; withdraw that suggestion to send a changed one"
                     ),
-                )
+                ))
             };
         }
-        Err(e) => return add_error(e),
+        Err(e) => return Err(add_error(e)),
     };
     let entry_id = parent
         .as_ref()
@@ -223,13 +235,13 @@ pub async fn add<S: Store + ReviewStore>(
         parent_id: body.parent.as_ref().map(|p| p.id.clone()),
         fingerprint: Some(new.fingerprint),
     };
-    let (id, created) = tri!(store
+    let (id, created) = store
         .add_suggestion(&suggestion, &by.email, now)
         .await
-        .map_err(unavailable));
+        .map_err(unavailable)?;
     // The thread is read for its writer; a failed mark doesn't undo the addition.
     let _ = store.mark_read(&by.email, &[id], now).await;
-    suggestion_response(store, id, &by.email, if created { 201 } else { 200 }).await
+    Ok((id, created))
 }
 
 pub async fn additions<S: ReviewStore>(

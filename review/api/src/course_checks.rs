@@ -13,13 +13,15 @@ pub const COUNTER_INFO: &str = "Counter readings above 10 are unreviewed; the ap
 const TEXTBOOK_RANGE: &str = "Textbook lesson numbers are within the book the course follows";
 
 /// One approval check. `lessons` are the ids of the lessons that fail it (empty when it passes, or when the
-/// check is about the whole course).
+/// check is about the whole course). A failing check stops approving; it stops sending a draft for review
+/// only when `blocks_send` (an open proposal waits for a teacher's ruling, which can come after sending).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Check {
     pub id: &'static str,
     pub ok: bool,
     pub text: String,
     pub lessons: Vec<String>,
+    pub blocks_send: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -29,6 +31,13 @@ pub struct Checks {
     pub checks: Vec<Check>,
     /// Lines that never block.
     pub info: Vec<String>,
+}
+
+impl Checks {
+    /// Some failing check stops the course being sent for review.
+    pub fn blocks_send(&self) -> bool {
+        self.checks.iter().any(|c| !c.ok && c.blocks_send)
+    }
 }
 
 /// The textbook a course follows, as far as the loaded grammar says.
@@ -47,6 +56,7 @@ fn check(id: &'static str, text: &str, failing: Vec<String>) -> Check {
         ok: failing.is_empty(),
         text: text.into(),
         lessons: failing,
+        blocks_send: true,
     }
 }
 
@@ -58,6 +68,7 @@ pub fn run(course: &Course, book: Book) -> Checks {
         ok: !lessons.is_empty(),
         text: "The course has at least one lesson".into(),
         lessons: Vec::new(),
+        blocks_send: true,
     });
     let ids = |keep: &dyn Fn(&crate::course_store::Lesson) -> bool| -> Vec<String> {
         lessons
@@ -91,24 +102,30 @@ pub fn run(course: &Course, book: Book) -> Checks {
                 .any(|i| !seen.insert((&i.dataset, &i.kind, &i.item_id)))
         }),
     ));
+    // A point that is only proposed counts as present: what is wrong with it is the proposal's business.
     checks.push(check(
         "items_loaded",
-        "Every item is in the data, or is a grammar point that was accepted",
-        ids(&|l| {
-            l.items.iter().any(|i| {
-                !i.loaded && i.proposal.as_ref().map(|p| p.status.as_str()) != Some("accepted")
-            })
-        }),
+        "Every item is in the data, or is a grammar point proposed from this course",
+        ids(&|l| l.items.iter().any(|i| !i.loaded && i.proposal.is_none())),
     ));
+    let proposal_in = |l: &crate::course_store::Lesson, wrong: &dyn Fn(&str) -> bool| {
+        l.items
+            .iter()
+            .any(|i| i.proposal.as_ref().is_some_and(|p| wrong(&p.status)))
+    };
     checks.push(check(
-        "proposals_accepted",
-        "No grammar proposal is still open, declined or withdrawn",
-        ids(&|l| {
-            l.items
-                .iter()
-                .any(|i| i.proposal.as_ref().is_some_and(|p| p.status != "accepted"))
-        }),
+        "proposals_kept",
+        "No grammar proposal was declined or withdrawn",
+        ids(&|l| proposal_in(l, &|s| matches!(s, "declined" | "withdrawn"))),
     ));
+    // Open proposals wait for a teacher or Martin: a course can be sent for review meanwhile.
+    let mut waiting = check(
+        "proposals_accepted",
+        "No grammar proposal is still waiting for a teacher or Martin",
+        ids(&|l| proposal_in(l, &|s| s == "open")),
+    );
+    waiting.blocks_send = false;
+    checks.push(waiting);
     checks.push(match book {
         // A lesson number means nothing without the book it counts in, and courses.json forbids it.
         Book::NotFollowing => check(
@@ -126,6 +143,7 @@ pub fn run(course: &Course, book: Book) -> Checks {
             ok: false,
             text: TEXTBOOK_RANGE.into(),
             lessons: Vec::new(),
+            blocks_send: true,
         },
     });
     checks.push(Check {
@@ -133,6 +151,7 @@ pub fn run(course: &Course, book: Book) -> Checks {
         ok: course.own_words_at.is_some(),
         text: "The author ticked that nothing is copied from a textbook".into(),
         lessons: Vec::new(),
+        blocks_send: true,
     });
     let mut info = Vec::new();
     if lessons

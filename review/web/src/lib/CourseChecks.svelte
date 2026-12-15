@@ -2,7 +2,7 @@
 	// The approval checks as a list: a mark per check, the lessons a failing check names, and the info lines that
 	// never block. The review page shows it; the builder's "Send for review" panel shows the same one.
 	import type { CourseChecks } from './api.ts';
-	import { failingLessons } from './courses.ts';
+	import { failingLessons, stillNeeded } from './courses.ts';
 
 	let {
 		result,
@@ -20,10 +20,12 @@
 <ul class="checks">
 	{#each result.checks as check (check.id)}
 		{@const names = failingLessons(check, lessons)}
-		<li class={{ failing: !check.ok }}>
-			<span class="mark" aria-hidden="true">{check.ok ? '✓' : '✕'}</span>
+		{@const later = stillNeeded(check)}
+		<li class={{ failing: !check.ok && !later, later }}>
+			<span class="mark" aria-hidden="true">{check.ok ? '✓' : later ? '○' : '✕'}</span>
 			<span class="body">
-				<span class="visually-hidden">{check.ok ? 'Passed: ' : 'Not yet: '}</span>{check.text}
+				{#if later}<span class="visually-hidden">Not yet: </span>{:else}<span class="visually-hidden">{check.ok ? 'Passed: ' : 'Not yet: '}</span>{/if}{check.text}
+				{#if later}<span class="where">Still needed before approval</span>{/if}
 				{#if names.length}<span class="where">In {names.join(', ')}</span>{/if}
 			</span>
 		</li>
@@ -65,6 +67,11 @@
 
 	.failing .body {
 		font-weight: 700;
+	}
+
+	/* Ink, like the passing ones: waiting for a teacher isn't an error. */
+	.later .body {
+		color: var(--ink);
 	}
 
 	.where,

@@ -280,11 +280,34 @@ opens a page of its own where the button toggles (press Added to take it out aga
 in the lesson and Done at the bottom. Something missing? "Suggest adding it" opens the suggest page for the
 kind you picked (words when none).
 
+**Proposing a new grammar point.** A point that isn't in the app can still go in a lesson. In "Add from the data",
+with Grammar chosen or when a search finds nothing, **Propose a new grammar point** opens a form (the same as
+suggesting one: id, title, summary, level, a usage and an example, with a preview and a question for any kanji
+that has no reading yet). The search text becomes the title. Write your own explanation and example, never a
+textbook's. **Propose and add to lesson** sends it to the inbox like any suggestion and puts it in the lesson as
+"Proposed"; the page then offers **Back to the lesson** and **Withdraw the proposal**. Errors, for example an id
+that is taken, show the Worker's own message and keep what you typed. The builder saves what is waiting before it
+leaves for the form, and stays if that save failed, saying "Not saved yet, so this page stayed open." next to the
+link. The lesson list beside the form shows the new point once it is sent, and follows a withdraw.
+
+The pill on the item says where it is: **Proposed · waiting for a teacher** (dashed), **Accepted · in the data with
+a later release**, **Declined · remove it or propose again**, **Withdrawn · remove it or propose again** (proposing
+the same id again from the lesson puts the new suggestion in the same place). Once a release has put the point in
+the app it is a normal item and has no pill. **Withdraw the proposal** (while it is open) withdraws the suggestion
+and takes the item out; pressing × only removes the item and leaves the suggestion open in the inbox. The propose
+answer names the suggestion it linked (`"proposed": <id>`), and the page finds its item by that id. A teacher or
+Martin who looks at the course from the review page gets a link to the inbox from an open one, and the inbox card
+links to the course (its review page when it is someone else's, in review or approved). Teachers and Martin see the
+course's title and lesson number on the proposal in the inbox, even while the course is a private draft; that is
+the only place a draft's title is shown to them.
+
 **Sending for review.** **Send for review** in the builder's header saves what is on screen, then shows the
-approval checks (a failing one blocks sending, in the Worker too; the info lines don't) and a required tick: "Nothing here is copied
-from a textbook: titles, goals and notes are my own words." Send puts the course in review, where it is read-only
-and a teacher or Martin approves it, or asks you for changes with a comment. If saving fails, nothing is sent.
-**Take back to edit** returns an in-review course to a draft.
+approval checks and a required tick: "Nothing here is copied from a textbook: titles, goals and notes are my own
+words." A failing check blocks sending (in the Worker too), except one marked "Still needed before approval": a
+course may be sent while a proposal is still waiting for a teacher, but it can't be approved until that is
+accepted (or you remove it), and a declined or withdrawn proposal blocks both. The info lines never block. Send
+puts the course in review, where it is read-only and a teacher or Martin approves it, or asks you for changes with
+a comment. If saving fails, nothing is sent. **Take back to edit** returns an in-review course to a draft.
 
 **What reviewers said** shows in the builder, above the lessons: what you were asked to change first, until you
 send the course again, then the comments on the course and on each lesson. A comment on a lesson you have since

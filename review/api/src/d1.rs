@@ -1813,6 +1813,91 @@ impl CourseStore for D1Store {
         require_written(changes(results.first()), CourseError::Conflict)
     }
 
+    async fn link_proposal(
+        &self,
+        course_id: &str,
+        lesson_id: &str,
+        target: &Target,
+        proposal_id: i64,
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let batch = vec![
+            self.statement(
+                INSERT_PROPOSAL_ITEM,
+                &[
+                    text(course_id),
+                    text(lesson_id),
+                    text(&target.dataset),
+                    text(&target.kind),
+                    text(&target.item_id),
+                    number(proposal_id),
+                    number(MAX_LESSON_ITEMS),
+                ],
+            )?,
+            self.statement(TOUCH_AFTER_WRITE, &[text(course_id), text(now)])?,
+            self.after_write_log(
+                (now, by),
+                "course.propose",
+                course_id,
+                &format!(
+                    "lesson={lesson_id} item={} proposal={proposal_id}",
+                    target.audit_name()
+                ),
+            )?,
+        ];
+        let results = self.db.batch(batch).await.map_err(backend)?;
+        require_written(changes(results.get(1)), CourseError::Conflict)
+    }
+
+    async fn move_proposal(
+        &self,
+        course_id: &str,
+        lesson_id: &str,
+        target: &Target,
+        (old_id, new_id): (Option<i64>, i64),
+        by: &str,
+        now: &str,
+    ) -> Result<(), CourseError> {
+        let batch = vec![
+            self.statement(
+                MOVE_PROPOSAL_ITEM,
+                &[
+                    text(course_id),
+                    text(lesson_id),
+                    text(&target.dataset),
+                    text(&target.kind),
+                    text(&target.item_id),
+                    old_id.map(number).unwrap_or(JsValue::NULL),
+                    number(new_id),
+                ],
+            )?,
+            self.statement(TOUCH_AFTER_WRITE, &[text(course_id), text(now)])?,
+            self.after_write_log(
+                (now, by),
+                "course.propose",
+                course_id,
+                &format!(
+                    "lesson={lesson_id} item={} proposal={new_id}{}",
+                    target.audit_name(),
+                    old_id
+                        .map(|old| format!(" replaces={old}"))
+                        .unwrap_or_default()
+                ),
+            )?,
+        ];
+        let results = self.db.batch(batch).await.map_err(backend)?;
+        require_written(changes(results.get(1)), CourseError::Conflict)
+    }
+
+    async fn proposal_courses(&self, ids: &[i64]) -> Result<Vec<ProposalCourse>, CourseError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let json = serde_json::to_string(ids).unwrap_or_else(|_| "[]".into());
+        Ok(self.rows(SELECT_PROPOSAL_COURSES, &[text(&json)]).await?)
+    }
+
     async fn search_items(
         &self,
         queries: &[String],
