@@ -80,7 +80,7 @@ icons: ## Regenerate the app icons, alternate icons and launch image (FONT=path 
 	@mkdir -p .build/icons
 	@cp scripts/generate-icon.swift .build/icons/main.swift
 	xcrun swiftc -O -o .build/icons/generate-icon .build/icons/main.swift \
-	  Packages/VerbKit/Sources/VerbKit/Seal/StampShape.swift Packages/VerbKit/Sources/VerbKit/Seal/SVGPathData.swift
+	  Packages/VerbKit/Sources/VerbKit/Seal/BookCover.swift Packages/VerbKit/Sources/VerbKit/Theme/ThemeID.swift
 	.build/icons/generate-icon --font "$(FONT)" "$(CURDIR)"
 
 project: ## Generate the Xcode project (needs xcodegen)

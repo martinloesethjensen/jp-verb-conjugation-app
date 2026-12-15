@@ -4,8 +4,8 @@ import UIKit
 import VerbKit
 
 /// The app's first frame on a cold launch. It starts as an exact copy of the iOS launch screen
-/// (the phone's own appearance, the default seal), fades the chosen theme's paper and stamp in
-/// over 250 ms with 活 staying put, then fades away over 200 ms to the content. It never waits
+/// (the phone's own appearance, the Light · Dark cover), fades the chosen theme's paper and cover
+/// in over 250 ms in the same place, then fades away over 200 ms to the content. It never waits
 /// for data; with Reduce Motion on it ends at once. Hidden from VoiceOver and never takes taps.
 struct LaunchHandoff: View {
     let onFinished: () -> Void
@@ -30,8 +30,8 @@ struct LaunchHandoff: View {
         let theme = choice.effectiveTheme(on: .now)
         let themed = ThemePalette.resolve(theme, isDark: themeDark, contrast: contrast)
         ZStack {
-            layer(paper: launch.paper, stamp: .stamp(for: .light, isDark: launchDark), ink: launch.ink)
-            layer(paper: themed.paper, stamp: .stamp(for: theme, isDark: themeDark), ink: themed.ink)
+            layer(paper: launch.paper, cover: CoverView(theme: .light, isDark: launchDark))
+            layer(paper: themed.paper, cover: CoverView(theme: theme, isDark: themeDark))
                 .opacity(themeShown ? 1 : 0)
         }
         .opacity(overlayShown ? 1 : 0)
@@ -49,10 +49,10 @@ struct LaunchHandoff: View {
         }
     }
 
-    private func layer(paper: Color, stamp: ThemeStamp, ink: Color) -> some View {
+    private func layer(paper: Color, cover: CoverView) -> some View {
         ZStack {
             paper
-            SealView(stamp: stamp, ink: ink)
+            cover
         }
         .ignoresSafeArea()
     }
