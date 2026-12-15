@@ -2,8 +2,8 @@ import SwiftUI
 import VerbKit
 
 /// What the app shows on a first run, before any verb data exists. It continues the first
-/// frame: the theme's paper with its 活 seal at the launch image's exact size and place, so the
-/// hand-off doesn't move; the loading status sits under the seal, and an error card below it.
+/// frame: the theme's paper with its cover at the launch image's exact size and place, so the
+/// hand-off doesn't move; the loading status sits under the cover, and an error card below it.
 struct DataLoadingView: View {
     let state: FirstLaunchState
     let onRetry: () -> Void
@@ -16,21 +16,21 @@ struct DataLoadingView: View {
         return nil
     }
 
-    private var stamp: ThemeStamp {
+    private var cover: CoverView {
         let choice = ThemeChoice.load(from: .appGroup)
-        return .stamp(for: choice.effectiveTheme(on: .now), isDark: colorScheme == .dark)
+        return CoverView(theme: choice.effectiveTheme(on: .now), isDark: colorScheme == .dark)
     }
 
     var body: some View {
         ZStack {
             palette.paper.ignoresSafeArea()
 
-            SealView(stamp: stamp, ink: palette.ink)
-                // With an error, the seal moves up to make room for the card.
+            cover
+                // With an error, the cover moves up to make room for the card.
                 .offset(y: failure == nil ? 0 : -110)
 
             if failure == nil {
-                status.offset(y: SealView.side / 2 + 28)
+                status.offset(y: CoverView.side / 2 + 28)
             } else if let failure {
                 VStack {
                     Spacer()
