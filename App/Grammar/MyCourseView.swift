@@ -82,7 +82,7 @@ struct MyCourseView: View {
                     }
                     ForEach(lesson.grammarIDs, id: \.self) { id in
                         if let point = points.first(where: { $0.id == id }) {
-                            JapaneseText(point.title)
+                            JapaneseText(point.title).breaksOnlyAfter("・")
                         }
                     }
                     .onDelete { offsets in

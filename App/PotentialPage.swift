@@ -29,7 +29,7 @@ struct PotentialPage: View {
                 if let potential = verb.forms.potential, let pattern = PotentialPattern(verb: verb) {
                     howItsMade(potential: potential, pattern: pattern)
                 }
-                FormTable(columns: ["Plain", "Polite"], rows: rows, dict: verb.dict)
+                FormTable(columns: ["Plain", "Polite"], rows: rows, verb: verb)
                 if !potentialExamples.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionHeader("Examples")
@@ -45,30 +45,30 @@ struct PotentialPage: View {
 
     private func howItsMade(potential: String, pattern: PotentialPattern) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("HOW IT’S MADE")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(palette.muted)
-            // Each side split against the other, so each bolds its own ending.
-            // Side by side while it fits; stacked with a down arrow at large text sizes.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    FormCell(form: verb.dict, dict: potential).fixedSize()
-                    arrow("arrow.right")
-                    FormCell(form: potential, dict: verb.dict).fixedSize()
+            SectionHeader("How it’s made")
+            VStack(alignment: .leading, spacing: 10) {
+                // Each side split against the other, so each bolds its own ending.
+                // Side by side while it fits; stacked with a down arrow at large text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        FormCell(form: verb.dict, verb: verb, comparedWith: potential).fixedSize()
+                        arrow("arrow.right")
+                        FormCell(form: potential, verb: verb).fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        FormCell(form: verb.dict, verb: verb, comparedWith: potential)
+                        arrow("arrow.down")
+                        FormCell(form: potential, verb: verb)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    FormCell(form: verb.dict, dict: potential)
-                    arrow("arrow.down")
-                    FormCell(form: potential, dict: verb.dict)
-                }
+                .font(.title3)
+                Text(explanation(potential: potential, pattern: pattern))
+                    .font(.subheadline)
+                    .foregroundStyle(palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .font(.title3)
-            Text(explanation(potential: potential, pattern: pattern))
-                .font(.subheadline)
-                .foregroundStyle(palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            .paperCard()
         }
-        .paperCard()
     }
 
     private func arrow(_ name: String) -> some View {

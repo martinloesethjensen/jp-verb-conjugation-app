@@ -6,6 +6,8 @@ import VerbKit
 struct LessonHeader: View {
     let point: GrammarPoint
     let lesson: CourseLesson?
+    /// The formula ending showing; nil for the first.
+    @Binding var ending: String?
     let onPractise: (() -> Void)?
 
     @Environment(\.palette) private var palette
@@ -56,7 +58,7 @@ struct LessonHeader: View {
                 .font(.headline)
                 .foregroundStyle(palette.muted)
             if let formula = point.formula {
-                FormulaCard(point: point, formula: formula)
+                FormulaCard(point: point, formula: formula, selected: $ending)
             }
             if let onPractise {
                 Button(action: onPractise) {

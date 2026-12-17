@@ -206,7 +206,7 @@ struct GrammarListView: View {
     }
 
     var body: some View {
-        List(selection: $selection) {
+        List(selection: $selection.keptWhileHidden(from: filtered)) {
             // Their own section, so the first card below keeps its rounded top.
             if verbStore.hasGrammar { Section { modeChips } }
             if search.isEmpty && verbStore.hasGrammar && !showsEmptyState {

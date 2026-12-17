@@ -109,7 +109,7 @@ struct BuildingBlocksView: View {
                     DisclosureGroup(users.count == 1 ? "Used by 1 lesson" : "Used by \(users.count) lessons") {
                         Text(slot.explanation).font(.callout).foregroundStyle(palette.muted)
                         ForEach(users) { point in
-                            JapaneseText(point.title)
+                            JapaneseText(point.title).breaksOnlyAfter("・")
                         }
                     }
                 } header: {

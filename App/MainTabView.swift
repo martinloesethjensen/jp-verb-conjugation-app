@@ -121,7 +121,7 @@ struct GrammarTab: View {
                 GrammarDetailView(point: selection, focusedPitfall: $focusedPitfall)
                     .id(selection.id)
             } else {
-                PaperEmptyState("Select a Grammar Point")
+                PaperEmptyState("Select a Grammar Point").emptyDetailPage()
             }
         }
     }

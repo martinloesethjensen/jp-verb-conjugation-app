@@ -148,8 +148,10 @@ struct VerbDetailView: View {
         let characters = kanjiStore?.kanji(in: [verb.kanji ?? ""]) ?? []
         if !characters.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader("Kanji", systemImage: "character.book.closed.ja") {
+                SectionHeader("Kanji") {
                     Text("Tap for stroke order")
+                        .font(.footnote)
+                        .foregroundStyle(palette.muted)
                 }
                 WrappingFlowLayout(spacing: 8) {
                     ForEach(characters, id: \.self) { character in

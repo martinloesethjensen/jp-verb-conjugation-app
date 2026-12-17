@@ -20,7 +20,7 @@ struct LessonLinks: View {
                 openRoute(.grammar(lesson.id))
             } label: {
                 Label {
-                    JapaneseText("Learn about \(lesson.title)")
+                    JapaneseText("Learn about \(lesson.title)").breaksOnlyAfter("・")
                 } icon: {
                     Image(systemName: "arrow.right.circle")
                 }

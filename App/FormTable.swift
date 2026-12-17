@@ -15,8 +15,9 @@ struct FormTableRow: Identifiable {
 struct FormTable: View {
     let columns: [String]
     let rows: [FormTableRow]
-    /// The verb's kana dictionary form, which the cells compare each form with.
-    let dict: String
+    /// The verb the forms belong to: the cells spell them with its kanji and compare them with its
+    /// dictionary form.
+    let verb: Verb
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -31,13 +32,13 @@ struct FormTable: View {
             }
             ForEach(rows) { row in
                 Divider().overlay(palette.rule)
-                GridRow {
+                GridRow(alignment: .firstTextBaseline) {
                     Text(row.label)
                         .font(.footnote)
                         .foregroundStyle(palette.muted)
                     ForEach(Array(row.values.enumerated()), id: \.offset) { _, value in
                         if let value {
-                            FormCell(form: value, dict: dict)
+                            FormCell(form: value, verb: verb)
                                 .font(.body)
                         } else {
                             Text("")

@@ -123,6 +123,26 @@ final class GrammarRedesignTests: XCTestCase {
         XCTAssertFalse(point("particle-to-mo").formulaRepeatsAttachment, "no formula")
     }
 
+    func testAttachmentIsHiddenWhenEverySlottedRuleIsOneOfTheFormulasEndings() {
+        XCTAssertTrue(point("te-giving-receiving").formulaRepeatsAttachment)
+        XCTAssertTrue(point("masen-ka").formulaRepeatsAttachment)
+        XCTAssertFalse(point("te-kara").formulaRepeatsAttachment, "its rule has a note")
+        XCTAssertFalse(point("hou-ga-ii").formulaRepeatsAttachment, "two slots and other word classes")
+        XCTAssertFalse(point("node").formulaRepeatsAttachment, "other word classes")
+    }
+
+    // MARK: Written examples
+
+    func testAWholeSentenceExampleDropsTheWordItWasBuiltFrom() {
+        XCTAssertEqual(point("giving-receiving").attachment.flatMap(\.writtenExamples),
+                       ["私は友だちに花をあげる", "友だちが私に花をくれる", "私は友だちに花をもらう"])
+    }
+
+    func testAnExampleThatChangesTheWordKeepsIt() {
+        XCTAssertEqual(point("comparison").attachment[2].writtenExamples, ["高い → いちばん高い"])
+        XCTAssertEqual(point("imperative").attachment[2].writtenExamples, ["勉強する → 勉強しろ", "来る → 来い"])
+    }
+
     // MARK: Real mistakes
 
     func testTheRealCertaintyMistakeMarksOnlyDa() throws {

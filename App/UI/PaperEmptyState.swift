@@ -59,6 +59,13 @@ struct PaperEmptyState<Actions: View>: View {
     }
 }
 
+extension View {
+    /// An empty state filling a split view's detail column, on paper.
+    func emptyDetailPage() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity).paperBackground()
+    }
+}
+
 extension PaperEmptyState where Actions == EmptyView {
     init(_ title: String, message: String = "", glyph: String = "空") {
         self.init(title, message: message, glyph: glyph) { EmptyView() }

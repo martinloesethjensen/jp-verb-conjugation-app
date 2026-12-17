@@ -25,7 +25,7 @@ struct VerbLessonsPage: View {
                             openRoute(.grammar(lesson.id))
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                JapaneseText(lesson.title)
+                                JapaneseText(lesson.title).breaksOnlyAfter("・")
                                     .font(.headline)
                                     .foregroundStyle(palette.ink)
                                 JapaneseText(lesson.summary)

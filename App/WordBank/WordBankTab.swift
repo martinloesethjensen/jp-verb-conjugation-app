@@ -36,7 +36,7 @@ struct WordBankTab: View {
             if let selection, let entry = store.entries.first(where: { $0.id == selection }) {
                 WordBankDetailView(entry: entry, selection: $selection)
             } else {
-                PaperEmptyState("Select an Entry")
+                PaperEmptyState("Select an Entry").emptyDetailPage()
             }
         }
         .sheet(item: Binding(get: { transfer.pendingImport }, set: { transfer.pendingImport = $0 })) {

@@ -43,11 +43,11 @@ struct AuxiliariesPage: View {
                 if !teiruRows.isEmpty {
                     Text("ている")
                         .font(.headline)
-                    FormTable(columns: ["Plain", "Polite"], rows: teiruRows, dict: verb.dict)
+                    FormTable(columns: ["Plain", "Polite"], rows: teiruRows, verb: verb)
                 }
                 Text("Others")
                     .font(.headline)
-                FormTable(columns: ["Plain", "Polite"], rows: otherRows, dict: verb.dict)
+                FormTable(columns: ["Plain", "Polite"], rows: otherRows, verb: verb)
                 LessonLinks(ids: ["teiru", "teshimau", "temiru", "nagara", "sugiru"])
             }
             .padding()

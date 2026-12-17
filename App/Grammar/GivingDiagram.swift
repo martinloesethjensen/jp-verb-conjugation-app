@@ -5,37 +5,37 @@ import VerbKit
 /// way the gift (or favour) goes. The subject is the filled name, so くれる and もらう differ only in
 /// the fill, not in the arrow.
 struct GivingDiagram: View {
-    @State private var scene: GivingScene
+    let kind: GivingScene.Kind
+    /// The verb picked, as its dictionary form: the same choice as the formula card's ending.
+    @Binding var ending: String?
+    @State private var person = GivingScene.Person.me
 
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(kind: GivingScene.Kind) {
-        _scene = State(initialValue: GivingScene(kind: kind, verb: .ageru, person: .me))
+    private var verb: GivingScene.Verb {
+        GivingScene.Verb.allCases.first { $0.dictionaryForm == ending } ?? .ageru
     }
+
+    private var scene: GivingScene { GivingScene(kind: kind, verb: verb, person: person) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader("Who gives to whom")
+            SectionHeader(kind == .gift ? "Who gives to whom" : "Who helps whom")
             VStack(alignment: .leading, spacing: 14) {
-                chips("Verb", GivingScene.Verb.allCases, selected: scene.verb, title: title(of:)) { scene.verb = $0 }
-                chips("Person", GivingScene.Person.allCases, selected: scene.person, title: \.name) { scene.person = $0 }
+                chips("Verb", GivingScene.Verb.allCases, selected: scene.verb, title: title(of:)) { ending = $0.dictionaryForm }
+                chips("Person", GivingScene.Person.allCases, selected: scene.person, title: \.name) { person = $0 }
                 picture
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(spokenPicture)
-                JapaneseText(caption)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.ink)
-                if let sentence = scene.sentence {
-                    VStack(alignment: .leading, spacing: 4) {
-                        JapaneseText(sentence, emphasizing: scene.emphasis)
-                            .font(.sentence(.title3))
-                            .foregroundStyle(palette.ink)
-                        Text(english)
-                            .font(.subheadline)
-                            .foregroundStyle(palette.muted)
+                // As tall as the tallest choice, so the page below stays put while the chips are tapped.
+                ZStack(alignment: .topLeading) {
+                    ForEach(GivingScene.Person.allCases, id: \.self) { person in
+                        ForEach(GivingScene.Verb.allCases, id: \.self) { verb in
+                            words(GivingScene(kind: kind, verb: verb, person: person)).hidden()
+                        }
                     }
-                    .accessibilityElement(children: .combine)
+                    words(scene)
                 }
             }
             .paperCard(cornerRadius: 14)
@@ -49,7 +49,7 @@ struct GivingDiagram: View {
         WrappingFlowLayout(spacing: 8, centersRows: true) {
             ForEach(options, id: \.self) { option in
                 Button { pick(option) } label: {
-                    FilterChip(title(option), isOn: option == selected)
+                    FilterChip(title(option), isOn: option == selected, matchesFuriganaHeight: true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(option == selected ? .isSelected : [])
@@ -59,24 +59,44 @@ struct GivingDiagram: View {
         .accessibilityLabel(label)
     }
 
+    /// What the picture means, and the sentence for it when the verb allows one.
+    private func words(_ scene: GivingScene) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let sentence = scene.sentence {
+                VStack(alignment: .leading, spacing: 4) {
+                    JapaneseText(sentence, emphasizing: scene.emphasis)
+                        .font(.sentence(.title3))
+                        .foregroundStyle(palette.ink)
+                    Text(english(scene))
+                        .font(.subheadline)
+                        .foregroundStyle(palette.muted)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            JapaneseText(caption(scene))
+                .font(.subheadline)
+                .foregroundStyle(palette.ink)
+        }
+    }
+
     // MARK: Picture
 
     /// The two people with the arrow between them, stacked at accessibility sizes.
     @ViewBuilder
     private var picture: some View {
         if typeSize.isAccessibilitySize {
-            VStack(spacing: 10) { person; arrow(vertical: true); partner }
+            VStack(spacing: 10) { personSide; arrow(vertical: true); partnerSide }
                 .frame(maxWidth: .infinity)
         } else {
             HStack(spacing: 8) {
-                person.frame(maxWidth: .infinity)
+                personSide.frame(maxWidth: .infinity)
                 arrow(vertical: false).frame(width: 64)
-                partner.frame(maxWidth: .infinity)
+                partnerSide.frame(maxWidth: .infinity)
             }
         }
     }
 
-    private var person: some View {
+    private var personSide: some View {
         side(scene.person.isMySide ? "me and my family" : "another person", name: scene.person.name,
              particle: scene.personParticle, gives: scene.personGives, isSubject: scene.personIsSubject)
             .overlay {
@@ -87,7 +107,7 @@ struct GivingDiagram: View {
             }
     }
 
-    private var partner: some View {
+    private var partnerSide: some View {
         side("another person", name: GivingScene.partner,
              particle: scene.partnerParticle, gives: !scene.personGives, isSubject: !scene.personIsSubject)
     }
@@ -107,12 +127,12 @@ struct GivingDiagram: View {
                 .frame(minWidth: 52, minHeight: 48)
                 .background(filled ? palette.button : palette.card, in: .rect(cornerRadius: 12))
                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(palette.ink, lineWidth: 1.5) }
-            if scene.isPossible {
-                VStack(spacing: 0) {
-                    Text(particle).font(.headline).foregroundStyle(palette.ink)
-                    Text(gives ? "gives" : "receives").font(.caption).foregroundStyle(palette.muted)
-                }
+            // Kept in the layout when hidden, so an impossible pair doesn't shrink the picture.
+            VStack(spacing: 0) {
+                Text(particle).font(.headline).foregroundStyle(palette.ink)
+                Text(role(gives: gives)).font(.caption).foregroundStyle(palette.muted)
             }
+            .opacity(scene.isPossible ? 1 : 0)
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 10)
@@ -124,13 +144,10 @@ struct GivingDiagram: View {
     private func arrow(vertical: Bool) -> some View {
         if scene.isPossible {
             VStack(spacing: 6) {
-                Group {
-                    switch scene.kind {
-                    case .gift: Image(systemName: "gift").font(.body)
-                    case .favour: Text("help").font(.caption)
-                    }
-                }
-                .foregroundStyle(palette.ink)
+                // The flowers, or the Japanese lesson the favour sentences are about.
+                Image(systemName: kind == .gift ? "gift" : "character.book.closed.ja")
+                    .font(.body)
+                    .foregroundStyle(palette.ink)
                 GivingArrow(vertical: vertical)
                     .stroke(palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .frame(width: vertical ? 14 : nil, height: vertical ? 36 : 14)
@@ -145,11 +162,18 @@ struct GivingDiagram: View {
 
     // MARK: Words
 
+    private func role(gives: Bool) -> String {
+        switch kind {
+        case .gift: gives ? "gives" : "receives"
+        case .favour: gives ? "teaches" : "learns"
+        }
+    }
+
     private func title(of verb: GivingScene.Verb) -> String {
         (scene.kind == .favour ? "〜て" : "") + verb.dictionaryForm
     }
 
-    private var caption: String {
+    private func caption(_ scene: GivingScene) -> String {
         guard scene.isPossible else {
             return "\(title(of: .kureru)) only comes to me or my family. Between two other people, use \(title(of: .ageru)) or \(title(of: .morau))."
         }
@@ -171,10 +195,10 @@ struct GivingDiagram: View {
         let (giver, receiver) = scene.personGives
             ? (scene.person.name + scene.personParticle, GivingScene.partner + scene.partnerParticle)
             : (GivingScene.partner + scene.partnerParticle, scene.person.name + scene.personParticle)
-        return "\(title(of: scene.verb)): \(giver) gives, \(receiver) receives"
+        return "\(title(of: scene.verb)): \(giver) \(role(gives: true)), \(receiver) \(role(gives: false))"
     }
 
-    private var english: String {
+    private func english(_ scene: GivingScene) -> String {
         let subject = switch scene.person {
         case .me, .boku, .ore: "I"
         case .family: "My little sister"
@@ -216,9 +240,9 @@ private struct GivingArrow: Shape {
 }
 
 #Preview("Gift") {
-    ScrollView { GivingDiagram(kind: .gift).padding() }
+    ScrollView { GivingDiagram(kind: .gift, ending: .constant(nil)).padding() }
 }
 
 #Preview("Favour") {
-    ScrollView { GivingDiagram(kind: .favour).padding() }
+    ScrollView { GivingDiagram(kind: .favour, ending: .constant("くれる")).padding() }
 }

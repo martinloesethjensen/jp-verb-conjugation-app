@@ -25,10 +25,11 @@ final class TextUnitBreakTests: XCTestCase {
         XCTAssertEqual(TextUnit.breakingOnlyAfter(units, separator: "・").map(\.glueToPrevious), [false, true, true])
     }
 
-    func testPlainTextJoinsCharactersExceptAfterTheSeparator() {
-        let joiner = "\u{2060}"
-        XCTAssertEqual(TextUnit.plainBreakingOnlyAfter("は・が", separator: "・"), "は\(joiner)・が")
-        XCTAssertEqual(TextUnit.plainBreakingOnlyAfter("と思う", separator: "・"), "と\(joiner)思\(joiner)う")
-        XCTAssertEqual(TextUnit.plainBreakingOnlyAfter("", separator: "・"), "")
+    func testTextWithoutReadingsIsCutIntoUnitsThatBreakAfterTheSeparator() {
+        let units = TextUnit.breakingOnlyAfter(TextUnit.plain("〜てあげる・〜てくれる"), separator: "・")
+        XCTAssertEqual(units.map(\.text).joined(), "〜てあげる・〜てくれる")
+        let breaks = units.indices.dropFirst().filter { !units[$0].glueToPrevious }
+        XCTAssertEqual(breaks.map { units[$0...].map(\.text).joined() }, ["〜てくれる"])
+        XCTAssertTrue(TextUnit.plain("食べる").allSatisfy { $0.reading == nil })
     }
 }

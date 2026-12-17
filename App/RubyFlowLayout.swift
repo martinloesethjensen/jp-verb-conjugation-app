@@ -15,6 +15,10 @@ struct RubyPairLayout: Layout {
     /// `RubyFlowLayout` can tell how far a wide reading overhangs its kanji.
     static let baseWidthProposal = ProposedViewSize(width: 0, height: nil)
 
+    /// Placing a pair with this proposal lines its reading and base up on the left edge instead of
+    /// centring them: the first unit of a line, so a wide reading leaves no gap before its kanji.
+    static let flushProposal = ProposedViewSize(width: nil, height: 0)
+
     /// Subviews: [reading, base].
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let reading = subviews[0].sizeThatFits(.unspecified)
@@ -37,13 +41,14 @@ struct RubyPairLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let reading = subviews[0].sizeThatFits(.unspecified)
         let base = subviews[1].sizeThatFits(.unspecified)
+        let flush = proposal.height == 0
         subviews[1].place(
-            at: CGPoint(x: bounds.midX - base.width / 2, y: bounds.maxY - base.height),
+            at: CGPoint(x: flush ? bounds.minX : bounds.midX - base.width / 2, y: bounds.maxY - base.height),
             anchor: .topLeading,
             proposal: ProposedViewSize(base)
         )
         subviews[0].place(
-            at: CGPoint(x: bounds.midX, y: bounds.minY + reading.height * Self.scale / 2),
+            at: CGPoint(x: flush ? bounds.minX + reading.width * Self.scale / 2 : bounds.midX, y: bounds.minY + reading.height * Self.scale / 2),
             anchor: .center,
             proposal: ProposedViewSize(reading)
         )
@@ -61,12 +66,16 @@ struct RubyPairLayout: Layout {
 /// - `maxLines` clips the text after that many lines (no ellipsis).
 /// - A reading wider than its kanji (勉強 べんきょう) may overhang the kana beside it, as in
 ///   Japanese typesetting, instead of pushing them away; `overhangs` says, per unit, whether its
-///   left and right neighbours on the same line are kana it may reach over.
+///   left and right neighbours on the same line are kana it may reach over. At the start of a line
+///   the kanji sits flush with the edge and its reading reaches right only.
 struct RubyFlowLayout: Layout {
     var glue: [Bool]
     var alignment: TextAlignment
     var maxLines: Int?
     var overhangs: [(left: Bool, right: Bool)] = []
+
+    /// The gap kept after a flush reading, as a share of its kanji's width.
+    private static let readingGap: CGFloat = 0.1
 
     private struct Arrangement {
         var lines: [[Int]]      // subview indices per line
@@ -75,6 +84,7 @@ struct RubyFlowLayout: Layout {
         var sizes: [CGSize]
         var leftTrims: [CGFloat] // how far each unit is drawn over its left neighbour
         var advances: [CGFloat]  // each unit's width in the line, after its overhangs
+        var flush: Set<Int>      // units placed with their kanji on the line's left edge
     }
 
     private func arrange(_ subviews: Subviews, maxWidth: CGFloat) -> Arrangement {
@@ -87,7 +97,32 @@ struct RubyFlowLayout: Layout {
             if overhangs[index].left { leftTrims[index] = overhang }
             if overhangs[index].right { rightTrims[index] = overhang }
         }
-        func advance(_ index: Int) -> CGFloat { sizes[index].width - leftTrims[index] - rightTrims[index] }
+        let baseTrims = (left: leftTrims, right: rightTrims)
+
+        /// How `line` starts. A reading never overhangs past the start of its line; in leading text
+        /// the first kanji sits flush with the edge and its reading reaches right over the kana
+        /// after it. A lone unit (a chip, a headword) stays centred under its reading.
+        func start(of line: [Int]) -> (rightTrim: CGFloat, flush: Bool) {
+            guard let first = line.first, let last = line.last, line.count > 1 else { return (0, false) }
+            let right = baseTrims.right[first]
+            let base = subviews[first].sizeThatFits(RubyPairLayout.baseWidthProposal).width
+            let excess = sizes[first].width - base
+            guard alignment == .leading, excess > 0 else { return (right, false) }
+            guard right > 0 else { return (0, true) }
+            // Over one kana at most, stopping short of a reading that reaches back over it.
+            let reachingBack = first + 2 <= last ? baseTrims.left[first + 2] : 0
+            let room = min(base, sizes[first + 1].width) - reachingBack - base * Self.readingGap
+            return (max(right, min(excess, room)), true)
+        }
+        /// A line's width with its edges settled. Wrapping and the reported size both use it, so
+        /// laying the text out again at its own width gives the same lines.
+        func width(of line: [Int]) -> CGFloat {
+            guard let first = line.first, let last = line.last else { return 0 }
+            var total = line.reduce(0) { $0 + sizes[$1].width - baseTrims.left[$1] - baseTrims.right[$1] }
+            total += baseTrims.left[first] + baseTrims.right[first] - start(of: line).rightTrim
+            if last != first { total += baseTrims.right[last] }
+            return total
+        }
 
         // Group each unit with the glued units after it; a group splits only when wider than a line.
         var groups: [[Int]] = []
@@ -100,42 +135,35 @@ struct RubyFlowLayout: Layout {
         }
 
         var lines: [[Int]] = []
-        var widths: [CGFloat] = []
         var current: [Int] = []
-        var currentWidth: CGFloat = 0
+        // Half a point of slack absorbs rounding when the text is placed at exactly its own width.
+        let limit = maxWidth + 0.5
         // A glued group wider than a line (a long title part) falls back to wrapping per unit.
         let fitted = groups.flatMap { group -> [[Int]] in
-            let width = group.reduce(0) { $0 + advance($1) }
-            return width > maxWidth && group.count > 1 ? group.map { [$0] } : [group]
+            group.count > 1 && width(of: group) > limit ? group.map { [$0] } : [group]
         }
         for group in fitted {
-            let groupWidth = group.reduce(0) { $0 + advance($1) }
-            if !current.isEmpty, currentWidth + groupWidth > maxWidth {
+            if !current.isEmpty, width(of: current + group) > limit {
                 lines.append(current)
-                widths.append(currentWidth)
                 current = []
-                currentWidth = 0
             }
             current.append(contentsOf: group)
-            currentWidth += groupWidth
         }
-        if !current.isEmpty {
-            lines.append(current)
-            widths.append(currentWidth)
+        if !current.isEmpty { lines.append(current) }
+
+        var flush: Set<Int> = []
+        for line in lines {
+            guard let first = line.first, let last = line.last else { continue }
+            let start = start(of: line)
+            rightTrims[last] = 0
+            leftTrims[first] = 0
+            rightTrims[first] = start.rightTrim
+            if start.flush { flush.insert(first) }
         }
-        // A reading never overhangs past the start or end of its line, where there is no kana.
-        for (lineIndex, line) in lines.enumerated() {
-            if let first = line.first, leftTrims[first] > 0 {
-                widths[lineIndex] += leftTrims[first]
-                leftTrims[first] = 0
-            }
-            if let last = line.last, rightTrims[last] > 0 {
-                widths[lineIndex] += rightTrims[last]
-                rightTrims[last] = 0
-            }
-        }
-        return Arrangement(lines: lines, lineWidths: widths, lineHeight: lineHeight, sizes: sizes,
-                           leftTrims: leftTrims, advances: subviews.indices.map(advance))
+        return Arrangement(lines: lines, lineWidths: lines.map(width), lineHeight: lineHeight, sizes: sizes,
+                           leftTrims: leftTrims,
+                           advances: subviews.indices.map { sizes[$0].width - leftTrims[$0] - rightTrims[$0] },
+                           flush: flush)
     }
 
     private func visibleLineCount(_ arrangement: Arrangement) -> Int {
@@ -188,7 +216,7 @@ struct RubyFlowLayout: Layout {
                 subviews[index].place(
                     at: CGPoint(x: x - arrangement.leftTrims[index], y: lineBottom - size.height),
                     anchor: .topLeading,
-                    proposal: ProposedViewSize(size)
+                    proposal: arrangement.flush.contains(index) ? RubyPairLayout.flushProposal : ProposedViewSize(size)
                 )
                 x += arrangement.advances[index]
             }

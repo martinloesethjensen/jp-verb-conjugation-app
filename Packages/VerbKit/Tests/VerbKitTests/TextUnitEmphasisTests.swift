@@ -15,7 +15,7 @@ final class TextUnitEmphasisTests: XCTestCase {
         let units = [TextUnit(text: "食べ", reading: "たべ"), TextUnit(text: "てから")]
         XCTAssertEqual(TextUnit.emphasizing(units, characters: 1..<3), [
             TextUnit(text: "食べ", reading: "たべ", isEmphasized: true),
-            TextUnit(text: "て", isEmphasized: true),
+            TextUnit(text: "て", glueToPrevious: true, isEmphasized: true),
             TextUnit(text: "から", glueToPrevious: true),
         ])
     }
@@ -31,5 +31,12 @@ final class TextUnitEmphasisTests: XCTestCase {
             TextUnit(text: "たべま"),
             TextUnit(text: "す。", glueToPrevious: true, isEmphasized: true),
         ])
+    }
+
+    func testTheEmphasisedPartStaysOnOneLine() {
+        let units = [TextUnit(text: "日本語", reading: "にほんご"), TextUnit(text: "を"), TextUnit(text: "教", reading: "おし"),
+                     TextUnit(text: "えてあ"), TextUnit(text: "げまし"), TextUnit(text: "た")]
+        XCTAssertEqual(TextUnit.emphasizing(units, characters: 4..<12).map(\.glueToPrevious),
+                       [false, false, false, true, true, true])
     }
 }

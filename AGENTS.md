@@ -104,8 +104,10 @@ Run `make` for the full list. Common ones:
 | `AppIconMatching`, `IconChange` | "App icon matches theme": alternate icon names (`AppIcon-<theme>`) and when a tap changes the icon (never the seasonal override) |
 | `FormHighlight.range(of:for:in:)` | Where a kana form sits in an example sentence, spelled with the verb's kanji or in kana |
 | `TextUnit.emphasizing(_:characters:)` | Marks a character range of furigana units emphasised, splitting plain units and keeping ruby whole |
-| `TextUnit.breakingOnlyAfter(_:separator:)`, `TextUnit.plainBreakingOnlyAfter(_:separator:)` | Units (or plain text) that wrap only after a separator; `JapaneseText.breaksOnlyAfter("・")` uses them for lesson titles |
+| `TextUnit.breakingOnlyAfter(_:separator:)`, `TextUnit.plain(_:)` | Units that wrap only after a separator, and text without readings cut into units; `JapaneseText.breaksOnlyAfter("・")` uses both for lesson titles (put it on every lesson title) |
 | `Verb.units(for:)` / `Verb.dictionaryUnits` | A kana form (or the dictionary form) as ruby units spelled with the verb's kanji stem |
+| `Verb.writtenForm(_:comparedWith:)` | A kana form as form tables write it: kanji stem, changed ending emphasised, wrapping only before a polite or past ending; draw it with `JapaneseText(form:)` (`FormCell` does) |
+| `AttachmentRule.writtenExamples` | A rule's written examples, with the pointless "花 →" before a whole sentence dropped |
 | `PotentialPattern(verb:)` | How the potential form is built (ru, u, する, くる); nil without one |
 | `Verb.displayTitle` / `Word.displayTitle` | `"dict (kanji)"` title for widgets, Spotlight, intents and pickers |
 | `LevelSettings` + `Leveled` | Hidden-JLPT-level filtering, summaries and visibility checks; `LevelSettings.studying(_:amongEach:)` for "levels I study" without emptying a dataset |
@@ -124,7 +126,7 @@ Run `make` for the full list. Common ones:
 | `matchesSearch`, `matchesGrammarSearch`, `searchCounters`, `WordBankSearchIndex` | Search implementations |
 | `GlobalSearch.results`, `SearchScope`, `GlobalSearchResults` | The Search tab's one search over all four, with the level setting, hidden-match count and the romaji reading line |
 | `GrammarPoint.shortSummary` | A lesson's summary cut to one phrase for list rows (first sentence, examples after a colon dropped) |
-| `GrammarPoint.formulaRepeatsAttachment` | True when the formula header says all "How it attaches" would, so the section is left out |
+| `GrammarPoint.formulaRepeatsAttachment` | True when the formula card says all "How it attaches" would, so the section is left out and the card offers "Try another word" itself |
 | `GrammarHighlight`, `MistakeMark`, `GrammarPoint.formula`, `AttachmentRule.example`, `ConjugationTable` | Grammar page helpers: where a lesson's pattern sits in an example, which part of a wrong form is wrong, the formula header, a rule's live example, polite/casual rows |
 | `ParticleBlank`, `ParticleQuiz`, `buildParticleQuestions` | Marked `particle_blanks` on examples and the particle quiz built from them; a question links to the particle lesson that teaches its particle (`linkingTo:`) (spec: `docs/superpowers/specs/2026-10-29-particle-blanks-design.md`) |
 | `GrammarTopic`, `GrammarPoint.particles` / `particles(forUsage:)`, `particleLessons(in:)`, `GrammarHighlight.range(of:patterns:particles:)` | Particle lessons (`"topic": "particles"`): the Particles chip's list, a lesson's particles from its title, and underlining a lesson's own marked particle (spec: `docs/superpowers/specs/2026-11-29-particle-lessons-design.md`) |
@@ -155,7 +157,7 @@ Run `make` for the full list. Common ones:
 | `LaunchHandoff` | iOS first frame: copies the launch screen, fades in the theme's paper and cover, then fades to content (skipped with Reduce Motion) |
 | `VerbSubPageHeader`, `verbSubPage(title:)` | A verb sub-page's header (verb, title, optional headline form) and its paper/title chrome |
 | `WrappingFlowLayout` | Wrapping row layout for chips, tags and pills |
-| `FilterChip` / `chipBackground(isOn:)` | Filter-row capsule: outlined in ink while off, filled with `button` while on; an accent adds a dot |
+| `FilterChip` / `chipBackground(isOn:)` | Filter-row capsule: outlined in ink while off, filled with `button` while on; an accent adds a dot; `matchesFuriganaHeight` keeps kana and kanji chips in one row equally tall |
 | `LevelBadge(level:emphasis:)` | Outlined JLPT pill beside a row title or in a detail header; nil draws nothing |
 | `\.palette` / `ThemePalette` | The current theme's colours (paper, card, ink, muted, rule, mark, good, button, accent). Read these, not `.secondary`/`.white`, in restyled views |
 | `paperCard(cornerRadius:fillsWidth:ruled:)` | Card for detail sections: `card` fill, `rule` outline. Glass stays on bars and toolbars. `ruled: true` adds the genkō grid, for example sentences and results |
@@ -170,7 +172,7 @@ Run `make` for the full list. Common ones:
 | `Path(svg:)` | A SwiftUI `Path` from `SVGPathData.parse` elements (the seal and the kanji strokes) |
 | `SearchTab` | The Search tab (`Tab(role: .search)` in `MainTabView`): `GlobalSearch` over all four parts, scope chips, recents (`search.recentQueries`), the hidden-levels row |
 | `LessonHeader`, `FormulaCard`, `LessonUsages`, `ExampleList`, `FormsTable`, `WrongForm(text:candidates:)`, `RightForm` | Grammar lesson pieces: header with formula and Practise; numbered usages; examples on a ruled card with the pattern underlined; Polite/Casual table; a wrong form marking only its wrong part |
-| `GivingDiagram` | "Who gives to whom" card: verb and person chips over the picture and its sentence, drawn from `GivingScene`; the subject is the filled name |
+| `GivingDiagram` | "Who gives to whom" card: verb and person chips over the picture and its sentence, drawn from `GivingScene`; the subject is the filled name; its verb is the formula card's ending (one `ending` in `GrammarDetailView`) |
 | `ThemeSwatch` | A theme's swatch (its half that is showing, ink ring when selected), for Settings › Theme and onboarding |
 | `OnboardingOption` | A selectable onboarding card: 2 pt ink border and `.isSelected` when chosen |
 | `RowChevron` | Disclosure chevron at the end of an opening row |
@@ -187,6 +189,8 @@ Run `make` for the full list. Common ones:
 | `QuizScoreCard`, `quizResultsActions(practise:onPractise:onDone:)` | The results score in the theme half's stamp on ruled paper, and the pinned Practise/Done buttons |
 | `soundChangeMark(_:)` | A counter reading whose sound changes: bold with a 2 pt ink underline (never orange) |
 | `PaperEmptyState(_:message:glyph:actions:)` | An empty screen on a ruled card with a faint 空 (or 無 for no results); use instead of `ContentUnavailableView` |
+| `emptyDetailPage()` | An empty state filling a split view's detail column, on paper |
+| `Binding.keptWhileHidden(from:)` | A list selection that a filter can't clear, so a link to a hidden item still opens |
 | `QuizResultsSummary` | Counter and connection quiz results, built on `QuizScoreCard`; the verb quiz keeps its own `QuizResultsView` |
 | `LevelScopeBar`, `HiddenMatchesRow`, `NoMatchInLevelsView` | "My levels / All levels" search behavior |
 | `accentPill(_:)` | Pastel Liquid Glass capsule; used by `TypeLabel` for filled pills — prefer `TypeLabel` |
