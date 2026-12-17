@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/martinloesethjensen/jp-verb-conjugation-app/main/schema/courses.schema.json",
+  "$id": "https://raw.githubusercontent.com/martinloesethjensen/kotobako/main/schema/courses.schema.json",
   "title": "Courses",
   "description": "data/courses.json: courses written by teachers and native speakers and approved on the review site. A course holds ids of items in the other data files, never their text. Written by the review site's export; spec docs/superpowers/specs/2026-11-17-courses-data-design.md.",
   "type": "object",

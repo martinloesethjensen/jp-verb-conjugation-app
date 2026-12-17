@@ -10,7 +10,7 @@ final class IssueReportURLTests: XCTestCase {
     func testPointsAtTheReportFormOfTheRepository() throws {
         let url = IssueReportURL.report(item: "Verb: たべる (食べる)", versions: "v")
         XCTAssertEqual(url.host, "github.com")
-        XCTAssertEqual(url.path, "/martinloesethjensen/jp-verb-conjugation-app/issues/new")
+        XCTAssertEqual(url.path, "/martinloesethjensen/kotobako/issues/new")
         let q = try items(url)
         XCTAssertEqual(q["template"], "report-issue.yml")
         XCTAssertEqual(q["labels"], "report")
