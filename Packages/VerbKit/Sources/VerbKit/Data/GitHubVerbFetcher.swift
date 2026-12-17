@@ -232,7 +232,7 @@ public extension GitHubVerbFetcher {
         verifier: ManifestSignatureVerifier = .production,
         session: URLSession = .shared
     ) -> GitHubVerbFetcher {
-        let root = "https://raw.githubusercontent.com/martinloesethjensen/jp-verb-conjugation-app/"
+        let root = "https://raw.githubusercontent.com/martinloesethjensen/kotobako/"
         return GitHubVerbFetcher(
             manifestBaseURL: URL(string: root + "main/data/")!,
             dataBaseURL: { ref in URL(string: root + (ref ?? "main") + "/data/")! },

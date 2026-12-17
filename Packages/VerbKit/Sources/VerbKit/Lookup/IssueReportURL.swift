@@ -4,7 +4,7 @@ import Foundation
 /// the app. The form's fields are prefilled through the query string, so the
 /// reporter only describes what is wrong.
 public enum IssueReportURL {
-    public static let repository = "martinloesethjensen/jp-verb-conjugation-app"
+    public static let repository = "martinloesethjensen/kotobako"
 
     private static let unreserved = CharacterSet(
         charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"

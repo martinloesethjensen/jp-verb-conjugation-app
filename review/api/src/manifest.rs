@@ -13,8 +13,7 @@ use sha2::{Digest, Sha256};
 pub const TRUSTED_KEYS: &[&str] = &["rratyJ5yBhlonBpzW/WGUSKL+nw4lHLn7iIcVl2RDH0="];
 
 /// The repo's raw files; the manifest and signature always come from `main`.
-pub const RAW_ROOT: &str =
-    "https://raw.githubusercontent.com/martinloesethjensen/jp-verb-conjugation-app/";
+pub const RAW_ROOT: &str = "https://raw.githubusercontent.com/martinloesethjensen/kotobako/";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ManifestError {

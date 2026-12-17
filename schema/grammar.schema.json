@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/martinloesethjensen/jp-verb-conjugation-app/main/schema/grammar.schema.json",
+  "$id": "https://raw.githubusercontent.com/martinloesethjensen/kotobako/main/schema/grammar.schema.json",
   "title": "Grammar",
   "description": "data/grammar.json: hand-authored grammar points and the textbooks they map to.",
   "type": "object",

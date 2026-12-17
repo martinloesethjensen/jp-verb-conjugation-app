@@ -148,7 +148,7 @@ final class FormLookupTests: XCTestCase {
 
     func testTheSuggestAVerbLinkPrefillsTheGuess() {
         XCTAssertEqual(IssueReportURL.suggestVerb().absoluteString,
-                       "https://github.com/martinloesethjensen/jp-verb-conjugation-app/issues/new?template=add-verb.yml")
+                       "https://github.com/martinloesethjensen/kotobako/issues/new?template=add-verb.yml")
         let url = IssueReportURL.suggestVerb(kanji: "降る")
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         XCTAssertEqual(items.first { $0.name == "kanji" }?.value, "降る")

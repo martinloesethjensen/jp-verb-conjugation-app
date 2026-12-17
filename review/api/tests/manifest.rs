@@ -135,7 +135,7 @@ fn urls() {
     assert_eq!(signature_url(), format!("{RAW_ROOT}main/data/manifest.sig"));
     assert_eq!(
         RAW_ROOT,
-        "https://raw.githubusercontent.com/martinloesethjensen/jp-verb-conjugation-app/"
+        "https://raw.githubusercontent.com/martinloesethjensen/kotobako/"
     );
 }
 

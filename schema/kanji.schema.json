@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/martinloesethjensen/jp-verb-conjugation-app/main/schema/kanji.schema.json",
+  "$id": "https://raw.githubusercontent.com/martinloesethjensen/kotobako/main/schema/kanji.schema.json",
   "title": "Kanji stroke order",
   "description": "data/kanji.json: stroke paths (KanjiVG, CC BY-SA 3.0) and readings, meanings and grade (KANJIDIC2, CC BY-SA 4.0) for every jōyō kanji and every kanji in the app's data. Built by scripts/build_kanji.py; spec docs/superpowers/specs/2026-11-07-kanji-stroke-order-design.md.",
   "type": "object",
