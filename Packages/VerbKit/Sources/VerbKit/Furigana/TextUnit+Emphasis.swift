@@ -44,6 +44,10 @@ public extension TextUnit {
                 first = false
             }
         }
+        // The emphasised part stays on one line when it fits on one.
+        for index in result.indices.dropFirst() where result[index].isEmphasized && result[index - 1].isEmphasized {
+            result[index].glueToPrevious = true
+        }
         return result
     }
 }

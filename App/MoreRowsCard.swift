@@ -56,6 +56,11 @@ struct MoreRowsCard: View {
         return rows
     }
 
+    /// The preview form with the verb's kanji; "12 lessons" passes through as it is.
+    private func preview(_ row: Row) -> some View {
+        JapaneseText(units: verb.units(for: row.preview)).foregroundStyle(palette.muted)
+    }
+
     var body: some View {
         if !rows.isEmpty {
             VStack(spacing: 0) {
@@ -66,14 +71,14 @@ struct MoreRowsCard: View {
                             // Title and preview side by side while they fit; the preview moves
                             // under the title at large text sizes instead of breaking words.
                             ViewThatFits(in: .horizontal) {
-                                HStack {
+                                HStack(alignment: .firstTextBaseline) {
                                     Text(row.page.title).foregroundStyle(palette.ink).fixedSize()
                                     Spacer()
-                                    Text(row.preview).foregroundStyle(palette.muted).fixedSize()
+                                    preview(row).fixedSize()
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.page.title).foregroundStyle(palette.ink)
-                                    Text(row.preview).foregroundStyle(palette.muted)
+                                    preview(row)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }

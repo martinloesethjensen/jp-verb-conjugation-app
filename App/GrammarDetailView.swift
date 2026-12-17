@@ -7,6 +7,8 @@ struct GrammarDetailView: View {
     /// so going back to the lesson later starts at the top again.
     @Binding var focusedPitfall: Int?
     @State private var highlightedPitfall: Int?
+    /// The ending picked in the formula card, shared with the giving diagram's verb.
+    @State private var ending: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.palette) private var palette
     @Environment(VerbStore.self) private var verbStore
@@ -71,8 +73,8 @@ struct GrammarDetailView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                LessonHeader(point: point, lesson: lessonTag, onPractise: practiseAction)
-                if let kind = GivingScene.Kind(lessonID: point.id) { GivingDiagram(kind: kind) }
+                LessonHeader(point: point, lesson: lessonTag, ending: $ending, onPractise: practiseAction)
+                if let kind = GivingScene.Kind(lessonID: point.id) { GivingDiagram(kind: kind, ending: $ending) }
                 if !point.attachment.isEmpty && !point.formulaRepeatsAttachment {
                     AttachmentSection(rules: point.attachment, patterns: GrammarHighlight.patterns(of: point))
                 }

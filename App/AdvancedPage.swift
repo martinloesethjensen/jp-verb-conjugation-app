@@ -45,7 +45,7 @@ struct AdvancedPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VerbSubPageHeader(verb: verb, title: VerbSubPage.advanced.title)
-                FormTable(columns: ["Form"], rows: rows, dict: verb.dict)
+                FormTable(columns: ["Form"], rows: rows, verb: verb)
             }
             .padding()
         }

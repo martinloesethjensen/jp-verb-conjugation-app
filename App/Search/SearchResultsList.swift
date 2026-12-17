@@ -99,7 +99,7 @@ struct SearchResultsList: View {
     private func grammarRow(_ point: GrammarPoint) -> some View {
         row(.route(.grammar(point.id))) {
             VStack(alignment: .leading, spacing: 3) {
-                JapaneseText(point.title)
+                JapaneseText(point.title).breaksOnlyAfter("・")
                     .font(.headword(.body))
                     .foregroundStyle(palette.ink)
                 JapaneseText(point.summary)

@@ -87,7 +87,7 @@ struct VerbListView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List(selection: $selection) {
+            List(selection: $selection.keptWhileHidden(from: filtered)) {
                 Section {
                     // The filters scroll with the list, so nothing is pinned over the rows.
                     TeFormFilter(type: $typeFilter, selection: $teFilter)

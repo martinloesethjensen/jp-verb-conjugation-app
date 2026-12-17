@@ -227,7 +227,7 @@ struct RootView: View {
                     onQuiz: { topicSheetVerbs = [selection] }
                 )
             } else {
-                PaperEmptyState("Select a Verb")
+                PaperEmptyState("Select a Verb").emptyDetailPage()
             }
         }
         .sheet(item: $examplesVerb) { verb in

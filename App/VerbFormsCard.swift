@@ -18,6 +18,6 @@ struct VerbFormsCard: View {
     }
 
     var body: some View {
-        FormTable(columns: ["Plain", "Polite"], rows: rows, dict: verb.dict)
+        FormTable(columns: ["Plain", "Polite"], rows: rows, verb: verb)
     }
 }

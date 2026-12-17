@@ -29,16 +29,9 @@ public extension TextUnit {
         }
     }
 
-    /// `text` for a plain `Text` that may wrap only after `separator`: a word joiner (U+2060) sits
-    /// between every other pair of characters. Text with no other break still wraps where it must.
-    static func plainBreakingOnlyAfter(_ text: String, separator: Character) -> String {
-        var result = ""
-        for (index, character) in text.enumerated() {
-            if index > 0, result.last != separator {
-                result.append("\u{2060}")
-            }
-            result.append(character)
-        }
-        return result
+    /// `text` without readings, cut into short units the way the furigana dictionary cuts plain
+    /// text: for laying out text with chosen breaks when there is nothing to annotate.
+    static func plain(_ text: String) -> [TextUnit] {
+        FuriganaDictionary.empty.units(for: text)
     }
 }

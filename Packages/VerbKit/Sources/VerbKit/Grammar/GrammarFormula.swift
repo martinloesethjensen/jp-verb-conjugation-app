@@ -86,11 +86,18 @@ public extension GrammarPoint {
         return (base, endings)
     }
 
-    /// True when the formula header already says everything "How it attaches" would: every rule
-    /// is written on the formula's base with one of its endings, so the section is left out. A
-    /// slotted formula never repeats (its rules build live examples).
+    /// True when the formula header already says everything "How it attaches" would, so the section
+    /// is left out: every rule is written on the formula's base with one of its endings, or, for a
+    /// slotted formula, every rule is for the same word class on the same single block with nothing
+    /// to add (the header builds the live examples).
     var formulaRepeatsAttachment: Bool {
-        guard let formula, case let .text(base) = formula.base else { return false }
+        guard let formula else { return false }
+        guard case let .text(base) = formula.base else {
+            return formula.slots.count == 1 && attachment.allSatisfy { rule in
+                rule.wordClass == attachment[0].wordClass && rule.slots == formula.slots && rule.then != nil
+                    && rule.condition == nil && rule.note == nil
+            }
+        }
         return attachment.allSatisfy { rule in
             guard let (other, endings) = Self.written(rule.pattern) else { return false }
             return other == base && endings.allSatisfy(formula.endings.contains)

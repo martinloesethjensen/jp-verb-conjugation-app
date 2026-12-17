@@ -1,4 +1,5 @@
 import SwiftUI
+import VerbKit
 
 /// The shared pill of a filter row: a menu or a single-choice chip. Off, it is outlined in ink on
 /// the card colour; on, it fills with the theme's button colour. An `accent` adds a leading dot
@@ -8,8 +9,13 @@ struct FilterChip: View {
     private let accent: Color?
     private let isOn: Bool
     private let showsChevron: Bool
+    private let matchesFuriganaHeight: Bool
 
-    init(_ title: String, accent: Color? = nil, isOn: Bool, showsChevron: Bool = false) {
+    /// `matchesFuriganaHeight` makes a kana chip as tall as a chip with a reading, for a row that
+    /// mixes them (私, ぼく).
+    init(_ title: String, accent: Color? = nil, isOn: Bool, showsChevron: Bool = false,
+         matchesFuriganaHeight: Bool = false) {
+        self.matchesFuriganaHeight = matchesFuriganaHeight
         self.title = title
         self.accent = accent
         self.isOn = isOn
@@ -22,7 +28,12 @@ struct FilterChip: View {
                 Circle().fill(accent).frame(width: 8, height: 8).accessibilityHidden(true)
             }
             // Dialect tags and て endings are Japanese: furigana when it is on.
-            JapaneseText(title)
+            ZStack {
+                if matchesFuriganaHeight {
+                    JapaneseText(units: [TextUnit(text: "私", reading: "わ")]).hidden().frame(width: 0)
+                }
+                JapaneseText(title)
+            }
             if showsChevron {
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))

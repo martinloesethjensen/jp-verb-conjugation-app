@@ -53,12 +53,6 @@ struct KanjiSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    Text(String(character))
-                        .font(.headword(.title2))
-                        .foregroundStyle(palette.ink)
-                        .accessibilityHidden(true)
-                }
                 ToolbarItem(placement: .principal) {
                     Picker("Mode", selection: $mode) {
                         Text("Watch").tag(KanjiSheetMode.watch)

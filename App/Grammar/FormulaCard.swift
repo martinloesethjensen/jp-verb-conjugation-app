@@ -7,11 +7,13 @@ import VerbKit
 struct FormulaCard: View {
     let point: GrammarPoint
     let formula: GrammarFormula
+    @Binding var selected: String?
 
     @Environment(\.palette) private var palette
     @Environment(VerbStore.self) private var verbStore
     @Environment(WordsStore.self) private var wordsStore
-    @State private var selected: String?
+    /// Steps the live example through the app's words.
+    @State private var offset = 0
     @State private var showingBlocks = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -33,7 +35,7 @@ struct FormulaCard: View {
                 ? Dictionary(rule.slots.map { ($0, Set(rule.eligibleVerbs($0, among: verbStore.verbs).map(\.stableKey))) },
                              uniquingKeysWith: { first, _ in first })
                 : [:]
-            return rule.example(from: pool, eligible: eligible, offset: 0)?.built
+            return rule.example(from: pool, eligible: eligible, offset: offset)?.built
         }
         return formula.examples[ending]
     }
@@ -77,14 +79,17 @@ struct FormulaCard: View {
                     .font(.sentence(.title3))
                     .foregroundStyle(palette.ink)
             }
-            Button {
-                showingBlocks = true
-            } label: {
-                Text("Building blocks ›")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.button)
+            HStack {
+                Button("Building blocks ›") { showingBlocks = true }
+                // Without "How it attaches" below, the card steps through the words itself.
+                if case .slot = formula.base, point.formulaRepeatsAttachment {
+                    Spacer()
+                    Button("Try another word", systemImage: "arrow.triangle.2.circlepath") { offset += 1 }
+                }
             }
             .buttonStyle(.plain)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(palette.button)
         }
         .paperCard(cornerRadius: 14, ruled: true)
         .sheet(isPresented: $showingBlocks) { BuildingBlocksSheet() }

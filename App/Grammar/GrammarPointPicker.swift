@@ -29,7 +29,7 @@ struct GrammarPointPicker: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            JapaneseText(point.title)
+                            JapaneseText(point.title).breaksOnlyAfter("・")
                             Text(point.summary).font(.caption).foregroundStyle(palette.muted).lineLimit(1)
                         }
                         Spacer()

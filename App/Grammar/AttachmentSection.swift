@@ -14,6 +14,10 @@ struct AttachmentSection: View {
     @State private var offset = 0
     @State private var showingBlocks = false
 
+    /// The word class heads each rule only when the rules differ in it; four rules all headed "Verb"
+    /// say nothing.
+    private var namesWordClasses: Bool { Set(rules.map(\.wordClass)).count > 1 }
+
     private func words(_ wordClass: WordClass) -> [SlotSource] {
         wordClass == .verb ? verbStore.verbs : wordsStore.words(of: wordClass)
     }
@@ -45,10 +49,15 @@ struct AttachmentSection: View {
             ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
                 if index > 0 { Divider().overlay(palette.rule) }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        Text(rule.wordClass.displayName).font(.subheadline.weight(.semibold))
-                        if let condition = rule.condition {
-                            JapaneseText("· \(condition)").font(.subheadline).foregroundStyle(palette.muted)
+                    if namesWordClasses || rule.condition != nil {
+                        HStack(spacing: 6) {
+                            if namesWordClasses {
+                                Text(rule.wordClass.displayName).font(.subheadline.weight(.semibold))
+                            }
+                            if let condition = rule.condition {
+                                JapaneseText((namesWordClasses ? "· " : "") + condition)
+                                    .font(.subheadline).foregroundStyle(palette.muted)
+                            }
                         }
                     }
                     if !rule.slots.isEmpty {
@@ -66,11 +75,11 @@ struct AttachmentSection: View {
                     } else if let table = KanaRowTable(rule: rule) {
                         // The table shows every example and how its ending moves, so it stands in
                         // for the example lines and the note that spells out the endings.
-                        JapaneseText(rule.pattern).font(.headline)
+                        JapaneseText(rule.pattern).breaksOnlyAfter(" ").font(.headline)
                         KanaRowTableView(table: table)
                     } else {
-                        JapaneseText(rule.pattern).font(.headline)
-                        ForEach(rule.example.components(separatedBy: " / "), id: \.self) { example in
+                        JapaneseText(rule.pattern).breaksOnlyAfter(" ").font(.headline)
+                        ForEach(rule.writtenExamples, id: \.self) { example in
                             JapaneseText(example, emphasizing: GrammarHighlight.range(in: example, patterns: patterns))
                                 .font(.sentence(.title3))
                         }

@@ -19,7 +19,7 @@ struct NdesuPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VerbSubPageHeader(verb: verb, title: VerbSubPage.nDesu.title)
-                FormTable(columns: ["Polite", "Casual"], rows: rows, dict: verb.dict)
+                FormTable(columns: ["Polite", "Casual"], rows: rows, verb: verb)
                 LessonLinks(ids: [GrammarPoint.nDesuID])
             }
             .padding()
