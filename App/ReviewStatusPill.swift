@@ -98,6 +98,7 @@ private struct ReviewStatusSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
+        .feedbackHost()
         .presentationDetents([.medium, .large])
     }
 }

@@ -202,6 +202,8 @@ struct RootView: View {
             }
         }
         #endif
+        // Report a problem from any page; Settings and the review-status sheet host their own.
+        .feedbackHost()
         // Outermost, so the Settings sheet and every other presentation get the palette too.
         .themedRoot()
     }
